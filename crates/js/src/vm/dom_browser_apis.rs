@@ -15,7 +15,11 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));
     }
-    for (name, id) in [("AbortController", 621_u16), ("FormData", 626)] {
+    for (name, id) in [
+        ("AbortController", 621_u16),
+        ("FormData", 626),
+        ("IntersectionObserver", 634),
+    ] {
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));
     }

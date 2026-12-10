@@ -561,6 +561,7 @@ impl Vm {
                 self.try_stack.pop();
             }
             Op::PushEnv => self.exec_push_env(frame)?,
+            Op::PopEnv => self.exec_pop_env(),
             Op::DefLex { name, src } => self.exec_def_lex(frame, name, src),
             Op::MakeClosure { dst, func } => self.exec_make_closure(frame, dst, func),
             Op::Construct {
@@ -713,6 +714,20 @@ impl Vm {
                 "trimEnd" => Value::NativeFunc(113),
                 "repeat" => Value::NativeFunc(114),
                 "padEnd" => Value::NativeFunc(115),
+                "valueOf" => Value::NativeFunc(643),
+                _ => Value::Undefined,
+            },
+            Value::Int(_) | Value::Num(_) => match self.heap.get_str(key) {
+                "toString" => Value::NativeFunc(639),
+                "toFixed" => Value::NativeFunc(640),
+                "toPrecision" => Value::NativeFunc(641),
+                "toExponential" => Value::NativeFunc(642),
+                "valueOf" => Value::NativeFunc(643),
+                _ => Value::Undefined,
+            },
+            Value::Bool(_) => match self.heap.get_str(key) {
+                "toString" => Value::NativeFunc(639),
+                "valueOf" => Value::NativeFunc(643),
                 _ => Value::Undefined,
             },
             Value::Func(fid) => self.exec_get_func_prop(fid, key),

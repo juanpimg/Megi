@@ -32,6 +32,14 @@ impl Vm {
         Ok(())
     }
 
+    pub(super) fn exec_pop_env(&mut self) {
+        if let Some(top) = self.frames.last_mut()
+            && let Some(env) = top.env
+        {
+            top.env = self.heap.object(env).and_then(|object| object.proto);
+        }
+    }
+
     pub(super) fn exec_def_lex(&mut self, frame: CallFrame, name: StrId, src: u16) {
         let val = self.regs[frame.base + src as usize];
         let target = frame.env.unwrap_or(self.global_obj);

@@ -84,6 +84,12 @@ pub struct NativeHostState {
     pub(super) mutation_callbacks: HashMap<ObjId, FuncId>,
     /// Live MutationObserver registrations with delivery snapshots.
     pub(super) mutation_registrations: Vec<super::dom_observers::MutationRegistration>,
+    /// IntersectionObserver configurations by observer object.
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub(super) intersection_configs: HashMap<ObjId, super::dom_observers::IoConfig>,
+    /// Live IntersectionObserver registrations with delivery state.
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub(super) intersection_registrations: Vec<super::dom_observers::IoRegistration>,
     /// Queued custom-element reactions awaiting the microtask checkpoint.
     pub(super) custom_reactions: Vec<CustomReaction>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
@@ -181,6 +187,10 @@ impl NativeHostState {
             mutation_callbacks: HashMap::new(),
             mutation_registrations: Vec::new(),
             custom_reactions: Vec::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            intersection_configs: HashMap::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            intersection_registrations: Vec::new(),
             timer_task_limit: usize::MAX,
             timer_callbacks_fired: 0,
             message_queue: Vec::new(),

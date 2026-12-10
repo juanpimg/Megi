@@ -438,6 +438,7 @@ pub enum Op {
     PopTry,
 
     PushEnv,
+    PopEnv,
     DefLex {
         name: StrId,
         src: u16,

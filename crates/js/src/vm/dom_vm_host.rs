@@ -150,10 +150,21 @@ impl VmHost for WebDomHost {
                         (ty, Value::Obj(ev))
                     }
                 };
-                let funcs = st.listeners.get(&(target, ty)).cloned().unwrap_or_default();
+                let funcs = st
+                    .listeners
+                    .get(&(target, ty.clone()))
+                    .cloned()
+                    .unwrap_or_default();
                 drop(st);
                 for func in funcs {
                     vm.queue_callback(func, this_val, vec![event_val]);
+                }
+                // IDL handler attribute (el.onclick = fn) on the wrapper.
+                if let Value::Obj(oid) = this_val
+                    && let Some(Value::Func(handler)) =
+                        super::dom_host_state::prop_by_name(oid, &format!("on{ty}"), &vm.heap)
+                {
+                    vm.queue_callback(handler, this_val, vec![event_val]);
                 }
                 Value::Bool(true)
             }
@@ -250,6 +261,14 @@ impl VmHost for WebDomHost {
                 &mut vm.heap,
             ),
             451 => super::dom_shadow::attach_shadow(this_val, args, self.node_proto, &self.doc, vm),
+            id @ (634..=638) => super::dom_observers::handle_io_api(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                vm,
+            ),
             id @ (614..=616) => super::dom_observers::handle_observer_method(
                 id,
                 this_val,

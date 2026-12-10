@@ -17,6 +17,140 @@ use super::value::{Accessor, Value};
 // ToPrimitive and `+` coercion live in their own file (§4 file-size cap).
 mod coercion;
 
+/// `Number.prototype.toString(radix)` (ECMA-262 §21.1.3.6).
+fn number_to_string_radix(x: f64, radix: f64) -> String {
+    if !x.is_finite() {
+        return x.to_string();
+    }
+    let radix = if radix == 10.0 || radix.is_nan() {
+        10
+    } else {
+        radix as u32
+    };
+    if !(2..=36).contains(&radix) {
+        return x.to_string();
+    }
+    if radix == 10 {
+        return x.to_string();
+    }
+    let sign = if x < 0.0 { "-" } else { "" };
+    let mut magnitude = x.abs();
+    let mut int_part = magnitude.trunc();
+    let mut fraction = magnitude - int_part;
+    let digits = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut int_digits = Vec::new();
+    if int_part == 0.0 {
+        int_digits.push(b'0');
+    }
+    while int_part >= 1.0 {
+        let digit = (int_part % f64::from(radix)) as u32;
+        int_digits.push(digits[digit as usize]);
+        int_part = (int_part / f64::from(radix)).trunc();
+    }
+    int_digits.reverse();
+    let mut out = format!("{sign}{}", String::from_utf8_lossy(&int_digits));
+    if fraction > 0.0 {
+        out.push('.');
+        for _ in 0..32 {
+            if fraction == 0.0 {
+                break;
+            }
+            fraction *= f64::from(radix);
+            let digit = fraction.trunc() as u32;
+            out.push(digits[digit.min(35) as usize] as char);
+            fraction -= fraction.trunc();
+        }
+    }
+    let _ = &mut magnitude;
+    out
+}
+
+/// `Number.prototype.toFixed` (ECMA-262 §21.1.3.3): pick the integer `n`
+/// minimising |n / 10^f - x| (ties to the larger `n`), then render it with
+/// exactly `f` fraction digits.
+fn number_to_fixed(x: f64, digits: u32) -> String {
+    if x.is_nan() {
+        return "NaN".to_owned();
+    }
+    if !x.is_finite() {
+        return x.to_string();
+    }
+    if x.abs() >= 1e21 {
+        return x.to_string();
+    }
+    let sign = if x < 0.0 { "-" } else { "" };
+    let scaled = x.abs() * 10_f64.powi(digits as i32);
+    let n = (scaled + 0.5).floor();
+    let mut text = format!("{n:.0}");
+    if digits == 0 {
+        return format!("{sign}{text}");
+    }
+    while text.len() <= digits as usize {
+        text.insert(0, '0');
+    }
+    let split = text.len() - digits as usize;
+    text.insert(split, '.');
+    format!("{sign}{text}")
+}
+
+/// `Number.prototype.toPrecision` (ECMA-262 §21.1.3.5) for `1 <= p <= 100`.
+fn number_to_precision(x: f64, prec: u32) -> String {
+    if x.is_nan() || !x.is_finite() {
+        return x.to_string();
+    }
+    if x == 0.0 {
+        if prec == 1 {
+            return "0".to_owned();
+        }
+        return format!("0.{}", "0".repeat((prec - 1) as usize));
+    }
+    let sign = if x < 0.0 { "-" } else { "" };
+    let sci = format!("{:.*e}", (prec - 1) as usize, x.abs());
+    // sci like "1.23e4" or "5e-7": digits are the first `prec` significant digits.
+    let (mantissa, exp_text) = sci.split_once('e').expect("LowerExp shape");
+    let exp: i32 = exp_text.parse().unwrap_or(0);
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    if (-6..(prec as i32)).contains(&exp) {
+        // Fixed notation with exactly `prec` significant digits.
+        if exp >= 0 {
+            let int_len = (exp + 1) as usize;
+            let mut padded = digits.clone();
+            while padded.len() < int_len {
+                padded.push('0');
+            }
+            if padded.len() == int_len {
+                return format!("{sign}{padded}");
+            }
+            return format!("{sign}{}.{}", &padded[..int_len], &padded[int_len..]);
+        }
+        let zeros = (-exp - 1) as usize;
+        return format!("{sign}0.{}{digits}", "0".repeat(zeros));
+    }
+    let mut mant = String::with_capacity(prec as usize + 1);
+    mant.push(digits.chars().next().unwrap_or('0'));
+    if prec > 1 {
+        mant.push('.');
+        mant.push_str(&digits[1..]);
+    }
+    format!("{sign}{mant}e{exp:+}")
+}
+
+/// `Number.prototype.toExponential` (ECMA-262 §21.1.3.2).
+fn number_to_exponential(x: f64, digits: Option<u32>) -> String {
+    if x.is_nan() || !x.is_finite() {
+        return x.to_string();
+    }
+    let raw = match digits {
+        Some(f) => format!("{:.*e}", f as usize, x),
+        None => format!("{x:e}"),
+    };
+    let Some((mantissa, exp)) = raw.split_once('e') else {
+        return raw;
+    };
+    let exp_val: i32 = exp.parse().unwrap_or(0);
+    format!("{mantissa}e{exp_val:+}")
+}
+
 impl Vm {
     pub(super) fn install_builtins(&mut self) {
         let console = self.heap.alloc_object(None);
@@ -376,6 +510,65 @@ impl Vm {
         }
         if id == 529 {
             return Value::Str(self.heap.intern("[object Object]"));
+        }
+        if (639..=643).contains(&id) {
+            // Number.prototype family (ECMA-262 §21.1.3). `this` may be a
+            // primitive number or a Number wrapper object holding `value`.
+            let this_num = |this: Value, heap: &super::heap::Heap| -> f64 {
+                match this {
+                    Value::Int(i) => f64::from(i),
+                    Value::Num(n) => n,
+                    Value::Obj(object) => heap
+                        .find_prop_name(object, "value")
+                        .map_or(f64::NAN, |v| v.to_f64(heap)),
+                    other => other.to_f64(heap),
+                }
+            };
+            if id == 643 {
+                return match this_val {
+                    Value::Obj(object) => self
+                        .heap
+                        .find_prop_name(object, "value")
+                        .unwrap_or(this_val),
+                    other => other,
+                };
+            }
+            if id == 639 && matches!(this_val, Value::Bool(_)) {
+                let text = if this_val.to_bool(&self.heap) {
+                    "true"
+                } else {
+                    "false"
+                };
+                return Value::Str(self.heap.intern(text));
+            }
+            let x = this_num(this_val, &self.heap);
+            let radix = args.first().map_or(10.0, |v| v.to_f64(&self.heap));
+            let text = match id {
+                639 => number_to_string_radix(x, radix),
+                640 => {
+                    let digits = args
+                        .first()
+                        .map_or(0.0, |v| v.to_f64(&self.heap))
+                        .trunc()
+                        .clamp(0.0, 100.0) as u32;
+                    number_to_fixed(x, digits)
+                }
+                641 => match args.first() {
+                    Some(v) if !matches!(v, Value::Undefined) => {
+                        let prec = v.to_f64(&self.heap).trunc().clamp(1.0, 100.0) as u32;
+                        number_to_precision(x, prec)
+                    }
+                    _ => x.to_string(),
+                },
+                _ => match args.first() {
+                    Some(v) if !matches!(v, Value::Undefined) => {
+                        let digits = v.to_f64(&self.heap).trunc().clamp(0.0, 100.0) as u32;
+                        number_to_exponential(x, Some(digits))
+                    }
+                    _ => number_to_exponential(x, None),
+                },
+            };
+            return Value::Str(self.heap.intern(&text));
         }
         if (563..=580).contains(&id) {
             // Date instance getters (ECMA-262 §21.4.4): read the epoch-ms

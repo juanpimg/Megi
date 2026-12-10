@@ -381,8 +381,24 @@ impl<'a> Compiler<'a> {
             obj: list_reg,
             idx: idx_reg,
         });
+        let per_iteration = is_decl
+            && (self.uses_env
+                || super::compiler_es6::stmts_have_nested_func(std::slice::from_ref(body)));
         if is_decl {
-            self.def_ident(var_name, val_reg);
+            if per_iteration {
+                self.chunk.emit(Op::PushEnv);
+                if self.uses_env {
+                    self.def_ident(var_name, val_reg);
+                } else {
+                    let name_id = self.heap.intern(var_name);
+                    self.chunk.emit(Op::DefLex {
+                        name: name_id,
+                        src: val_reg,
+                    });
+                }
+            } else {
+                self.def_ident(var_name, val_reg);
+            }
         } else {
             self.store_ident(var_name, val_reg);
         }
@@ -403,10 +419,15 @@ impl<'a> Compiler<'a> {
             rhs: one_reg,
         });
         self.chunk.emit(Op::Jump(head_pc));
+        let pop_pc = self.chunk.code.len() as u32;
+        if per_iteration {
+            self.chunk.emit(Op::PopEnv);
+        }
         let end_pc = self.chunk.code.len() as u32;
-        self.chunk.patch_jump(jexit, end_pc);
+        let exit_pc = if per_iteration { pop_pc } else { end_pc };
+        self.chunk.patch_jump(jexit, exit_pc);
         for bjmp in ctx.break_jumps {
-            self.chunk.patch_jump(bjmp, end_pc);
+            self.chunk.patch_jump(bjmp, exit_pc);
         }
         Ok(())
     }

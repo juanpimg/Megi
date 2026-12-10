@@ -347,6 +347,46 @@ fn arguments_stays_bound_when_the_body_declares_a_nested_function() {
 }
 
 #[test]
+fn for_of_const_binding_is_per_iteration_for_closures() {
+    // ECMA-262 §14.7.5: each iteration gets a fresh binding environment for
+    // let/const loop variables, so closures capture their own iteration's
+    // value instead of sharing the final one.
+    let mut vm = Vm::new();
+    let value = vm
+        .eval(
+            "var fns = []; \
+             for (const t of ['a', 'b', 'c']) { fns.push(function () { return t; }); } \
+             fns[0]() + fns[1]() + fns[2]();",
+        )
+        .expect("for-of const closures");
+    assert_eq!(value.format(&vm.heap), "abc");
+    let value = vm
+        .eval(
+            "var fns2 = []; \
+             for (var k in { x: 1, y: 2 }) { fns2.push(function () { return k; }); } \
+             fns2.length;",
+        )
+        .expect("for-in closures evaluate");
+    assert_eq!(value.format(&vm.heap), "2");
+}
+
+#[test]
+fn number_prototype_methods_format_like_ecma262() {
+    let mut vm = Vm::new();
+    let value = vm
+        .eval(
+            "[(1.005).toFixed(2), (1.5).toFixed(2), (255).toString(16), (1.5).toPrecision(4), \
+             (12345).toPrecision(3), (1500).toExponential(), (1500).toExponential(2), \
+             (0.0000123).toPrecision(2), (42).valueOf(), true.toString()].join('|');",
+        )
+        .expect("number prototype methods");
+    assert_eq!(
+        value.format(&vm.heap),
+        "1.00|1.50|ff|1.500|1.23e+4|1.5e+3|1.50e+3|0.000012|42|true"
+    );
+}
+
+#[test]
 fn date_now_and_math_random_builtins() {
     let mut vm = Vm::new();
     let value = vm

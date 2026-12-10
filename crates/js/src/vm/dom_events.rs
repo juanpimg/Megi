@@ -178,6 +178,26 @@ pub(super) fn dispatch_ui_event_from_state(
                 return Err(err);
             }
         }
+        // IDL event handler attributes (onanimationstart, onclick, ...):
+        // the handler is a plain property on the (identity-cached) wrapper.
+        let on_key = vm.heap.intern(&format!("on{event_type}"));
+        if let Ok(Value::Func(handler)) = vm
+            .heap
+            .get_prop(
+                match loc_val {
+                    Value::Obj(o) => o,
+                    _ => continue,
+                },
+                on_key,
+            )
+            .map(|(v, _)| v)
+            .ok_or(())
+        {
+            vm.call_callback_with_this(handler, loc_val, vec![ev_val]);
+            if let Some(err) = vm.last_error.take() {
+                return Err(err);
+            }
+        }
     }
     let prevented = vm
         .heap

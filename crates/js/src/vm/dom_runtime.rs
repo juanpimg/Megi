@@ -186,7 +186,12 @@ impl DomRuntime {
                 super::dom_observers::poll_and_queue(&mut self.vm, &self.doc, &self.host_state);
             let reacted =
                 super::dom_upgrade::drain_reactions(&mut self.vm, &self.doc, &self.host_state);
-            if fetched == 0 && observed == 0 && reacted == 0 {
+            let intersected = super::dom_observers::poll_and_queue_intersection(
+                &mut self.vm,
+                &self.doc,
+                &self.host_state,
+            );
+            if fetched == 0 && observed == 0 && reacted == 0 && intersected == 0 {
                 break;
             }
         }

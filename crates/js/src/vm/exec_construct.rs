@@ -49,6 +49,14 @@ impl Vm {
                 let to_string_key = self.heap.intern("toString");
                 self.heap
                     .set_prop(wrapper, to_string_key, Value::NativeFunc(516));
+                for (name, mid) in [
+                    ("toFixed", 640_u16),
+                    ("toPrecision", 641),
+                    ("toExponential", 642),
+                ] {
+                    let key = self.heap.intern(name);
+                    self.heap.set_prop(wrapper, key, Value::NativeFunc(mid));
+                }
                 self.regs[base + dst as usize] = Value::Obj(wrapper);
                 Ok(())
             }
