@@ -4856,18 +4856,19 @@ crates/js/src/vm/bytecode.rs	480	src	F2	opencode-agent	2026-12-03	covered	inheri
 crates/js/src/vm/bytecode_chunk.rs	67	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/compiler.rs	492	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/compiler_async.rs	155	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/compiler_call.rs	333	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/compiler_call.rs	390	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/compiler_es6.rs	251	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/compiler_expr.rs	490	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/compiler_iter.rs	99	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/compiler_optional.rs	104	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/compiler_optional.rs	116	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/compiler_stmt.rs	495	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/date_calc.rs	106	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_browser_apis.rs	398	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_builtins.rs	89	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_canvas_ops.rs	332	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_custom_elements.rs	480	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_events.rs	432	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_event_fields.rs	71	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_events.rs	436	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_factories.rs	139	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_fetch.rs	398	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_font_parse.rs	108	src	F2	opencode-agent	2026-12-10	covered		
@@ -4875,9 +4876,9 @@ crates/js/src/vm/dom_form_data.rs	210	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_frame_bridge.rs	436	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_frame_proxies.rs	175	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_history.rs	143	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_host_state.rs	452	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_host_state.rs	490	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_interface_api.rs	485	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_interfaces.rs	493	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_interfaces.rs	496	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_intersection.rs	84	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_intersection_poll.rs	457	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_media.rs	464	src	F2	opencode-agent	2026-12-10	covered		
@@ -4887,29 +4888,29 @@ crates/js/src/vm/dom_mse_api.rs	272	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_mse_store.rs	203	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_net_canvas.rs	487	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_node_extras.rs	108	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_node_ops.rs	410	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_node_ops.rs	411	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_observers.rs	413	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_providers.rs	388	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_runtime.rs	462	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_runtime.rs	491	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_shadow.rs	232	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_storage_sync.rs	76	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_style.rs	247	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_timers.rs	112	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_timers.rs	120	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_upgrade.rs	304	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_vm_host.rs	472	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_vm_host.rs	493	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_web_apis.rs	440	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_webgpu.rs	410	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_webgpu_queue.rs	205	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_xhr_ws.rs	283	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/exec.rs	382	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec.rs	380	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_array.rs	360	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_async.rs	439	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/exec_builtins.rs	1431	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_builtins.rs	1525	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_builtins/coercion.rs	455	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/exec_callback.rs	143	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/exec_callback.rs	160	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_closure.rs	421	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_closure/exec_extra_native.rs	229	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/exec_closure/exec_function_native.rs	352	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/exec_closure/exec_function_native.rs	380	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_collections.rs	239	src	F2	opencode-agent	2026-12-03	covered	minimal Set collection builtins	reviewed
 crates/js/src/vm/exec_construct.rs	482	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_getset.rs	234	src	F2	opencode-agent	2026-12-10	covered		
@@ -4920,13 +4921,13 @@ crates/js/src/vm/exec_math.rs	51	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/exec_object.rs	236	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_op_groups.rs	288	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_ops.rs	374	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/exec_promise.rs	272	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
+crates/js/src/vm/exec_promise.rs	281	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
 crates/js/src/vm/exec_regexp.rs	220	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
-crates/js/src/vm/exec_string.rs	279	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_string.rs	281	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_typed_array.rs	208	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_wrap.rs	28	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/extended.rs	305	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/extended_insert.rs	228	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/extended.rs	312	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/extended_insert.rs	247	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/extended_tree.rs	269	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/fused.rs	181	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/fused_tests.rs	103	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
@@ -4936,17 +4937,17 @@ crates/js/src/vm/host.rs	330	src	F2	opencode-agent	2026-12-03	covered	inherited 
 crates/js/src/vm/lexer.rs	420	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/lexer_helpers.rs	56	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/lexer_numbers.rs	131	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/mod.rs	116	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/mod.rs	117	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/parse_numbers.rs	94	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/parser.rs	464	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/parser_async.rs	127	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_es6.rs	299	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_expr.rs	427	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/parser_expr_helpers.rs	219	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/parser_expr_helpers.rs	227	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_primary.rs	216	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/slotchange.rs	100	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/token.rs	194	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/typed_data.rs	144	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/typed_data.rs	147	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/value.rs	184	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/vm_gc.rs	55	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/wasm_decode.rs	486	src	F2	opencode-agent	2026-12-10	covered		
@@ -5059,7 +5060,7 @@ crates/js/tests/native_vm_replace_boa_tests.rs	128	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1452	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1650	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
@@ -6820,7 +6821,7 @@ tests/fixtures/render/late_inserted_script.html	22	fixture	F1	concurrent-reseal-
 tests/fixtures/render/layout_aspect_ratio.html	19	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/layout_aspect_ratio.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/render/many_inline_svgs.html	309	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-tests/fixtures/render/media_video.html	33	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/render/media_video.html	34	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/module_chain.html	11	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/module_error.html	13	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/module_external.html	11	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
