@@ -157,9 +157,9 @@ pub struct CanvasSurface {
     /// Identity of the 2D context object handed out by the first
     /// `getContext("2d")` call; repeated calls return the same object
     /// (WHATWG HTML §4.12.5). Set by the VM binding.
-    pub ctx2d_obj: Option<crate::vm::value::ObjId>,
+    pub ctx2d_obj: Option<u32>,
     /// Identity of the WebGL context object, same contract as above.
-    pub webgl_obj: Option<crate::vm::value::ObjId>,
+    pub webgl_obj: Option<u32>,
     /// Current path subpaths in surface space (#1959, M2 Canvas 2D).
     pub subpaths: Vec<Subpath>,
     /// Line width for `stroke()` (WHATWG HTML §4.12.5.1.18).

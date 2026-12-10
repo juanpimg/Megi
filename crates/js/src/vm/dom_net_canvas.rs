@@ -8,7 +8,7 @@ use megi_core::Document;
 use super::Vm;
 use super::dom_host_state::{NativeHostState, node_from, prop_by_name};
 use super::heap::Heap;
-use super::value::Value;
+use super::value::{ObjId, Value};
 
 /// Dispatches native ids `401..=419 | 427..=430 | 581..=601 | 621..=632 | 645`.
 pub(super) fn handle_net_canvas_api(
@@ -363,7 +363,7 @@ fn handle_get_context(
                         if !surface.claim_context(true) {
                             false
                         } else if let Some(existing) = surface.webgl_obj {
-                            return Value::Obj(existing);
+                            return Value::Obj(ObjId(existing));
                         } else {
                             true
                         }
@@ -409,7 +409,7 @@ fn handle_get_context(
         {
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(surface) = st.canvas_store.surface_for(nid, 1, 1) {
-                surface.webgl_obj = Some(context);
+                surface.webgl_obj = Some(context.0);
             }
         }
         return Value::Obj(context);
@@ -453,7 +453,7 @@ fn handle_get_context(
                     if !surface.claim_context(false) {
                         return Value::Null;
                     }
-                    (proto, surface.ctx2d_obj)
+                    (proto, surface.ctx2d_obj.map(ObjId))
                 }
                 None => return Value::Null,
             }
@@ -474,7 +474,7 @@ fn handle_get_context(
         {
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(surface) = st.canvas_store.surface_for(nid, w, h) {
-                surface.ctx2d_obj = Some(obj);
+                surface.ctx2d_obj = Some(obj.0);
             }
         }
         Value::Obj(obj)
