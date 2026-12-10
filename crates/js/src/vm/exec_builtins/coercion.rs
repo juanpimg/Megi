@@ -44,7 +44,9 @@ impl Vm {
         let Value::Obj(id) = value else {
             return Ok(value);
         };
-        if self.heap.find_prop_name(id, "__megiBigInt").is_some() {
+        if self.heap.find_prop_name(id, "__megiBigInt").is_some()
+            || self.heap.find_prop_name(id, "__bigintWrapper").is_some()
+        {
             // BigInts are represented as marked objects; the marked object is
             // the primitive itself for ToPrimitive (§6.1.5).
             return Ok(value);
@@ -245,7 +247,10 @@ impl Vm {
         }
         // §13.15.3: mixing BigInt and Number operands is a TypeError.
         let is_bigint = |value: Value| match value {
-            Value::Obj(id) => self.heap.find_prop_name(id, "__megiBigInt").is_some(),
+            Value::Obj(id) => {
+                self.heap.find_prop_name(id, "__megiBigInt").is_some()
+                    || self.heap.find_prop_name(id, "__bigintWrapper").is_some()
+            }
             _ => false,
         };
         if is_bigint(a) != is_bigint(b) {

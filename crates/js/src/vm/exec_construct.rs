@@ -185,10 +185,19 @@ impl Vm {
                 Some(Value::Obj(existing)) => {
                     let symbol = self.heap.intern("__megiSymbol");
                     let bigint = self.heap.intern("__megiBigInt");
-                    if self.heap.get_prop(existing, symbol).is_some()
-                        || self.heap.get_prop(existing, bigint).is_some()
-                    {
+                    if self.heap.get_prop(existing, symbol).is_some() {
                         Value::Obj(self.heap.alloc_object(None))
+                    } else if self.heap.get_prop(existing, bigint).is_some() {
+                        // Object(bigint) keeps the numeric value but is an
+                        // ordinary object for typeof (ECMA-262 §20.4.3/§21.2.3).
+                        let wrapper = self.heap.alloc_object(None);
+                        let wrapper_key = self.heap.intern("__bigintWrapper");
+                        self.heap.set_prop(wrapper, wrapper_key, Value::Bool(true));
+                        if let Some(value) = self.heap.find_prop_name(existing, "__bigintValue") {
+                            let value_key = self.heap.intern("__bigintValue");
+                            self.heap.set_prop(wrapper, value_key, value);
+                        }
+                        Value::Obj(wrapper)
                     } else {
                         Value::Obj(existing)
                     }
