@@ -524,6 +524,17 @@ impl Vm {
             let owned = args.to_vec();
             return self.wasm_instantiate(&owned);
         }
+        if id == 671 {
+            // ArrayBuffer.isView (ECMA-262 §25.1.3.2): true for typed-array
+            // (byte-backed, non-ArrayBuffer) objects.
+            let is_view = match args.first().copied() {
+                Some(Value::Obj(object)) => self.heap.object(object).is_some_and(|o| {
+                    o.bytes.is_some() && o.bytes_kind != super::typed_data::KIND_ARRAY_BUFFER
+                }),
+                _ => false,
+            };
+            return Value::Bool(is_view);
+        }
         if (639..=643).contains(&id) {
             // Number.prototype family (ECMA-262 §21.1.3). `this` may be a
             // primitive number or a Number wrapper object holding `value`.
@@ -910,6 +921,12 @@ impl Vm {
             }
             85 => map_builtin(85, this_val, args, &mut self.heap),
             90..=92 => error_builtin(id, this_val, args, &mut self.heap),
+            96 => {
+                // Number.isNaN (ECMA-262 §21.1.2.3): no coercion — only the
+                // numeric NaN value itself qualifies.
+                let value = args.first().copied().unwrap_or(Value::Undefined);
+                Value::Bool(matches!(value, Value::Num(n) if n.is_nan()))
+            }
             94 | 95 => {
                 let value = args.first().copied().unwrap_or(Value::Undefined);
                 let number = value.to_f64(&self.heap);

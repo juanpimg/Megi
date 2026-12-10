@@ -56,7 +56,7 @@ pub(super) fn typed_array_builtin(
                 213 => KIND_INT32,
                 _ => KIND_FLOAT64,
             };
-            construct_typed(kind, args.first().copied(), heap)
+            construct_typed(kind, args, heap)
         }
         215 | 216 => slice_typed(this_val, args, heap),
         217 => {
@@ -67,11 +67,27 @@ pub(super) fn typed_array_builtin(
     }
 }
 
-fn construct_typed(kind: u8, arg: Option<Value>, heap: &mut Heap) -> Value {
+fn construct_typed(kind: u8, args: &[Value], heap: &mut Heap) -> Value {
     let stride = elem_size(kind);
-    match arg {
+    match args.first().copied() {
         Some(Value::Obj(oid)) => {
-            if let Some(src_bytes) = heap.object(oid).and_then(|o| o.bytes.clone()) {
+            if let Some(raw_bytes) = heap.object(oid).and_then(|o| o.bytes.clone()) {
+                // View construction `new Uint8Array(buffer, offset, length)`:
+                // slice the requested window out of the source bytes.
+                let src_bytes: Vec<u8> = if args.len() > 1 {
+                    let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
+                    let len = args
+                        .get(2)
+                        .map_or(raw_bytes.len().saturating_sub(offset), |v| {
+                            v.to_i32(heap).max(0) as usize
+                        });
+                    raw_bytes
+                        .get(offset..offset.saturating_add(len).min(raw_bytes.len()))
+                        .unwrap_or(&[])
+                        .to_vec()
+                } else {
+                    raw_bytes
+                };
                 let src_kind = heap.object(oid).map_or(KIND_ARRAY_BUFFER, |o| o.bytes_kind);
                 if src_kind == KIND_ARRAY_BUFFER {
                     let aligned = (src_bytes.len() / stride) * stride;

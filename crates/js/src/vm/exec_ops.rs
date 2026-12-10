@@ -658,6 +658,15 @@ impl Vm {
                         super::exec_typed_array::typed_array_method(self.heap.get_str(key))
                 {
                     Value::NativeFunc(id)
+                } else if self.heap.get_str(key) == "buffer"
+                    && let Some(bytes) = self.heap.object(obj_id).and_then(|o| o.bytes.clone())
+                {
+                    // TypedArray.prototype.buffer: this VM keeps independent
+                    // byte copies, so expose a fresh ArrayBuffer snapshot.
+                    let buffer = self
+                        .heap
+                        .alloc_bytes(bytes, super::typed_data::KIND_ARRAY_BUFFER);
+                    Value::Obj(buffer)
                 } else if let Some((found, cache_info)) = self.heap.get_prop(obj_id, key) {
                     self.stats.ic_misses += 1;
                     if let Value::Accessor(aid) = found {

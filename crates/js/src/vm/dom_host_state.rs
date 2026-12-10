@@ -136,6 +136,13 @@ pub struct NativeHostState {
     pub(crate) sw_pending_registrations: Vec<SwPendingRegistration>,
     /// Live WebAssembly instances keyed by their wrapper object id.
     pub(super) wasm_instances: HashMap<ObjId, super::wasm_interp::WasmInstance>,
+    /// HTMLMediaElement playback/metadata state (media bridge).
+    pub(crate) media_store: super::dom_media::MediaStore,
+    /// Decoded MSE payloads per media element.
+    pub(crate) mse_store: super::dom_mse_store::MseStore,
+    /// Host media decode provider copied from the runtime (MSE appends).
+    #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+    pub(crate) media_decode: Option<crate::native_vm_runtime::types::MediaDecodeProvider>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
     pub timer_task_limit: usize,
@@ -245,6 +252,10 @@ impl NativeHostState {
             signal_listeners: HashMap::new(),
             pending_dialog_events: Vec::new(),
             wasm_instances: HashMap::new(),
+            media_store: super::dom_media::MediaStore::default(),
+            mse_store: super::dom_mse_store::MseStore::default(),
+            #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+            media_decode: None,
             #[cfg(any(feature = "js", feature = "native-vm"))]
             sw_pending_registrations: Vec::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]

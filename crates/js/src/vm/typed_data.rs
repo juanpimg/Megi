@@ -43,6 +43,11 @@ pub(super) fn typed_prop(bytes: &[u8], kind: u8, name: &str) -> Option<i32> {
     if name == "length" && kind != KIND_ARRAY_BUFFER {
         return Some((bytes.len() / elem_size(kind)) as i32);
     }
+    if name == "byteOffset" && kind != KIND_ARRAY_BUFFER {
+        // This VM stores each typed array as an independent byte copy, so
+        // every view starts at offset 0 of its own backing store.
+        return Some(0);
+    }
     None
 }
 

@@ -172,6 +172,10 @@ impl JsRuntime {
     }
 
     pub fn set_media_decode_provider(&mut self, p: MediaDecodeProvider) {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .media_decode = Some(p.clone());
         self.media_decode = Some(p);
     }
 
@@ -406,12 +410,32 @@ impl JsRuntime {
     }
 
     pub fn seed_media_metadata(&mut self, node: NodeId, metadata: MediaMetadata) {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .media_store
+            .seed_metadata(
+                node,
+                crate::vm::dom_media::MediaMetadata {
+                    current_src: metadata.current_src.clone(),
+                    duration: metadata.duration,
+                    video_width: metadata.video_width,
+                    video_height: metadata.video_height,
+                    ready_state: metadata.ready_state,
+                    has_audio: metadata.has_audio,
+                    has_video: metadata.has_video,
+                },
+            );
         self.media_metadata.insert(node, metadata);
     }
 
     #[must_use]
     pub fn media_playback_positions(&self) -> HashMap<NodeId, f64> {
-        HashMap::new()
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .media_store
+            .playback_positions()
     }
 
     pub fn decode_media(
@@ -424,7 +448,34 @@ impl JsRuntime {
 
     #[must_use]
     pub fn mse_media(&self) -> MseMediaStore {
-        self.mse_media.clone()
+        let host_state = self.host_lock();
+        let st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut out = MseMediaStore::default();
+        for (node, src) in st.mse_store.entries() {
+            out.attach(
+                node,
+                super::types::MseSourceData {
+                    current_src: src.current_src.clone(),
+                    duration_secs: src.duration_secs,
+                    width: src.width,
+                    height: src.height,
+                    frames: src
+                        .frames
+                        .iter()
+                        .map(|f| super::types::MediaFrameView {
+                            pts_secs: f.pts_secs,
+                            width: f.width,
+                            height: f.height,
+                            rgba: f.rgba.clone(),
+                        })
+                        .collect(),
+                    sample_rate: src.sample_rate,
+                    channels: src.channels,
+                    pcm: src.pcm.clone(),
+                },
+            );
+        }
+        out
     }
 
     pub fn take_notifications(&mut self) -> Vec<HostNotification> {

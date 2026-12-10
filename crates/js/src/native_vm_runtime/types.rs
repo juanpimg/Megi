@@ -15,6 +15,10 @@ pub fn set_external_media_codecs(available: bool) {
     EXTERNAL_CODECS.store(available, Ordering::Relaxed);
 }
 
+pub(crate) fn external_media_codecs() -> bool {
+    EXTERNAL_CODECS.load(Ordering::Relaxed)
+}
+
 /// Anti-DoS budget for script execution.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Budget {

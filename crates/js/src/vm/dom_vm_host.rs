@@ -101,14 +101,19 @@ impl VmHost for WebDomHost {
                 Value::Bool(st.timers.len() < before)
             }
             98 => {
+                // queueMicrotask (HTML §8.1.5): a true microtask, drained at
+                // the checkpoint before macrotask timers — not a repeating
+                // 1ms interval timer (which refired MSE sourceopen forever).
                 let Some(Value::Func(func)) = args.first().copied() else {
                     return Value::Undefined;
                 };
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .timers
-                    .push((u32::MAX, 0, 1, func));
+                vm.microtasks
+                    .push_back(super::exec_async::Microtask::Callback {
+                        func,
+                        source: None,
+                        args: Vec::new(),
+                        promise: None,
+                    });
                 Value::Undefined
             }
             332 => {
@@ -348,6 +353,14 @@ impl VmHost for WebDomHost {
                 vm,
             ),
             id @ (634..=638) => super::dom_observers::handle_io_api(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                vm,
+            ),
+            id @ (680..=695) => super::dom_media_api::handle_media_api(
                 id,
                 this_val,
                 args,

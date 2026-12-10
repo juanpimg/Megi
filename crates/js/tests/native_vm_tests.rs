@@ -387,6 +387,38 @@ fn number_prototype_methods_format_like_ecma262() {
 }
 
 #[test]
+fn media_elements_expose_html_media_element_surface() {
+    // HTMLMediaElement (§4.8) via the media prelude: instanceof chain,
+    // canPlayType answers, and idle-state getters on a fresh element.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "document.body.innerHTML = '<video id=\"v\"></video><audio id=\"a\"></audio>'; \
+             var v = document.getElementById('v'); var a = document.getElementById('a'); \
+             [v instanceof HTMLVideoElement, v instanceof HTMLMediaElement, \
+              a instanceof HTMLAudioElement, \
+              v.canPlayType('video/webm; codecs=\"vp8\"'), \
+              v.canPlayType('video/mp4'), a.canPlayType('audio/wav'), \
+              v.paused, v.currentTime, typeof v.play, typeof v.pause].join('|');",
+            "t",
+        )
+        .expect("media surface");
+    assert_eq!(
+        out,
+        "true|true|true|probably||probably|true|0|function|function"
+    );
+    let out = runtime
+        .eval(
+            "var ms = new MediaSource(); \
+             [typeof ms.addSourceBuffer, MediaSource.isTypeSupported('video/webm; codecs=\"vp8\"'), \
+              MediaSource.isTypeSupported('video/mp4')].join('|');",
+            "t",
+        )
+        .expect("mse surface");
+    assert_eq!(out, "function|true|false");
+}
+
+#[test]
 fn date_now_and_math_random_builtins() {
     let mut vm = Vm::new();
     let value = vm

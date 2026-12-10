@@ -59,6 +59,8 @@ const TAG_INTERFACES: &[(&str, &str)] = &[
     ("script", "HTMLScriptElement"),
     ("style", "HTMLStyleElement"),
     ("template", "HTMLTemplateElement"),
+    ("video", "HTMLVideoElement"),
+    ("audio", "HTMLAudioElement"),
 ];
 
 /// Installs the interface constructors and the prototype graph.

@@ -149,6 +149,26 @@ impl Vm {
             self.regs[base + dst as usize] = Value::Bool(true);
             return;
         }
+        // TypedArray/ArrayBuffer constructors (210..=214): instances are
+        // byte-backed objects whose identity is their bytes_kind tag, so
+        // instanceof answers from the tag instead of a prototype chain.
+        if let (Value::Obj(object), Value::NativeFunc(ctor_id)) = (lhs_value, rhs_value)
+            && (210..=214).contains(&ctor_id)
+            && let Some(kind) = self
+                .heap
+                .object(object)
+                .and_then(|o| o.bytes.as_ref().map(|_| o.bytes_kind))
+        {
+            let matches = match ctor_id {
+                210 => kind == super::typed_data::KIND_ARRAY_BUFFER,
+                211 => kind == super::typed_data::KIND_UINT8,
+                212 => kind == super::typed_data::KIND_UINT8_CLAMPED,
+                213 => kind == super::typed_data::KIND_INT32,
+                _ => kind == super::typed_data::KIND_FLOAT64,
+            };
+            self.regs[base + dst as usize] = Value::Bool(matches);
+            return;
+        }
         let target_proto = match rhs_value {
             Value::Func(func_id) => self.heap.function(func_id).and_then(|f| f.prototype),
             Value::Obj(ctor) => self

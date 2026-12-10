@@ -19,6 +19,8 @@ use super::{Vm, VmError};
 /// verbatim with the former Boa realm install path.
 const GAP_PRELUDE_A: &str = include_str!("../runtime/gap_apis/prelude_a.js");
 const GAP_PRELUDE_B: &str = include_str!("../runtime/gap_apis/prelude_b.js");
+const MEDIA_PRELUDE: &str = include_str!("../runtime/media/media_prelude.js");
+const MSE_PRELUDE: &str = include_str!("../runtime/media/mse_prelude.js");
 
 /// Self-contained, `boa_engine`-free JS runtime bound to a `megi_core::Document`.
 pub struct DomRuntime {
@@ -70,6 +72,7 @@ impl DomRuntime {
             &mut state,
         );
         super::dom_browser_apis::install_browser_apis(&mut vm.heap, vm.global_obj, doc_obj);
+        super::dom_media_api::install_media_hooks(&mut vm.heap, vm.global_obj);
         let host_state = Arc::new(Mutex::new(state));
         vm.dom_state = Some((Arc::clone(&host_state), Arc::clone(&doc)));
         vm = vm.with_host(Box::new(super::dom_vm_host::WebDomHost::new(
@@ -132,6 +135,48 @@ impl DomRuntime {
         for (name, mid) in [("atob", 350_u16), ("btoa", 351)] {
             let key = vm.heap.intern(name);
             vm.heap.set_prop(vm.global_obj, key, Value::NativeFunc(mid));
+        }
+        // Minimal DOMException for the media/MSE preludes' error paths
+        // (the VM installs no native DOMException global).
+        let _ = vm.eval(
+            "try { if (typeof DOMException === 'undefined') { \
+             globalThis.DOMException = function (message, name) { \
+               this.message = message ? String(message) : ''; \
+               this.name = name ? String(name) : 'Error'; }; } } catch (e) {}",
+        );
+        // Media element + MSE surfaces (media_prelude defines the element
+        // prototypes over the __megi_media_* hooks; mse_prelude patches
+        // duration/readyState/play for MediaSource-attached elements).
+        for prelude in [MEDIA_PRELUDE, MSE_PRELUDE] {
+            let wrapped = format!("try {{\n{prelude}\n}} catch (e) {{}}");
+            let _ = vm.eval(&wrapped);
+        }
+        // Wire the native <video>/<audio> tag prototypes into the prelude
+        // interface chains so wrappers satisfy instanceof checks and see
+        // HTMLMediaElement methods (wrapper -> tag proto -> HTMLVideo-
+        // Element.prototype -> HTMLMediaElement.prototype -> HTMLElement).
+        for (tag, ctor_name) in [("video", "HTMLVideoElement"), ("audio", "HTMLAudioElement")] {
+            let ctor_key = vm.heap.intern(ctor_name);
+            let ctor_proto = match vm.heap.get_prop(vm.global_obj, ctor_key) {
+                Some((Value::Func(fid), _)) => vm
+                    .heap
+                    .function(fid)
+                    .and_then(|function| function.prototype),
+                Some((Value::Obj(object), _)) => vm
+                    .heap
+                    .find_prop_name(object, "prototype")
+                    .and_then(|value| match value {
+                        Value::Obj(id) => Some(id),
+                        _ => None,
+                    }),
+                _ => None,
+            };
+            if let (Some(proto), Some(tag_proto)) = (
+                ctor_proto,
+                super::dom_interfaces::tag_prototype(&mut vm.heap, node_proto, tag),
+            ) {
+                vm.heap.set_proto(tag_proto, proto);
+            }
         }
         Self {
             vm,
@@ -229,6 +274,10 @@ impl DomRuntime {
         if super::dom_net_canvas::drain_pending_fetches(&mut self.vm, &self.host_state) > 0 {
             self.vm.run_microtasks();
         }
+        // Playing media clocks advance to the virtual now here.
+        if super::dom_media_api::advance_and_queue(&mut self.vm, &self.doc, &self.host_state) > 0 {
+            self.vm.run_microtasks();
+        }
     }
 
     /// Runs queued microtasks without advancing macrotask timers.
@@ -253,7 +302,15 @@ impl DomRuntime {
             );
             let dialogued =
                 super::dom_events::drain_dialog_events(&mut self.vm, &self.doc, &self.host_state);
-            if fetched == 0 && observed == 0 && reacted == 0 && intersected == 0 && dialogued == 0 {
+            let media =
+                super::dom_media_api::advance_and_queue(&mut self.vm, &self.doc, &self.host_state);
+            if fetched == 0
+                && observed == 0
+                && reacted == 0
+                && intersected == 0
+                && dialogued == 0
+                && media == 0
+            {
                 break;
             }
         }
