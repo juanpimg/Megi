@@ -83,8 +83,11 @@ mod slotchange;
 pub mod token;
 mod typed_data;
 pub mod value;
+pub(super) mod wasm_decode;
 pub(super) mod wasm_exec;
 pub(super) mod wasm_interp;
+pub(super) mod wasm_numeric;
+pub(super) mod wasm_types;
 pub(super) mod webgpu_store;
 pub(super) mod webgpu_wgsl;
 
