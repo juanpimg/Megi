@@ -1008,13 +1008,13 @@ impl Vm {
                     );
                 }
                 if id == 530 {
-                    let text: String = args
+                    // String.fromCharCode: arguments are UTF-16 code units
+                    // (ToUint16), so surrogate pairs form astral characters.
+                    let units: Vec<u16> = args
                         .iter()
-                        .map(|value| {
-                            let code = value.to_f64(&self.heap) as u32;
-                            char::from_u32(code).unwrap_or('\u{fffd}')
-                        })
+                        .map(|value| value.to_f64(&self.heap) as u32 as u16)
                         .collect();
+                    let text = String::from_utf16_lossy(&units);
                     return Value::Str(self.heap.intern(&text));
                 }
                 if id == 350 || id == 351 {

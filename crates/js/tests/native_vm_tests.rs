@@ -519,6 +519,32 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn string_indices_count_utf16_code_units() {
+    // ECMA-262: string length and indexing are in UTF-16 code units, so an
+    // astral character occupies two indices (surrogate pair).
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("'😀'.length", "2"),
+        ("'a😀b'.length", "4"),
+        ("'😀'.charCodeAt(0)", "55357"),
+        ("'😀'.charCodeAt(1)", "56832"),
+        ("'a😀b'[3]", "b"),
+        ("'a😀b'.slice(1, 3)", "😀"),
+        ("'a😀b'.indexOf('b')", "3"),
+        ("'😀x'.substring(2)", "x"),
+        ("String.fromCharCode(0xD83D, 0xDE00)", "😀"),
+        ("'ab'.length", "2"),
+        ("'ab'.charCodeAt(1)", "98"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("UTF-16 script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn array_constructor_treats_single_numeric_argument_as_length() {
     // ECMA-262 §22.1.1: Array(len) creates that many holes; a single
     // non-length number (or negative) throws RangeError; any other

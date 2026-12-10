@@ -19,12 +19,9 @@ impl Vm {
             }
             Value::Str(sid) => {
                 let i = self.regs[base + idx as usize].to_f64(&self.heap) as usize;
-                if let Some(ch) = self.heap.get_str(sid).chars().nth(i) {
-                    let mut buf = [0_u8; 4];
-                    let s = ch.encode_utf8(&mut buf);
-                    Value::Str(self.heap.intern(s))
-                } else {
-                    Value::Undefined
+                match super::exec_string::utf16_unit_string(self.heap.get_str(sid), i) {
+                    Some(unit) => Value::Str(self.heap.intern(&unit)),
+                    None => Value::Undefined,
                 }
             }
             _ => Value::Undefined,
@@ -127,7 +124,7 @@ impl Vm {
             Value::NativeFunc(101) => self.promise_ctor_prop(key),
             Value::NativeFunc(fid) => self.native_func_prop(fid, key),
             Value::Str(sid) => match self.heap.get_str(key) {
-                "length" => Value::Int(self.heap.get_str(sid).chars().count() as i32),
+                "length" => Value::Int(self.heap.get_str(sid).encode_utf16().count() as i32),
                 "charAt" => Value::NativeFunc(20),
                 "slice" => Value::NativeFunc(21),
                 "indexOf" => Value::NativeFunc(22),

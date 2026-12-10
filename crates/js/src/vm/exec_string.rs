@@ -7,6 +7,44 @@
 use super::heap::Heap;
 use super::value::Value;
 
+/// UTF-16 code units of `text` (ECMA-262 strings are unit sequences:
+/// astral characters occupy two indices as a surrogate pair).
+fn utf16_units(text: &str) -> Vec<u16> {
+    text.encode_utf16().collect()
+}
+
+fn utf16_len(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+/// The string at code-unit `index`: a complete surrogate pair reads as the
+/// astral character; a lone half materializes as U+FFFD because Rust
+/// strings cannot hold lone surrogates.
+pub(super) fn utf16_unit_string(text: &str, index: usize) -> Option<String> {
+    let units = utf16_units(text);
+    let unit = *units.get(index)?;
+    if (0xD800..0xDC00).contains(&unit)
+        && matches!(units.get(index + 1), Some(&low) if (0xDC00..0xE000).contains(&low))
+    {
+        Some(String::from_utf16_lossy(&units[index..=index + 1]))
+    } else {
+        Some(String::from_utf16_lossy(&[unit]))
+    }
+}
+
+/// Byte index of the char starting at or after code-unit `unit_index`
+/// (clamped to `text.len()`).
+fn byte_index_for_unit(text: &str, unit_index: usize) -> usize {
+    let mut units = 0_usize;
+    for (byte, ch) in text.char_indices() {
+        if units >= unit_index {
+            return byte;
+        }
+        units += ch.len_utf16();
+    }
+    text.len()
+}
+
 pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
     let Value::Str(sid) = this_val else {
         return Value::Undefined;
@@ -16,38 +54,38 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
         // String.prototype.charAt
         20 => {
             let index = args.first().map_or(0, |v| v.to_i32(heap)).max(0) as usize;
-            let mut buffer = [0_u8; 4];
-            match text.chars().nth(index) {
-                Some(ch) => Value::Str(heap.intern(ch.encode_utf8(&mut buffer))),
+            match utf16_unit_string(&text, index) {
+                Some(unit) => Value::Str(heap.intern(&unit)),
                 None => Value::Str(heap.intern("")),
             }
         }
         // String.prototype.slice: negative indices count from the end.
         21 => {
-            let chars: Vec<char> = text.chars().collect();
+            let units = utf16_units(&text);
             let resolve = |value: i32| -> usize {
                 if value < 0 {
-                    (chars.len() as i64 + i64::from(value)).max(0) as usize
+                    (units.len() as i64 + i64::from(value)).max(0) as usize
                 } else {
-                    (value as usize).min(chars.len())
+                    (value as usize).min(units.len())
                 }
             };
             let start = resolve(args.first().map_or(0, |v| v.to_i32(heap)));
             let end = match args.get(1) {
                 Some(v) => resolve(v.to_i32(heap)),
-                None => chars.len(),
+                None => units.len(),
             };
-            Value::Str(heap.intern(&chars[start..end.max(start)].iter().collect::<String>()))
+            Value::Str(heap.intern(&String::from_utf16_lossy(&units[start..end.max(start)])))
         }
         // String.prototype.indexOf
         22 => {
             let needle = args.first().map_or_else(String::new, |v| v.format(heap));
             let from = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
+            let from_byte = byte_index_for_unit(&text, from);
             if needle.is_empty() {
-                return Value::Int(from.min(text.chars().count()) as i32);
+                return Value::Int(from.min(utf16_len(&text)) as i32);
             }
-            match text.get(from..).and_then(|tail| tail.find(needle.as_str())) {
-                Some(offset) => Value::Int(text[..from + offset].chars().count() as i32),
+            match text[from_byte..].find(needle.as_str()) {
+                Some(offset) => Value::Int(utf16_len(&text[..from_byte + offset]) as i32),
                 None => Value::Int(-1),
             }
         }
@@ -78,29 +116,24 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
         // String.prototype.charCodeAt
         40 => {
             let index = args.first().map_or(0, |v| v.to_i32(heap)).max(0) as usize;
-            match text.chars().nth(index) {
-                Some(ch) => Value::Int(ch as i32),
+            match utf16_units(&text).get(index) {
+                Some(unit) => Value::Int(i32::from(*unit)),
                 None => Value::from_f64(f64::NAN),
             }
         }
         // String.prototype.substring: unlike slice, negative indices clamp to zero
         // and the endpoints are swapped when start > end.
         41 => {
-            let len = text.chars().count() as i32;
+            let units = utf16_units(&text);
+            let len = units.len() as i32;
             let clamp = |v: i32| v.clamp(0, len);
             let start = clamp(args.first().map_or(0, |v| v.to_i32(heap)));
             let end = match args.get(1) {
                 Some(v) => clamp(v.to_i32(heap)),
                 None => len,
             };
-            let chars: Vec<char> = text.chars().collect();
-            Value::Str(
-                heap.intern(
-                    &chars[start as usize..end.max(start) as usize]
-                        .iter()
-                        .collect::<String>(),
-                ),
-            )
+            let (lo, hi) = (start.min(end) as usize, start.max(end) as usize);
+            Value::Str(heap.intern(&String::from_utf16_lossy(&units[lo..hi])))
         }
         // String.prototype.startsWith / endsWith
         42 => {
@@ -117,11 +150,11 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
             let pad = args
                 .get(1)
                 .map_or_else(|| " ".to_owned(), |v| v.format(heap));
-            if pad.is_empty() || text.chars().count() >= target {
+            if pad.is_empty() || utf16_len(&text) >= target {
                 return Value::Str(sid);
             }
             let mut out = String::new();
-            let missing = target - text.chars().count();
+            let missing = target - utf16_len(&text);
             let pad_chars: Vec<char> = pad.chars().collect();
             for i in 0..missing {
                 out.push(pad_chars[i % pad_chars.len()]);
@@ -166,7 +199,8 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
                     let matched_id = heap.intern(&matched);
                     let array = heap.alloc_array(vec![Value::Str(matched_id)]);
                     let index_key = heap.intern("index");
-                    heap.set_prop(array, index_key, Value::Int(start as i32));
+                    let unit_index: usize = text.chars().take(start).map(char::len_utf16).sum();
+                    heap.set_prop(array, index_key, Value::Int(unit_index as i32));
                     let input_key = heap.intern("input");
                     let input = heap.intern(&text);
                     heap.set_prop(array, input_key, Value::Str(input));
@@ -188,7 +222,7 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
             let pad = args
                 .get(1)
                 .map_or_else(|| " ".to_owned(), |v| v.format(heap));
-            let len = text.chars().count();
+            let len = utf16_len(&text);
             if pad.is_empty() || len >= target {
                 return Value::Str(sid);
             }
