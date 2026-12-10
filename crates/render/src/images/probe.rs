@@ -80,22 +80,96 @@ pub(crate) fn probe_requests_with_loader(
         return outcome;
     }
     let started = std::time::Instant::now();
+    // Same-origin HTTPS images can share one HTTP/2 session, avoiding one TLS
+    // handshake per image. CORS requests, data URLs and other schemes stay on the
+    // regular loader path.
+    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, (_, url, _, use_cors)) in requests.iter().enumerate() {
+        if !*use_cors && url.scheme() == Scheme::Https {
+            groups
+                .entry(format!(
+                    "{}:{}",
+                    url.host(),
+                    url.port_or_default().unwrap_or(0)
+                ))
+                .or_default()
+                .push(index);
+        }
+    }
+    let mut batch_results: HashMap<usize, Result<Arc<Resource>, megi_net::LoadError>> =
+        HashMap::new();
+    for indices in groups.values() {
+        if indices.len() < 2 {
+            continue;
+        }
+        // One stream per distinct URL, like `load_many`: image-heavy pages repeat the
+        // same icon many times and must not pay a stream per DOM node.
+        let mut unique: Vec<Url> = Vec::new();
+        let mut unique_indices: Vec<Vec<usize>> = Vec::new();
+        let mut seen: HashMap<String, usize> = HashMap::new();
+        for &index in indices {
+            let url = &requests[index].1;
+            let key = url.cache_key();
+            if let Some(&position) = seen.get(&key) {
+                unique_indices[position].push(index);
+            } else {
+                seen.insert(key, unique.len());
+                unique.push(url.clone());
+                unique_indices.push(vec![index]);
+            }
+        }
+        if unique.len() < 2 {
+            continue;
+        }
+        if let Some(results) = megi_net::http::fetch_h2_same_origin_batch(&unique, &options) {
+            for (position, result) in results.into_iter().enumerate() {
+                // A failed stream falls back to the regular loader for those indices.
+                let Ok((status, bytes, content_type)) = result else {
+                    continue;
+                };
+                let resource = Arc::new(Resource {
+                    status,
+                    url: unique[position].clone(),
+                    bytes,
+                    content_type,
+                });
+                for &index in &unique_indices[position] {
+                    batch_results.insert(index, Ok(Arc::clone(&resource)));
+                }
+            }
+        }
+    }
     let mut loader = ResourceLoader::with_options(options);
     loader.set_mixed_content_context(mixed_content_context);
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
-    let batch: Vec<(&Url, bool, bool)> = requests
+    let fallback_indices: Vec<usize> = (0..requests.len())
+        .filter(|index| !batch_results.contains_key(index))
+        .collect();
+    let fallback_refs: Vec<(&Url, bool, bool)> = fallback_indices
         .iter()
-        .map(|(_, url, _, use_cors)| (url, *use_cors, false))
+        .map(|&index| (&requests[index].1, requests[index].3, false))
         .collect();
     let cache_hits_before = loader.cache_hits();
-    let loaded = loader.load_many_checked(&batch);
+    let fallback_loaded = loader.load_many_checked(&fallback_refs);
     if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
         eprintln!(
-            "probe: requests={} cache_hits={} -> {}",
-            batch.len(),
+            "probe: requests={} h2={} fallback={} cache_hits={} -> {}",
+            requests.len(),
+            batch_results.len(),
+            fallback_refs.len(),
             cache_hits_before,
             loader.cache_hits()
         );
+    }
+    let mut loaded: Vec<Result<Arc<Resource>, megi_net::LoadError>> =
+        Vec::with_capacity(requests.len());
+    let mut fallback_iter = fallback_loaded.into_iter();
+    for index in 0..requests.len() {
+        if let Some(result) = batch_results.remove(&index) {
+            loaded.push(result);
+        } else {
+            loaded.push(fallback_iter.next().expect("fallback result"));
+        }
     }
     for ((node_id, url, density, use_cors), resource) in requests.into_iter().zip(loaded) {
         let Ok(resource) = resource else {

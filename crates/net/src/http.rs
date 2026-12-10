@@ -344,6 +344,7 @@ impl Response {
     }
 }
 
+mod batch;
 mod chunked;
 mod core;
 pub(crate) mod headers;
@@ -359,6 +360,7 @@ mod transport;
 #[cfg(test)]
 mod tests;
 
+pub use batch::{BatchResource, fetch_h2_same_origin_batch};
 pub(crate) use pool::origin_key;
 pub use pool::{H1Pool, fetch_pooled, fetch_pooled_following_redirects};
 pub use preflight::preflight;
