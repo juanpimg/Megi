@@ -12,12 +12,11 @@
 //!
 //! * Only `http(s)` subresources of an `http(s)` document are preloaded: `file:` and
 //!   `data:` payloads cost no network round trip.
-//! * Only same-origin URLs are preloaded. [`megi_html::PreloadResource`] does not carry
-//!   the element's CORS mode, so a speculative `no-cors` fetch of a resource the page
-//!   later loads in CORS mode (`crossorigin` attribute or a module script) would be
-//!   stored under a different cache variant (`Origin`) and downloaded a second time.
-//!   A same-origin resource later fetched in CORS mode still pays that second request;
-//!   its rendered output is unchanged.
+//! * Only same-origin URLs are preloaded. Classic no-CORS scripts are speculated; CORS
+//!   and module scripts are left to the script stage, which fetches them in the same
+//!   wave as the image probe (a speculative `no-cors` copy would miss that cache
+//!   variant). Stylesheets and images are preloaded `no-cors` (a `<link crossorigin>`
+//!   stylesheet can still be downloaded a second time, with unchanged output).
 //! * The fetch is `no-cors` and uses the same active/passive mixed-content mode as the
 //!   later consumers: images are passive, scripts and stylesheets are active
 //!   (Mixed Content §3). The loader's installed mixed-content context applies.
@@ -42,7 +41,8 @@ use crate::RenderOptions;
 /// Resolved, deduplicated preload candidates grouped by their later consumer.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct PreloadBatches {
-    pub(crate) scripts: Vec<Url>,
+    /// `(url, crossorigin)`: the CORS mode selects a different HTTP cache variant.
+    pub(crate) scripts: Vec<(Url, bool)>,
     pub(crate) stylesheets: Vec<Url>,
     pub(crate) images: Vec<Url>,
 }
@@ -89,20 +89,28 @@ pub(crate) fn collect_batches(
                 continue;
             }
         }
-        let (bucket, limit) = match resource.kind {
+        match resource.kind {
             PreloadResourceKind::Script if scripting => {
-                (&mut batches.scripts, options.scripting_limits.max_scripts)
+                let limit = options.scripting_limits.max_scripts;
+                let key = format!("{}:{}", url.cache_key(), resource.crossorigin);
+                if batches.scripts.len() < limit && seen.insert(key) {
+                    batches.scripts.push((url, resource.crossorigin));
+                }
             }
-            PreloadResourceKind::Stylesheet => (&mut batches.stylesheets, options.max_stylesheets),
-            PreloadResourceKind::Image => (&mut batches.images, options.max_images),
+            PreloadResourceKind::Stylesheet => {
+                if batches.stylesheets.len() < options.max_stylesheets
+                    && seen.insert(url.cache_key())
+                {
+                    batches.stylesheets.push(url);
+                }
+            }
+            PreloadResourceKind::Image => {
+                if batches.images.len() < options.max_images && seen.insert(url.cache_key()) {
+                    batches.images.push(url);
+                }
+            }
             // Scripts are not fetched when the document does not run them.
-            PreloadResourceKind::Script => continue,
-        };
-        if bucket.len() >= limit {
-            continue;
-        }
-        if seen.insert(url.cache_key()) {
-            bucket.push(url);
+            PreloadResourceKind::Script => {}
         }
     }
     batches
@@ -142,7 +150,7 @@ pub(crate) fn preload_subresources(
         options.scripting_enabled() && !skip_scripts,
         options,
     );
-    fetch_batch(
+    fetch_script_batch(
         loader,
         &batches.scripts,
         true,
@@ -161,6 +169,30 @@ pub(crate) fn preload_subresources(
     if std::env::var_os("MEGI_PRELOAD_IMAGES").is_some_and(|value| value == "1") {
         fetch_batch(loader, &batches.images, false, options.max_image_bytes);
     }
+}
+
+/// Fetches scripts as one batch, preserving each element's CORS mode so the later
+/// script loader finds the same HTTP cache variant.
+fn fetch_script_batch(
+    loader: &mut ResourceLoader,
+    urls: &[(Url, bool)],
+    active: bool,
+    max_response_bytes: usize,
+) {
+    if urls.is_empty() {
+        return;
+    }
+    let requests: Vec<(&Url, bool, bool)> = urls
+        .iter()
+        // A CORS script is fetched by the script stage in the wave it shares with
+        // the image probe. Speculating it here would add a second, cache-missing
+        // transfer on the critical path.
+        .filter(|(url, crossorigin)| !*crossorigin && !loader.cache_key_is_preloaded(url))
+        .map(|(url, crossorigin)| (url, *crossorigin, active))
+        .collect();
+    let previous = loader.set_max_response_bytes(max_response_bytes);
+    let _ = loader.load_many_checked(&requests);
+    loader.set_max_response_bytes(previous);
 }
 
 /// Fetches one kind as a single batch, under the same per-response byte cap the
@@ -206,7 +238,10 @@ mod tests {
         );
         assert_eq!(
             batches.scripts,
-            [Url::parse("http://example.test/dir/app.js").expect("url")]
+            [(
+                Url::parse("http://example.test/dir/app.js").expect("url"),
+                false
+            )]
         );
         assert_eq!(
             batches.stylesheets,
@@ -245,6 +280,26 @@ mod tests {
         assert_eq!(
             batches.images,
             [Url::parse("http://example.test/local.png").expect("url")]
+        );
+    }
+
+    #[test]
+    fn script_cors_mode_is_part_of_the_preload_identity() {
+        let batches = collect(
+            r#"<script src="app.js"></script><script src="app.js" crossorigin="anonymous"></script>"#,
+        );
+        assert_eq!(
+            batches.scripts,
+            [
+                (
+                    Url::parse("http://example.test/dir/app.js").expect("url"),
+                    false
+                ),
+                (
+                    Url::parse("http://example.test/dir/app.js").expect("url"),
+                    true
+                ),
+            ]
         );
     }
 

@@ -9,29 +9,37 @@
 //! counter is consumed: the resource stage remains the single owner of decoded bitmaps.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use megi_core::{Document, NodeId};
 use megi_net::csp::ContentSecurityPolicy;
-use megi_net::{ResourceLoader, Scheme, Url};
+use megi_net::{FetchOptions, Resource, ResourceLoader, Scheme, Url};
 
 use super::types::ImageLimits;
 
-/// Returns the intrinsic CSS size of every image a script could measure.
+/// Result of fetching a probe batch on its own loader.
+#[derive(Default)]
+pub(crate) struct ProbeOutcome {
+    pub(crate) sizes: HashMap<NodeId, (f32, f32)>,
+    /// No-CORS resources ready to be handed to the main loader's image stage.
+    pub(crate) resources: Vec<(Url, Arc<Resource>)>,
+    /// Wall time spent fetching/decoding the batch.
+    pub(crate) elapsed: std::time::Duration,
+}
+
+/// Collects the image requests the pre-script probe would fetch.
 ///
-/// The result is deterministic: documents are walked in order, URLs are resolved against
-/// `base_url`, and CSP, `--no-network`, responsive selection and the `max_images` cap are
-/// honoured exactly as in the load stage. Failures are silent — a broken image keeps the
-/// placeholder box until the resource stage records its final state.
-pub(crate) fn probe_image_sizes(
+/// Exposed separately so the script stage can put scripts and images in the same
+/// network wave; the later probe reuses the loader cache. `(NodeId, url, density,
+/// use_cors)`.
+pub(crate) fn collect_probe_requests(
     document: &Document,
     base_url: &Url,
-    loader: &mut ResourceLoader,
     media: &megi_css::MediaContext,
     limits: ImageLimits,
     csp: Option<&ContentSecurityPolicy>,
     no_network: bool,
-) -> HashMap<NodeId, (f32, f32)> {
-    let mut sizes = HashMap::new();
+) -> Vec<(NodeId, Url, f32, bool)> {
     let mut requests: Vec<(NodeId, Url, f32, bool)> = Vec::new();
     for (node_id, source, density) in
         super::sources::collect_responsive_image_sources(document, media, limits.device_pixel_ratio)
@@ -52,12 +60,29 @@ pub(crate) fn probe_image_sizes(
         requests.push((node_id, url, density, use_cors));
     }
     requests.truncate(limits.max_images);
+    requests
+}
 
+/// Fetches and decodes a probe batch on a loader of its own.
+///
+/// Running on a separate loader lets the caller overlap the image wave with the script
+/// wave; the no-CORS resources are returned so the main loader can hand them to the
+/// image stage. Sizes are the same deterministic `(intrinsic / density)` values the
+/// in-place probe produced.
+pub(crate) fn probe_requests_with_loader(
+    requests: Vec<(NodeId, Url, f32, bool)>,
+    options: FetchOptions,
+    mixed_content_context: Option<Scheme>,
+    limits: ImageLimits,
+) -> ProbeOutcome {
+    let mut outcome = ProbeOutcome::default();
+    if requests.is_empty() {
+        return outcome;
+    }
+    let started = std::time::Instant::now();
+    let mut loader = ResourceLoader::with_options(options);
+    loader.set_mixed_content_context(mixed_content_context);
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
-    // Fetch all probed images as one bounded batch. The serial loop that preceded this
-    // paid one connection round trip per image before scripts could run; the batch uses
-    // the loader's existing concurrency and cache semantics, so bytes and sizes do not
-    // change.
     let batch: Vec<(&Url, bool, bool)> = requests
         .iter()
         .map(|(_, url, _, use_cors)| (url, *use_cors, false))
@@ -80,7 +105,9 @@ pub(crate) fn probe_image_sizes(
         // response does not force one serial revalidation per image. CORS consumers
         // are excluded because the probe fetched without an `Origin`.
         if !use_cors {
-            loader.preload_no_cors(&url, std::sync::Arc::clone(&resource));
+            outcome
+                .resources
+                .push((url, std::sync::Arc::clone(&resource)));
         }
         let decoded = match limits.max_image_dim {
             Some(max_dim) => megi_image::decode_scaled(&resource.bytes, max_dim),
@@ -100,8 +127,9 @@ pub(crate) fn probe_image_sizes(
         } else {
             (width as f32, height as f32)
         };
-        sizes.insert(node_id, css_size);
+        outcome.sizes.insert(node_id, css_size);
     }
     loader.set_max_response_bytes(previous_cap);
-    sizes
+    outcome.elapsed = started.elapsed();
+    outcome
 }

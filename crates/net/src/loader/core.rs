@@ -194,6 +194,11 @@ impl ResourceLoader {
         self
     }
 
+    /// Document scheme used for mixed-content checks, if one was installed.
+    pub const fn mixed_content_context(&self) -> Option<Scheme> {
+        self.mixed_content_context
+    }
+
     /// Loads a subresource in CORS mode while enforcing the mixed-content policy (#1528).
     pub fn load_checked(&mut self, url: &Url, active: bool) -> Result<Arc<Resource>, LoadError> {
         self.load_with_mode_checked(url, active, true)

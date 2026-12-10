@@ -137,18 +137,19 @@ pub fn load_scripts(
     )
 }
 
-/// Prefetches eligible HTTP(S) external scripts into `loader`'s HTTP cache concurrently so the
-/// ordered execution loop below turns serial loads into cache hits without altering CSP/warnings.
-fn prefetch_external_scripts(
+/// External-script URLs eligible for the pre-execution batch, with their CORS mode.
+///
+/// Shared with the script stage so scripts and the image probe can share one network
+/// wave instead of fetching one kind after the other.
+pub(crate) fn collect_script_prefetch_batch(
     candidates: &[ScriptCandidate],
     base_url: &Url,
-    loader: &mut ResourceLoader,
     limits: ScriptingLimits,
     no_network: bool,
     csp: Option<&megi_net::csp::ContentSecurityPolicy>,
-) {
+) -> Vec<(Url, bool)> {
     if no_network {
-        return;
+        return Vec::new();
     }
     let mut seen_module_urls: HashSet<String> = HashSet::new();
     let mut batch: Vec<(Url, bool)> = Vec::new();
@@ -179,6 +180,20 @@ fn prefetch_external_scripts(
             batch.push((url, candidate.is_module || candidate.crossorigin));
         }
     }
+    batch
+}
+
+/// Prefetches eligible HTTP(S) external scripts into `loader`'s HTTP cache concurrently so the
+/// ordered execution loop below turns serial loads into cache hits without altering CSP/warnings.
+fn prefetch_external_scripts(
+    candidates: &[ScriptCandidate],
+    base_url: &Url,
+    loader: &mut ResourceLoader,
+    limits: ScriptingLimits,
+    no_network: bool,
+    csp: Option<&megi_net::csp::ContentSecurityPolicy>,
+) {
+    let batch = collect_script_prefetch_batch(candidates, base_url, limits, no_network, csp);
     if batch.len() > 1 {
         let refs: Vec<(&Url, bool, bool)> =
             batch.iter().map(|(u, cors)| (u, *cors, true)).collect();

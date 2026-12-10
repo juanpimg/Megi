@@ -50,7 +50,7 @@ mod types;
 pub use load::{load_images, load_images_with_context};
 pub use priority::IMAGE_BAND_SCREENS;
 #[cfg(feature = "js")]
-pub(crate) use probe::probe_image_sizes;
+pub(crate) use probe::{ProbeOutcome, collect_probe_requests, probe_requests_with_loader};
 pub use selection::{
     is_supported_image_mime, parse_srcset, resolve_sizes, sanitize_dpr, select_image_candidate,
 };
