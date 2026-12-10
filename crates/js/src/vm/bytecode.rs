@@ -333,6 +333,11 @@ pub enum Op {
         dst: u16,
         src: u16,
     },
+    /// Spreads an iterable into an array using the standard iterator protocol.
+    SpreadIter {
+        dst: u16,
+        src: u16,
+    },
     /// Installs a compiled function as a getter/setter on an object literal.
     SetAccessor {
         obj: u16,

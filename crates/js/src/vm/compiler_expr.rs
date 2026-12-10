@@ -117,7 +117,7 @@ impl<'a> Compiler<'a> {
                     };
                     let source = self.alloc_temp();
                     self.compile_expr_into(inner, source)?;
-                    self.chunk.emit(Op::SpreadArray { dst, src: source });
+                    self.chunk.emit(Op::SpreadIter { dst, src: source });
                 }
             }
             Expr::Object(entries) => {

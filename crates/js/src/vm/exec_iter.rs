@@ -36,6 +36,31 @@ impl Vm {
         Ok(())
     }
 
+    /// `SpreadArray` driven by the standard iterator protocol so errors from
+    /// `@@iterator`, `next()` and value reads propagate to the caller.
+    pub(super) fn exec_spread_iter(
+        &mut self,
+        base: usize,
+        dst: u16,
+        src: u16,
+    ) -> Result<(), VmError> {
+        let source = self.regs[base + src as usize];
+        let record = self.get_iterator(source)?;
+        loop {
+            let (value, done) = self.iterator_next(record)?;
+            if done {
+                break;
+            }
+            let target = self.regs[base + dst as usize];
+            if let Value::Obj(id) = target
+                && let Some(array) = self.heap.array_elements_mut(id)
+            {
+                array.push(value);
+            }
+        }
+        Ok(())
+    }
+
     /// `GetIterator(obj, sync)` (§7.4.2), returning an iterator record.
     ///
     /// Objects without `@@iterator` fall back to index iteration when they are

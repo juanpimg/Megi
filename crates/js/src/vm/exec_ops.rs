@@ -318,6 +318,9 @@ impl Vm {
                     self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?;
                 }
             }
+            Op::SpreadIter { dst, src } => {
+                self.exec_spread_iter(base, dst, src)?;
+            }
             Op::SpreadArray { dst, src } => {
                 let source = self.regs[base + src as usize];
                 let elements: Vec<Value> = match source {
