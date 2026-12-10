@@ -381,15 +381,60 @@ pared en la última pasada). Quedan ~19.000 evaluaciones de posición de ancestr
 contextos con ancestros distintos; la siguiente palanca es una clave que
 incluya posiciones de ancestros y solo los atributos que los selectores leen.
 
+### Ronda 14: contexto proyectado y posiciones de ancestros
+
+La ronda 13 dejaba 78.298 evaluaciones: 41.498 con contextos distintos y 19.189
+de posición de ancestros. El desglose mostró que las diferencias **no** eran de
+tags, clases ni ids (0 casos), sino de atributos no leídos: en IANA son los
+`href` únicos de los `<a>` que envuelven a los spans.
+
+Cambios:
+
+- **Clave de posición de ancestros**: cadena de posiciones exactas
+  `(índice, desde el final, tipo, tipo desde el final)` por ancestro. Elimina
+  las 19.189 evaluaciones posicionales de ancestros, aunque su cálculo las
+  compensa (sharing neutro); queda como base para la proyección.
+- **Proyección del contexto**: en vez de hashear todos los atributos de los
+  ancestros, solo se incluyen los que algún selector puede leer:
+  clases/ids referenciados, nombres de atributos de selectores y los que leen
+  pseudos (`lang`, `href`/`xlink:href`, estados de formulario, `data-megi-*`).
+  El valor solo entra si el selector compara el valor (`[attr=...]`, `:lang`),
+  no para `[attr]`, `:link` o `:visited`. Así los `href` únicos dejan de
+  bloquear el sharing: **41.498 → 0** evaluaciones con contexto distinto.
+- La proyección usa **máscaras de 64 bits** por clase/id/atributo en vez de
+  `HashSet`/`HashMap`; las colisiones solo hacen la clave más estricta.
+- Se incluyen los pseudos del **sujeto** en la proyección porque `:lang()` en
+  el sujeto lee el `lang` de los ancestros. Añadidos tests de regresión
+  (`subject_language_selectors_project_ancestor_lang`,
+  `subject_language_revalidation_uses_ancestor_lang`) y de presencia vs valor.
+
+| IANA | Ronda 13 | Ronda 14 |
+|---|---:|---:|
+| sharing | 312–317 ms | **292–299 ms** |
+| revalidación | 152–154 ms | **105–106 ms** |
+| evaluaciones | 78.298 | **17.611** (solo posición de sujeto) |
+| contexto distinto | 41.498 | **0** |
+| `resolve` pre-script | 665 ms | **647 ms** |
+| `styles` pre-script | 745–757 ms | **722–730 ms** |
+| `styles` (binario final) | 794–812 ms | **785–804 ms** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots** (A/B controlado con la ronda 13, 0/100 md5 distintos):
+`styles` mediana 11,1 → **10,3 ms**; suma 3.772 → 3.848 ms (dentro del ruido).
+La pasada final da **194,9 ms de mediana y 28.195,9 ms de suma** (1,79× / 1,71×),
+con `styles` 1,99× de mediana. Tokio conserva `ab8c68e2…`.
+
+Quedan 17.611 evaluaciones de posición del sujeto; la siguiente palanca sería
+prefiltrar candidatos por posición antes de revalidar, o pasar a imágenes/red.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa ~0,79–0,81 s en `styles` (matching
-  44 ms, **sharing 312 ms**); tokio usa 0,4–0,6 s en `scripting` y 0,5–0,6 s en
-  `images`. Las siguientes palancas son una clave de contexto que incluya
-  posiciones de ancestros y solo los atributos que leen los selectores, el
-  intérprete JS y la red de documentos principales. La comparación con
-  Chrome/Firefox es de pared y no controla perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa ~0,79–0,80 s en `styles` (matching
+  44 ms, **sharing 292 ms**) y el corpus queda en ~1,8×; tokio usa 0,4–0,6 s en
+  `scripting` y 0,5–0,6 s en `images`. Las siguientes palancas son prefiltrar
+  candidatos por posición del sujeto, el intérprete JS y las imágenes/red. La
+  comparación con Chrome/Firefox es de pared y no controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
