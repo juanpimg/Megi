@@ -4674,7 +4674,7 @@ crates/js/src/native_host/dom/collections.rs	118	src	F2	opencode-agent	2026-12-1
 crates/js/src/native_host/dom/style.rs	199	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_host/host.rs	112	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_host/timers.rs	105	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/native_vm_runtime/frames.rs	155	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/native_vm_runtime/frames.rs	239	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/mod.rs	439	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/module_dynamic.rs	360	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/module_entry.rs	90	src	F2	opencode-agent	2026-12-10	covered		
@@ -4686,7 +4686,7 @@ crates/js/src/native_vm_runtime/modules.rs	394	src	F2	opencode-agent	2026-12-10	
 crates/js/src/native_vm_runtime/providers.rs	466	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/service_worker.rs	475	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/types.rs	268	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/native_vm_runtime/workers.rs	213	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/native_vm_runtime/workers.rs	374	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/ws_poll.rs	84	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/providers.rs	193	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/runtime.rs	300	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4873,7 +4873,7 @@ crates/js/src/vm/dom_factories.rs	139	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_fetch.rs	398	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_font_parse.rs	108	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_form_data.rs	210	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_frame_bridge.rs	436	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_frame_bridge.rs	439	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_frame_proxies.rs	175	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_history.rs	143	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_host_state.rs	490	src	F2	opencode-agent	2026-12-10	covered		
@@ -4943,7 +4943,7 @@ crates/js/src/vm/parser.rs	464	src	F2	opencode-agent	2026-12-03	covered	inherite
 crates/js/src/vm/parser_async.rs	127	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_es6.rs	299	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_expr.rs	427	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/parser_expr_helpers.rs	227	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/parser_expr_helpers.rs	259	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_primary.rs	216	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/slotchange.rs	100	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/token.rs	194	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
@@ -5060,7 +5060,7 @@ crates/js/tests/native_vm_replace_boa_tests.rs	128	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1750	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1772	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
