@@ -85,7 +85,19 @@ pub(super) fn handle_browser_api(
                 && let Some(wid_v) = prop_by_name(oid, "__wid", heap)
             {
                 let wid = wid_v.to_i32(heap) as u32;
-                let msg = args.first().map_or_else(String::new, |v| v.format(heap));
+                // Structured-clone-lite: transport the JSON serialization so
+                // objects/numbers survive into the worker realm.
+                let msg = match args.first().copied() {
+                    Some(
+                        v @ (Value::Obj(_)
+                        | Value::Str(_)
+                        | Value::Int(_)
+                        | Value::Num(_)
+                        | Value::Bool(_)),
+                    ) => super::exec_json::json_builtin(38, &[v], heap).format(heap),
+                    Some(v) => v.format(heap),
+                    None => String::new(),
+                };
                 state
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
@@ -186,7 +198,22 @@ fn create_notification(
 }
 
 fn create_worker(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
-    let url = args.first().map_or_else(String::new, |v| v.format(heap));
+    let raw_url = args.first().map_or_else(String::new, |v| v.format(heap));
+    let url = {
+        #[cfg(any(feature = "js", feature = "native-vm"))]
+        {
+            let base = state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .url
+                .clone();
+            crate::host::resolve_url_against(&base, &raw_url)
+        }
+        #[cfg(not(any(feature = "js", feature = "native-vm")))]
+        {
+            raw_url
+        }
+    };
     let obj = heap.alloc_object(None);
     let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
     let wid = st.next_worker;

@@ -15,9 +15,17 @@ struct WorkerVmHost {
 impl VmHost for WorkerVmHost {
     fn call(&mut self, id: u16, _this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
         if id == 445 {
-            let msg = args
-                .first()
-                .map_or_else(String::new, |v| v.format(&vm.heap));
+            let msg = match args.first().copied() {
+                Some(
+                    v @ (Value::Obj(_)
+                    | Value::Str(_)
+                    | Value::Int(_)
+                    | Value::Num(_)
+                    | Value::Bool(_)),
+                ) => crate::vm::exec_json::json_builtin(38, &[v], &mut vm.heap).format(&vm.heap),
+                Some(v) => v.format(&vm.heap),
+                None => String::new(),
+            };
             self.outbound
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -70,7 +78,12 @@ pub(super) fn run_worker_tasks(
         let pm_k = vm.heap.intern("postMessage");
         vm.heap
             .set_prop(vm.global_obj, pm_k, Value::NativeFunc(445));
-        vm.eval(&src).map_err(|e| JsError::Runtime(e.to_string()))?;
+        if let Err(error) = vm.eval(&src) {
+            // A worker whose top-level throws reports an error event to the
+            // main thread (HTML §10.2.2) instead of failing the page load.
+            let _ = deliver_worker_error(main_rt, main_obj, &error, &mut vm);
+            continue;
+        }
         workers.insert(
             wid,
             WorkerInstance {
@@ -99,10 +112,13 @@ pub(super) fn run_worker_tasks(
             if let Some(Value::Func(cb)) = prop_by_name(w.vm.global_obj, "onmessage", &w.vm.heap) {
                 let ev = w.vm.heap.alloc_object(None);
                 let dk = w.vm.heap.intern("data");
-                let dv = w.vm.heap.intern(&msg);
-                w.vm.heap.set_prop(ev, dk, Value::Str(dv));
+                let dv = parse_message(&mut w.vm, &msg);
+                w.vm.heap.set_prop(ev, dk, dv);
                 w.vm.call_callback_with_this(cb, Value::Obj(w.vm.global_obj), vec![Value::Obj(ev)]);
                 w.vm.drain_pending_callbacks();
+                if let Some(error) = w.vm.take_last_error() {
+                    let _ = deliver_worker_error_typed(main_rt, w.main_obj, &error);
+                }
                 delivered = delivered.saturating_add(1);
             }
         }
@@ -123,8 +139,8 @@ pub(super) fn run_worker_tasks(
         if let Some(Value::Func(cb)) = prop_by_name(main_obj, "onmessage", &main_rt.vm.heap) {
             let ev = main_rt.vm.heap.alloc_object(None);
             let dk = main_rt.vm.heap.intern("data");
-            let dv = main_rt.vm.heap.intern(&msg);
-            main_rt.vm.heap.set_prop(ev, dk, Value::Str(dv));
+            let dv = parse_message(&mut main_rt.vm, &msg);
+            main_rt.vm.heap.set_prop(ev, dk, dv);
             main_rt
                 .vm
                 .call_callback_with_this(cb, Value::Obj(main_obj), vec![Value::Obj(ev)]);
@@ -133,4 +149,65 @@ pub(super) fn run_worker_tasks(
         }
     }
     Ok(delivered)
+}
+
+/// Reconstructs a transported message value from its JSON text in the
+/// receiving realm, falling back to the raw string.
+fn parse_message(vm: &mut Vm, json: &str) -> Value {
+    let text = Value::Str(vm.heap.intern(json));
+    let parsed = crate::vm::exec_json::json_builtin(37, &[text], &mut vm.heap);
+    match parsed {
+        Value::Undefined => Value::Str(vm.heap.intern(json)),
+        other => other,
+    }
+}
+
+/// Extracts a human-readable message from a thrown VM error.
+fn error_message(vm: &Vm, error: &crate::vm::VmError) -> String {
+    if let crate::vm::VmError::Thrown(Value::Obj(id)) = error {
+        if let Some(message) = crate::vm::prop_by_name(*id, "message", &vm.heap) {
+            let text = message.format(&vm.heap);
+            if !text.is_empty() {
+                return text;
+            }
+        }
+    }
+    error.to_string()
+}
+
+/// Delivers an `error` event (`{ message }`) to the worker object's
+/// `onerror` handler on the main thread. Returns true if delivered.
+fn deliver_worker_error_typed(
+    main_rt: &mut DomRuntime,
+    main_obj: ObjId,
+    error: &crate::vm::VmError,
+) -> bool {
+    let message = error_message(&main_rt.vm, error);
+    deliver_error_message(main_rt, main_obj, &message)
+}
+
+fn deliver_worker_error(
+    main_rt: &mut DomRuntime,
+    main_obj: ObjId,
+    error: &crate::vm::VmError,
+    worker_vm: &Vm,
+) -> bool {
+    let message = error_message(worker_vm, error);
+    deliver_error_message(main_rt, main_obj, &message)
+}
+
+fn deliver_error_message(main_rt: &mut DomRuntime, main_obj: ObjId, message: &str) -> bool {
+    let Some(Value::Func(cb)) = prop_by_name(main_obj, "onerror", &main_rt.vm.heap) else {
+        return false;
+    };
+    let ev = main_rt.vm.heap.alloc_object(None);
+    let mk = main_rt.vm.heap.intern("message");
+    let mv = main_rt.vm.heap.intern(message);
+    main_rt.vm.heap.set_prop(ev, mk, Value::Str(mv));
+    main_rt
+        .vm
+        .call_callback_with_this(cb, Value::Obj(main_obj), vec![Value::Obj(ev)]);
+    main_rt.vm.drain_pending_callbacks();
+    let _ = main_rt.vm.take_last_error();
+    true
 }

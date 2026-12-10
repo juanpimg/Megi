@@ -320,7 +320,7 @@ fn write_value(
 }
 
 /// Dispatches ids 37 (`JSON.parse`) and 38 (`JSON.stringify`).
-pub(super) fn json_builtin(id: u16, args: &[Value], heap: &mut Heap) -> Value {
+pub(crate) fn json_builtin(id: u16, args: &[Value], heap: &mut Heap) -> Value {
     match id {
         37 => {
             let Some(text) = args.first().map(|v| v.format(heap)) else {
