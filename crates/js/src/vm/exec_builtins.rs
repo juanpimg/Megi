@@ -17,6 +17,140 @@ use super::value::{Accessor, Value};
 // ToPrimitive and `+` coercion live in their own file (§4 file-size cap).
 mod coercion;
 
+/// `Number.prototype.toString(radix)` (ECMA-262 §21.1.3.6).
+fn number_to_string_radix(x: f64, radix: f64) -> String {
+    if !x.is_finite() {
+        return x.to_string();
+    }
+    let radix = if radix == 10.0 || radix.is_nan() {
+        10
+    } else {
+        radix as u32
+    };
+    if !(2..=36).contains(&radix) {
+        return x.to_string();
+    }
+    if radix == 10 {
+        return x.to_string();
+    }
+    let sign = if x < 0.0 { "-" } else { "" };
+    let mut magnitude = x.abs();
+    let mut int_part = magnitude.trunc();
+    let mut fraction = magnitude - int_part;
+    let digits = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut int_digits = Vec::new();
+    if int_part == 0.0 {
+        int_digits.push(b'0');
+    }
+    while int_part >= 1.0 {
+        let digit = (int_part % f64::from(radix)) as u32;
+        int_digits.push(digits[digit as usize]);
+        int_part = (int_part / f64::from(radix)).trunc();
+    }
+    int_digits.reverse();
+    let mut out = format!("{sign}{}", String::from_utf8_lossy(&int_digits));
+    if fraction > 0.0 {
+        out.push('.');
+        for _ in 0..32 {
+            if fraction == 0.0 {
+                break;
+            }
+            fraction *= f64::from(radix);
+            let digit = fraction.trunc() as u32;
+            out.push(digits[digit.min(35) as usize] as char);
+            fraction -= fraction.trunc();
+        }
+    }
+    let _ = &mut magnitude;
+    out
+}
+
+/// `Number.prototype.toFixed` (ECMA-262 §21.1.3.3): pick the integer `n`
+/// minimising |n / 10^f - x| (ties to the larger `n`), then render it with
+/// exactly `f` fraction digits.
+fn number_to_fixed(x: f64, digits: u32) -> String {
+    if x.is_nan() {
+        return "NaN".to_owned();
+    }
+    if !x.is_finite() {
+        return x.to_string();
+    }
+    if x.abs() >= 1e21 {
+        return x.to_string();
+    }
+    let sign = if x < 0.0 { "-" } else { "" };
+    let scaled = x.abs() * 10_f64.powi(digits as i32);
+    let n = (scaled + 0.5).floor();
+    let mut text = format!("{n:.0}");
+    if digits == 0 {
+        return format!("{sign}{text}");
+    }
+    while text.len() <= digits as usize {
+        text.insert(0, '0');
+    }
+    let split = text.len() - digits as usize;
+    text.insert(split, '.');
+    format!("{sign}{text}")
+}
+
+/// `Number.prototype.toPrecision` (ECMA-262 §21.1.3.5) for `1 <= p <= 100`.
+fn number_to_precision(x: f64, prec: u32) -> String {
+    if x.is_nan() || !x.is_finite() {
+        return x.to_string();
+    }
+    if x == 0.0 {
+        if prec == 1 {
+            return "0".to_owned();
+        }
+        return format!("0.{}", "0".repeat((prec - 1) as usize));
+    }
+    let sign = if x < 0.0 { "-" } else { "" };
+    let sci = format!("{:.*e}", (prec - 1) as usize, x.abs());
+    // sci like "1.23e4" or "5e-7": digits are the first `prec` significant digits.
+    let (mantissa, exp_text) = sci.split_once('e').expect("LowerExp shape");
+    let exp: i32 = exp_text.parse().unwrap_or(0);
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    if (-6..(prec as i32)).contains(&exp) {
+        // Fixed notation with exactly `prec` significant digits.
+        if exp >= 0 {
+            let int_len = (exp + 1) as usize;
+            let mut padded = digits.clone();
+            while padded.len() < int_len {
+                padded.push('0');
+            }
+            if padded.len() == int_len {
+                return format!("{sign}{padded}");
+            }
+            return format!("{sign}{}.{}", &padded[..int_len], &padded[int_len..]);
+        }
+        let zeros = (-exp - 1) as usize;
+        return format!("{sign}0.{}{digits}", "0".repeat(zeros));
+    }
+    let mut mant = String::with_capacity(prec as usize + 1);
+    mant.push(digits.chars().next().unwrap_or('0'));
+    if prec > 1 {
+        mant.push('.');
+        mant.push_str(&digits[1..]);
+    }
+    format!("{sign}{mant}e{exp:+}")
+}
+
+/// `Number.prototype.toExponential` (ECMA-262 §21.1.3.2).
+fn number_to_exponential(x: f64, digits: Option<u32>) -> String {
+    if x.is_nan() || !x.is_finite() {
+        return x.to_string();
+    }
+    let raw = match digits {
+        Some(f) => format!("{:.*e}", f as usize, x),
+        None => format!("{x:e}"),
+    };
+    let Some((mantissa, exp)) = raw.split_once('e') else {
+        return raw;
+    };
+    let exp_val: i32 = exp.parse().unwrap_or(0);
+    format!("{mantissa}e{exp_val:+}")
+}
+
 impl Vm {
     pub(super) fn install_builtins(&mut self) {
         let console = self.heap.alloc_object(None);
@@ -27,6 +161,26 @@ impl Vm {
         let console_key = self.heap.intern("console");
         self.heap
             .set_prop(self.global_obj, console_key, Value::Obj(console));
+
+        // WebGL interface namespace (ECMA-262 global bindings for the stub
+        // context installed by canvas.getContext("webgl")).
+        let float32_key = self.heap.intern("Float32Array");
+        self.heap
+            .set_prop(self.global_obj, float32_key, Value::NativeFunc(550));
+        let webgl = self.heap.alloc_object(None);
+        let no_error = self.heap.intern("NO_ERROR");
+        self.heap.set_prop(webgl, no_error, Value::Int(0));
+        let webgl_key = self.heap.intern("WebGLRenderingContext");
+        self.heap
+            .set_prop(self.global_obj, webgl_key, Value::Obj(webgl));
+        // WebAssembly namespace (JS API §1): instantiate() is native id 670.
+        let wasm_obj = self.heap.alloc_object(None);
+        let instantiate_key = self.heap.intern("instantiate");
+        self.heap
+            .set_prop(wasm_obj, instantiate_key, Value::NativeFunc(670));
+        let wasm_key = self.heap.intern("WebAssembly");
+        self.heap
+            .set_prop(self.global_obj, wasm_key, Value::Obj(wasm_obj));
 
         let math = self.heap.alloc_object(None);
         for (name, id) in [
@@ -197,6 +351,14 @@ impl Vm {
         }
         let iterator_key = self.heap.intern("iterator");
         self.heap.set_prop(symbol_obj, iterator_key, iterator);
+        let async_iterator = self.construct_builtin(255, &[]);
+        if let Value::Obj(symbol_id) = async_iterator {
+            let marker = self.heap.intern("__megiSymbolAsyncIterator");
+            self.heap.set_prop(symbol_id, marker, Value::Bool(true));
+        }
+        let async_iterator_key = self.heap.intern("asyncIterator");
+        self.heap
+            .set_prop(symbol_obj, async_iterator_key, async_iterator);
         let to_primitive = self.construct_builtin(255, &[]);
         if let Value::Obj(symbol_id) = to_primitive {
             let marker = self.heap.intern("__megiSymbolToPrimitive");
@@ -250,6 +412,7 @@ impl Vm {
             ("setTimeout", 65_u16),
             ("clearTimeout", 66),
             ("setInterval", 67),
+            ("clearInterval", 66),
             ("postMessage", 450),
         ] {
             let k = self.heap.intern(name);
@@ -354,6 +517,125 @@ impl Vm {
                 Value::Str(self.heap.intern(&value.format(&self.heap)))
             };
         }
+        if id == 529 {
+            return Value::Str(self.heap.intern("[object Object]"));
+        }
+        if id == 670 {
+            let owned = args.to_vec();
+            return self.wasm_instantiate(&owned);
+        }
+        if id == 671 {
+            // ArrayBuffer.isView (ECMA-262 §25.1.3.2): true for typed-array
+            // (byte-backed, non-ArrayBuffer) objects.
+            let is_view = match args.first().copied() {
+                Some(Value::Obj(object)) => self.heap.object(object).is_some_and(|o| {
+                    o.bytes.is_some() && o.bytes_kind != super::typed_data::KIND_ARRAY_BUFFER
+                }),
+                _ => false,
+            };
+            return Value::Bool(is_view);
+        }
+        if (639..=643).contains(&id) {
+            // Number.prototype family (ECMA-262 §21.1.3). `this` may be a
+            // primitive number or a Number wrapper object holding `value`.
+            let this_num = |this: Value, heap: &super::heap::Heap| -> f64 {
+                match this {
+                    Value::Int(i) => f64::from(i),
+                    Value::Num(n) => n,
+                    Value::Obj(object) => heap
+                        .find_prop_name(object, "value")
+                        .map_or(f64::NAN, |v| v.to_f64(heap)),
+                    other => other.to_f64(heap),
+                }
+            };
+            if id == 643 {
+                return match this_val {
+                    Value::Obj(object) => self
+                        .heap
+                        .find_prop_name(object, "value")
+                        .unwrap_or(this_val),
+                    other => other,
+                };
+            }
+            if id == 639 && matches!(this_val, Value::Bool(_)) {
+                let text = if this_val.to_bool(&self.heap) {
+                    "true"
+                } else {
+                    "false"
+                };
+                return Value::Str(self.heap.intern(text));
+            }
+            let x = this_num(this_val, &self.heap);
+            let radix = args.first().map_or(10.0, |v| v.to_f64(&self.heap));
+            let text = match id {
+                639 => number_to_string_radix(x, radix),
+                640 => {
+                    let digits = args
+                        .first()
+                        .map_or(0.0, |v| v.to_f64(&self.heap))
+                        .trunc()
+                        .clamp(0.0, 100.0) as u32;
+                    number_to_fixed(x, digits)
+                }
+                641 => match args.first() {
+                    Some(v) if !matches!(v, Value::Undefined) => {
+                        let prec = v.to_f64(&self.heap).trunc().clamp(1.0, 100.0) as u32;
+                        number_to_precision(x, prec)
+                    }
+                    _ => x.to_string(),
+                },
+                _ => match args.first() {
+                    Some(v) if !matches!(v, Value::Undefined) => {
+                        let digits = v.to_f64(&self.heap).trunc().clamp(0.0, 100.0) as u32;
+                        number_to_exponential(x, Some(digits))
+                    }
+                    _ => number_to_exponential(x, None),
+                },
+            };
+            return Value::Str(self.heap.intern(&text));
+        }
+        if (563..=580).contains(&id) {
+            // Date instance getters (ECMA-262 §21.4.4): read the epoch-ms
+            // slot installed by the constructor. Local getters use the UTC
+            // fields (no timezone database in the VM; see date_calc).
+            let ms = match this_val {
+                Value::Obj(object) => self
+                    .heap
+                    .find_prop_name(object, "__dateMs")
+                    .map_or(f64::NAN, |value| value.to_f64(&self.heap)),
+                _ => f64::NAN,
+            };
+            if id == 563 {
+                return Value::from_f64(ms);
+            }
+            let (year, month, day, hour, min, sec, milli, weekday) =
+                super::date_calc::fields_from_epoch_ms(ms);
+            return match id {
+                564 | 572 => Value::Int(weekday as i32),
+                565 | 573 => Value::Int(day as i32),
+                566 | 574 => Value::Int(month as i32),
+                567 | 575 => Value::Int(year as i32),
+                568 | 576 => Value::Int(hour as i32),
+                569 | 577 => Value::Int(min as i32),
+                570 | 578 => Value::Int(sec as i32),
+                571 | 579 => Value::Int(milli as i32),
+                _ => Value::Str(self.heap.intern(&format!(
+                    "{year:04}-{month:02}-{day:02}T{hour:02}:{min:02}:{sec:02}.{milli:03}Z",
+                    month = month + 1
+                ))),
+            };
+        }
+        if id == 528 {
+            let text = match this_val {
+                Value::Obj(object) => self
+                    .heap
+                    .find_prop_name(object, "__dateText")
+                    .map(|value| value.format(&self.heap))
+                    .unwrap_or_default(),
+                _ => String::new(),
+            };
+            return Value::Str(self.heap.intern(&text));
+        }
         if id == 521 {
             let description = match this_val {
                 Value::Obj(object) => self
@@ -453,8 +735,18 @@ impl Vm {
                     72 => "[error] ",
                     _ => "",
                 };
-                self.console_log
-                    .push(format!("{prefix}{}", parts.join(" ")));
+                // Bound page-controlled console text at the source
+                // (host MAX_CONSOLE_MESSAGE_BYTES/ENTRIES parity): one huge
+                // message must not balloon entries, warnings, or stats.
+                let joined = parts.join(" ");
+                let mut end = joined.len().min(8192);
+                while end > 0 && !joined.is_char_boundary(end) {
+                    end -= 1;
+                }
+                if self.console_log.len() >= 4096 {
+                    self.console_log.remove(0);
+                }
+                self.console_log.push(format!("{prefix}{}", &joined[..end]));
                 Value::Undefined
             }
             1 => Value::from_f64(
@@ -575,7 +867,14 @@ impl Vm {
                         return Value::Str(message);
                     }
                 }
-                Value::Str(self.heap.intern(&value.format(&self.heap)))
+                // ECMA-262 §7.1.17: ToString via ToPrimitive (custom hooks run).
+                match self.string_of(value) {
+                    Ok(text) => Value::Str(self.heap.intern(&text)),
+                    Err(error) => {
+                        self.last_error = Some(error);
+                        Value::Undefined
+                    }
+                }
             }
             14 => Value::from_f64(
                 args.first()
@@ -619,16 +918,34 @@ impl Vm {
             }
             81 => set_builtin(81, this_val, args, &mut self.heap),
             102 => {
-                let value = args.first().copied().unwrap_or(Value::Undefined);
-                self.promise_resolution = Some(value);
+                // Bound form (promise resolve): args[0] is the promise.
+                if let Some(Value::Obj(promise)) = args.first().copied()
+                    && (super::exec_promise::is_pending_our_promise(&self.heap, promise)
+                        || super::exec_promise::promise_state(&self.heap, promise).is_some())
+                {
+                    let value = args.get(1).copied().unwrap_or(Value::Undefined);
+                    self.settle_promise(promise, value, false);
+                }
                 Value::Undefined
             }
             103 => {
-                self.promise_resolution = Some(Value::Undefined);
+                if let Some(Value::Obj(promise)) = args.first().copied()
+                    && (super::exec_promise::is_pending_our_promise(&self.heap, promise)
+                        || super::exec_promise::promise_state(&self.heap, promise).is_some())
+                {
+                    let value = args.get(1).copied().unwrap_or(Value::Undefined);
+                    self.settle_promise(promise, value, true);
+                }
                 Value::Undefined
             }
             85 => map_builtin(85, this_val, args, &mut self.heap),
             90..=92 => error_builtin(id, this_val, args, &mut self.heap),
+            96 => {
+                // Number.isNaN (ECMA-262 §21.1.2.3): no coercion — only the
+                // numeric NaN value itself qualifies.
+                let value = args.first().copied().unwrap_or(Value::Undefined);
+                Value::Bool(matches!(value, Value::Num(n) if n.is_nan()))
+            }
             94 | 95 => {
                 let value = args.first().copied().unwrap_or(Value::Undefined);
                 let number = value.to_f64(&self.heap);
@@ -675,9 +992,9 @@ impl Vm {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if (112..=115).contains(&id) {
+                if (112..=116).contains(&id) {
                     let owned = args.to_vec();
-                    return string_builtin(id, this_val, &owned, &mut self.heap);
+                    return string_builtin(id, this_val, &owned, self);
                 }
                 if (108..=110).contains(&id) {
                     let owned = args.to_vec();
@@ -690,6 +1007,209 @@ impl Vm {
                 if (48..=51).contains(&id) || (77..=80).contains(&id) || id == 107 || id == 123 {
                     let owned = args.to_vec();
                     return array_callback_builtin(id, this_val, owned, self);
+                }
+                // Custom-element APIs are dispatched directly from the VM so
+                // calls made from inside a Proxy trap remain re-entrant: a
+                // host call would find `self.host` taken (ECMA-262 §10.5.8).
+                if (975..=978).contains(&id)
+                    && let Some((state, document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    return super::dom_custom_elements::handle_custom_element_api(
+                        id, &owned, &state, &document, self,
+                    );
+                }
+                if id == 530 {
+                    // String.fromCharCode: arguments are UTF-16 code units
+                    // (ToUint16), so surrogate pairs form astral characters.
+                    let units: Vec<u16> = args
+                        .iter()
+                        .map(|value| value.to_f64(&self.heap) as u32 as u16)
+                        .collect();
+                    let text = String::from_utf16_lossy(&units);
+                    return Value::Str(self.heap.intern(&text));
+                }
+                if id == 350 || id == 351 {
+                    // WebIDL DOMString conversion: ToString (invokes custom
+                    // `toString` hooks, ECMA-262 §7.1.17).
+                    let raw = args.first().copied().unwrap_or(Value::Undefined);
+                    let input = match self.string_of(raw) {
+                        Ok(text) => text,
+                        Err(error) => {
+                            self.last_error = Some(error);
+                            return Value::Undefined;
+                        }
+                    };
+                    if id == 351 {
+                        // WindowOrWorkerGlobalScope.btoa: Latin-1 code units,
+                        // not UTF-8 bytes (HTML §8.3.1).
+                        let mut bytes = Vec::with_capacity(input.len());
+                        for ch in input.chars() {
+                            let code = u32::from(ch);
+                            if code > 255 {
+                                self.last_error = Some(self.invalid_character_error());
+                                return Value::Undefined;
+                            }
+                            bytes.push(code as u8);
+                        }
+                        const TABLE: &[u8; 64] =
+                            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+                        let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+                        for chunk in bytes.chunks(3) {
+                            let n = (u32::from(chunk[0]) << 16)
+                                | (u32::from(chunk.get(1).copied().unwrap_or(0)) << 8)
+                                | u32::from(chunk.get(2).copied().unwrap_or(0));
+                            out.push(TABLE[((n >> 18) & 63) as usize] as char);
+                            out.push(TABLE[((n >> 12) & 63) as usize] as char);
+                            out.push(if chunk.len() > 1 {
+                                TABLE[((n >> 6) & 63) as usize] as char
+                            } else {
+                                '='
+                            });
+                            out.push(if chunk.len() > 2 {
+                                TABLE[(n & 63) as usize] as char
+                            } else {
+                                '='
+                            });
+                        }
+                        return Value::Str(self.heap.intern(&out));
+                    }
+                    // atob: WHATWG forgiving-base64 decode (§8.3.2): drop
+                    // ASCII whitespace, drop up to two trailing `=` when the
+                    // length is divisible by 4, reject length % 4 == 1 and
+                    // any remaining non-alphabet byte, then decode 6-bit
+                    // groups (map each byte to its Latin-1 code point).
+                    let mut text: Vec<u8> = input
+                        .bytes()
+                        .filter(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | 0x0c | b'\r'))
+                        .collect();
+                    if text.len().is_multiple_of(4) {
+                        for _ in 0..2 {
+                            if text.last() == Some(&b'=') {
+                                text.pop();
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                    let value = |byte: u8| -> Option<u32> {
+                        Some(match byte {
+                            b'A'..=b'Z' => u32::from(byte - b'A'),
+                            b'a'..=b'z' => u32::from(byte - b'a' + 26),
+                            b'0'..=b'9' => u32::from(byte - b'0' + 52),
+                            b'+' => 62,
+                            b'/' => 63,
+                            _ => return None,
+                        })
+                    };
+                    if text.len() % 4 == 1 || text.iter().any(|byte| value(*byte).is_none()) {
+                        self.last_error = Some(self.invalid_character_error());
+                        return Value::Undefined;
+                    }
+                    let mut decoded = String::new();
+                    let (mut buffer, mut bits) = (0_u32, 0_u32);
+                    for byte in text {
+                        buffer = (buffer << 6) | value(byte).expect("alphabet checked above");
+                        bits += 6;
+                        if bits >= 8 {
+                            bits -= 8;
+                            let code = (buffer >> bits) & 0xff;
+                            decoded.push(char::from_u32(code).unwrap_or('\u{fffd}'));
+                        }
+                    }
+                    return Value::Str(self.heap.intern(&decoded));
+                }
+                if id == 550 {
+                    let length = args
+                        .first()
+                        .copied()
+                        .unwrap_or(Value::Undefined)
+                        .to_f64(&self.heap)
+                        .max(0.0) as usize;
+                    let elements = vec![Value::Int(0); length.min(1_000_000)];
+                    return Value::Obj(self.heap.alloc_array(elements));
+                }
+                // dispatchEvent reroutes here so listeners dispatched from
+                // it can themselves call host natives (the host is taken
+                // while WebDomHost::call frames this dispatch).
+                if id == 333
+                    && let Some((state, document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    let data = {
+                        let st = state
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        let target = super::dom_host_state::resolve_listener_target(
+                            this_val, &st, &self.heap,
+                        );
+                        match owned.first().copied() {
+                            Some(Value::Obj(ev_oid)) => {
+                                let tkey = self.heap.intern("type");
+                                let ty = self
+                                    .heap
+                                    .get_prop(ev_oid, tkey)
+                                    .map_or_else(String::new, |(v, _)| v.format(&self.heap));
+                                let bubbles = super::dom_host_state::prop_by_name(
+                                    ev_oid, "bubbles", &self.heap,
+                                )
+                                .is_some_and(|v| v.to_bool(&self.heap));
+                                Some((target, ev_oid, ty, bubbles))
+                            }
+                            other => {
+                                let ty = other.map_or_else(String::new, |v| v.format(&self.heap));
+                                if ty.is_empty() {
+                                    None
+                                } else {
+                                    let ev = self.heap.alloc_object(None);
+                                    let tk = self.heap.intern("type");
+                                    let tv = self.heap.intern(&ty);
+                                    self.heap.set_prop(ev, tk, Value::Str(tv));
+                                    Some((target, ev, ty, false))
+                                }
+                            }
+                        }
+                    };
+                    let Some((target, ev_oid, ty, bubbles)) = data else {
+                        return Value::Undefined;
+                    };
+                    return match super::dom_events::dispatch_existing_event(
+                        self, &document, &state, target, ev_oid, &ty, bubbles,
+                    ) {
+                        Ok(not_prevented) => Value::Bool(not_prevented),
+                        Err(error) => {
+                            self.last_error = Some(error);
+                            Value::Undefined
+                        }
+                    };
+                }
+                // Event control natives run inside listeners dispatched
+                // from a host call (dispatchEvent), when `self.host` is
+                // taken: handle them here like custom elements above.
+                if matches!(id, 431 | 432 | 1070) {
+                    if let Value::Obj(ev_oid) = this_val {
+                        let cancelable = {
+                            let k = self.heap.intern("cancelable");
+                            self.heap
+                                .get_prop(ev_oid, k)
+                                .is_none_or(|(v, _)| v.to_bool(&self.heap))
+                        };
+                        let allow = id != 431 || cancelable;
+                        if allow {
+                            let key_name = match id {
+                                431 => "defaultPrevented",
+                                432 => "__stopped",
+                                _ => "__stoppedImmediate",
+                            };
+                            let k = self.heap.intern(key_name);
+                            self.heap.set_prop(ev_oid, k, Value::Bool(true));
+                            if id == 1070 {
+                                let sk = self.heap.intern("__stopped");
+                                self.heap.set_prop(ev_oid, sk, Value::Bool(true));
+                            }
+                        }
+                    }
+                    return Value::Undefined;
                 }
                 if id >= 52 {
                     let owned = args.to_vec();
@@ -706,19 +1226,20 @@ impl Vm {
                     let owned = args.to_vec();
                     return array_callback_builtin(id, this_val, owned, self);
                 }
-                let value = string_builtin(id, this_val, args, &mut self.heap);
+                let owned = args.to_vec();
+                let value = string_builtin(id, this_val, &owned, self);
                 if value != Value::Undefined {
                     return value;
                 }
-                let value = array_builtin(id, this_val, args, &mut self.heap);
+                let value = array_builtin(id, this_val, &owned, &mut self.heap);
                 if value != Value::Undefined {
                     return value;
                 }
-                let value = object_builtin(id, this_val, args, &mut self.heap);
+                let value = object_builtin(id, this_val, &owned, &mut self.heap);
                 if value != Value::Undefined {
                     return value;
                 }
-                json_builtin(id, args, &mut self.heap)
+                json_builtin(id, &owned, &mut self.heap)
             }
         }
     }
@@ -788,6 +1309,217 @@ impl Vm {
             | (Value::Bool(_), _)
             | (_, Value::Bool(_)) => a.to_f64(&self.heap) == b.to_f64(&self.heap),
             _ => false,
+        }
+    }
+}
+
+fn wasm_reject(vm: &mut Vm, name: &str, message: &str) -> Value {
+    let message_value = Value::Str(vm.heap.intern(message));
+    let error = error_builtin(90, Value::Undefined, &[message_value], &mut vm.heap);
+    if let Value::Obj(object) = error {
+        let name_key = vm.heap.intern("name");
+        let name_id = vm.heap.intern(name);
+        vm.heap.set_prop(object, name_key, Value::Str(name_id));
+    }
+    super::exec_promise::rejected(error, &mut vm.heap)
+}
+
+impl Vm {
+    /// `WebAssembly.instantiate(bytes, imports?)` (JS API §1): decodes the
+    /// module, resolves imports against the given object, applies data
+    /// segments, runs the start function, and fulfills with
+    /// `{ module, instance }`. Failures reject with Compile/Link/Runtime
+    /// error objects by name.
+    pub(super) fn wasm_instantiate(&mut self, args: &[Value]) -> Value {
+        let bytes: Vec<u8> = match args.first().copied() {
+            Some(Value::Obj(id)) => {
+                if let Some(bytes) = self.heap.object(id).and_then(|o| o.bytes.clone()) {
+                    bytes
+                } else if let Some(elements) = self.heap.array_elements(id) {
+                    elements
+                        .iter()
+                        .map(|v| v.to_f64(&self.heap) as u8)
+                        .collect()
+                } else {
+                    return wasm_reject(
+                        self,
+                        "TypeError",
+                        "WebAssembly.instantiate(): Argument 0 must be a BufferSource",
+                    );
+                }
+            }
+            _ => {
+                return wasm_reject(
+                    self,
+                    "TypeError",
+                    "WebAssembly.instantiate(): Argument 0 must be a BufferSource",
+                );
+            }
+        };
+        let module = match super::wasm_interp::decode_module(&bytes) {
+            Ok(module) => module,
+            Err(message) => return wasm_reject(self, "CompileError", &message),
+        };
+        let imports_obj = match args.get(1).copied() {
+            Some(Value::Obj(id)) => Some(id),
+            _ => None,
+        };
+        let mut import_funcs: Vec<Value> = Vec::new();
+        let mut import_globals: Vec<super::wasm_interp::WasmValue> = Vec::new();
+        for import in &module.imports {
+            let module_key = self.heap.intern(&import.module);
+            let module_value = imports_obj
+                .and_then(|obj| self.heap.get_prop(obj, module_key))
+                .and_then(|(v, _)| match v {
+                    Value::Obj(id) => Some(id),
+                    _ => None,
+                });
+            let Some(module_obj) = module_value else {
+                return wasm_reject(
+                    self,
+                    "TypeError",
+                    &format!(
+                        "Import #0 module=\"{}\": module not provided",
+                        import.module
+                    ),
+                );
+            };
+            let name_key = self.heap.intern(&import.name);
+            let Some((value, _)) = self.heap.get_prop(module_obj, name_key) else {
+                return wasm_reject(
+                    self,
+                    "TypeError",
+                    &format!(
+                        "Import #0 module=\"{}\": \"{}\" is not present",
+                        import.module, import.name
+                    ),
+                );
+            };
+            match import.kind {
+                super::wasm_interp::ImportKind::Func(_) => import_funcs.push(value),
+                super::wasm_interp::ImportKind::Global(ty, _) => {
+                    import_globals
+                        .push(super::wasm_interp::WasmValue::from_js(value, &self.heap).coerce(ty));
+                }
+                super::wasm_interp::ImportKind::Memory | super::wasm_interp::ImportKind::Table => {
+                    return wasm_reject(
+                        self,
+                        "TypeError",
+                        "WebAssembly.instantiate(): imported memories/tables are not supported",
+                    );
+                }
+            }
+        }
+        let instance =
+            match super::wasm_interp::instantiate(module.clone(), import_funcs, import_globals) {
+                Ok(instance) => instance,
+                Err(message) => return wasm_reject(self, "CompileError", &message),
+            };
+        // Wrapper objects: { module, instance: { exports } }.
+        let wrapper = self.heap.alloc_object(None);
+        let instance_obj = self.heap.alloc_object(None);
+        let exports_obj = self.heap.alloc_object(None);
+        for (name, kind) in &module.exports {
+            let value = match kind {
+                super::wasm_interp::ExportKind::Func(idx) => {
+                    let func_obj = self.heap.alloc_object(None);
+                    let inst_key = self.heap.intern("__wasmInstance");
+                    self.heap.set_prop(func_obj, inst_key, Value::Obj(wrapper));
+                    let idx_key = self.heap.intern("__wasmFuncIndex");
+                    self.heap
+                        .set_prop(func_obj, idx_key, Value::Int(*idx as i32));
+                    Value::Obj(func_obj)
+                }
+                super::wasm_interp::ExportKind::Global(idx) => instance
+                    .globals
+                    .get(*idx as usize)
+                    .map_or(Value::Undefined, |v| v.to_js()),
+                super::wasm_interp::ExportKind::Memory(index)
+                | super::wasm_interp::ExportKind::Table(index) => {
+                    let _ = index;
+                    Value::Obj(self.heap.alloc_object(None))
+                }
+            };
+            let key = self.heap.intern(name);
+            self.heap.set_prop(exports_obj, key, value);
+        }
+        let exports_key = self.heap.intern("exports");
+        self.heap
+            .set_prop(instance_obj, exports_key, Value::Obj(exports_obj));
+        let module_obj = self.heap.alloc_object(None);
+        let instance_key = self.heap.intern("instance");
+        self.heap
+            .set_prop(wrapper, instance_key, Value::Obj(instance_obj));
+        let module_key = self.heap.intern("module");
+        self.heap
+            .set_prop(wrapper, module_key, Value::Obj(module_obj));
+
+        let Some((state, _doc)) = self.dom_state.clone() else {
+            return wasm_reject(self, "TypeError", "no DOM host for wasm instance storage");
+        };
+        state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .wasm_instances
+            .insert(wrapper, instance);
+
+        if let Some(start_idx) = module.start {
+            match self.call_wasm_exported(wrapper, start_idx, Vec::new()) {
+                Ok(_) => {}
+                Err(error) => {
+                    let message = error.to_string();
+                    return wasm_reject(self, "RuntimeError", &message);
+                }
+            }
+        }
+        super::exec_promise::fulfilled(Value::Obj(wrapper), self)
+    }
+
+    /// Calls an exported wasm function by (instance wrapper, function index).
+    pub(super) fn call_wasm_exported(
+        &mut self,
+        instance_id: super::value::ObjId,
+        func_idx: u32,
+        args: Vec<super::wasm_interp::WasmValue>,
+    ) -> Result<Value, super::token::VmError> {
+        let Some((state, _doc)) = self.dom_state.clone() else {
+            return Err(super::token::VmError::Type(
+                "wasm instance has no host state".to_owned(),
+            ));
+        };
+        let mut instance = {
+            let mut st = state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            st.wasm_instances
+                .remove(&instance_id)
+                .ok_or_else(|| super::token::VmError::Type("unknown wasm instance".to_owned()))?
+        };
+        let result = super::wasm_exec::call_wasm(self, &mut instance, func_idx, args);
+        let last_error = self.last_error.take();
+        state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .wasm_instances
+            .insert(instance_id, instance);
+        if let Some(error) = last_error {
+            return Err(error);
+        }
+        match result {
+            Ok(values) => Ok(values
+                .first()
+                .copied()
+                .map_or(Value::Undefined, |v| v.to_js())),
+            Err(message) => {
+                let message_value = Value::Str(self.heap.intern(&message));
+                let error = error_builtin(90, Value::Undefined, &[message_value], &mut self.heap);
+                if let Value::Obj(object) = error {
+                    let name_key = self.heap.intern("name");
+                    let name_id = self.heap.intern("RuntimeError");
+                    self.heap.set_prop(object, name_key, Value::Str(name_id));
+                }
+                Err(super::token::VmError::Thrown(error))
+            }
         }
     }
 }

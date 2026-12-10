@@ -74,8 +74,13 @@ impl DomHost {
         let shape = heap.shape(object.shape);
         for (&key, &slot) in &shape.props {
             if heap.get_str(key) == "__node" {
-                let raw = (*object.slots.get(slot as usize)?).to_i32(heap);
-                return NodeId::from_raw(u32::try_from(raw).ok()?);
+                // Packed handles can exceed i32::MAX (12-bit generation), so
+                // convert through f64 rather than ToInt32.
+                let raw = (*object.slots.get(slot as usize)?).to_f64(heap);
+                if !raw.is_finite() || raw < 0.0 || raw > f64::from(u32::MAX) {
+                    return None;
+                }
+                return NodeId::from_raw(raw as u32);
             }
         }
         None

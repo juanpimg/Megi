@@ -133,6 +133,31 @@ fn watch_html_renders_clean_two_column_player_without_inline_js() {
     assert_eq!(src.qualities[0].label, "480p");
 }
 
+#[test]
+fn page_titles_are_escaped_exactly_once() {
+    // wrap_page escapes its title/search arguments; callers must pass raw
+    // text or titles end up double-escaped (`&amp;quot;`).
+    let card = sample_card("dQw4w9WgXcQ", "x");
+    let search = build_search_html("rust & \"wasm\"", std::slice::from_ref(&card));
+    assert!(
+        search.contains("<title>rust &amp; &quot;wasm&quot; - YouTube</title>"),
+        "{search}"
+    );
+    assert!(!search.contains("&amp;amp;"), "{search}");
+    assert!(!search.contains("&amp;quot;"), "{search}");
+
+    let meta = YtWatchMeta {
+        title: "A & B <test>".to_owned(),
+        ..YtWatchMeta::default()
+    };
+    let watch = build_watch_html("dQw4w9WgXcQ", &meta, &[], 480, 0);
+    assert!(
+        watch.contains("<title>A &amp; B &lt;test&gt; - YouTube</title>"),
+        "{watch}"
+    );
+    assert!(!watch.contains("&amp;amp;"), "{watch}");
+}
+
 fn url_encode(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {

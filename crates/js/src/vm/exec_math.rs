@@ -30,8 +30,22 @@ pub(super) fn math_builtin(heap: &mut Heap, id: u16, args: &[Value]) -> Value {
         136 => Value::from_f64(number(0).atan2(number(1))),
         137 => Value::from_f64(number(0).hypot(number(1))),
         138 => Value::from_f64(number(0) as f32 as f64),
-        139 => Value::from_f64((number(0) as i32).wrapping_mul(number(1) as i32) as f64),
-        140 => Value::from_f64((number(0) as u32).leading_zeros() as f64),
+        139 => Value::from_f64(to_int32(number(0)).wrapping_mul(to_int32(number(1))) as f64),
+        140 => Value::from_f64(to_uint32(number(0)).leading_zeros() as f64),
         _ => Value::Undefined,
     }
+}
+
+/// ECMA-262 §7.1.6 ToInt32 (via ToUint32): truncate toward zero, reduce
+/// modulo 2^32, reinterpret as signed. Rust `as` casts saturate instead.
+fn to_int32(value: f64) -> i32 {
+    to_uint32(value) as i32
+}
+
+/// ECMA-262 §7.1.5 ToUint32.
+fn to_uint32(value: f64) -> u32 {
+    if !value.is_finite() {
+        return 0;
+    }
+    value.trunc().rem_euclid(4_294_967_296.0) as u32
 }

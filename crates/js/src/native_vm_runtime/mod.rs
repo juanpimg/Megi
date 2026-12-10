@@ -2,11 +2,17 @@
 //! `--no-default-features --features native-vm`.
 
 mod frames;
+mod module_dynamic;
+mod module_entry;
+mod module_rewrite;
+mod module_scan;
 pub mod modules;
 mod providers;
 mod service_worker;
+mod service_worker_nav;
 pub mod types;
 mod workers;
+mod ws_poll;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -14,15 +20,15 @@ use std::time::Duration;
 
 use megi_core::{Document, NodeId};
 
-use crate::ModuleOutcome;
 use crate::ScriptSourceCache;
 use crate::error::JsError;
 use crate::host::ConsoleEntry;
 use crate::import_map::ImportMap;
 use crate::providers::{FrameLoader, ModuleLoader, ModuleResolver, WorkerLoader};
-use crate::vm::{DomRuntime, ListenerTarget, NativeHostState, UiEventFields, VmError};
+use crate::vm::{DomRuntime, ListenerTarget, NativeHostState};
 
 pub use types::*;
+use types::{map_ui_event_kind, map_vm_error};
 
 /// Boa-free JavaScript runtime backed directly by Megi's safe-Rust VM.
 pub struct JsRuntime {
@@ -32,15 +38,14 @@ pub struct JsRuntime {
     import_map: Option<ImportMap>,
     module_resolver: Option<ModuleResolver>,
     module_loader: Option<ModuleLoader>,
+    sw_caches: service_worker::SwCaches,
     virtual_now_ms: u64,
     last_error: Option<String>,
     last_event_error: Option<String>,
     media_metadata: HashMap<NodeId, MediaMetadata>,
-    mse_media: MseMediaStore,
     media_decode: Option<MediaDecodeProvider>,
     frame_loader: Option<FrameLoader>,
     worker_loader: Option<WorkerLoader>,
-    frames: HashMap<NodeId, frames::ChildFrame>,
     workers: HashMap<u32, workers::WorkerInstance>,
     sandbox_flags: crate::host::SandboxFlags,
     opaque_origin: bool,
@@ -89,11 +94,10 @@ impl JsRuntime {
             last_error: None,
             last_event_error: None,
             media_metadata: HashMap::new(),
-            mse_media: MseMediaStore::default(),
             media_decode: None,
             frame_loader: None,
             worker_loader: None,
-            frames: HashMap::new(),
+            sw_caches: service_worker::new_sw_caches(),
             workers: HashMap::new(),
             sandbox_flags: crate::host::SandboxFlags::default(),
             opaque_origin: false,
@@ -154,10 +158,20 @@ impl JsRuntime {
         self.inner.host_state()
     }
 
+    /// Applies the configured budget to the VM and starts a fresh step quota.
+    ///
+    /// The step counter is per top-level task (one script eval, one timer
+    /// batch): a timer callback must never inherit the tiny loop grant left
+    /// over from the inline script that scheduled it (#1215).
+    fn sync_budget(&mut self) {
+        self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
+        self.inner.vm.budget.max_call_depth = self.budget.recursion_limit.max(64);
+        self.inner.vm.stats.steps = 0;
+    }
+
     /// Evaluates a classic script against the persistent realm and DOM document.
     pub fn eval(&mut self, script: &str, _source_name: &str) -> Result<String, JsError> {
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations;
-        self.inner.vm.budget.max_call_depth = self.budget.recursion_limit.max(64);
+        self.sync_budget();
         match self.inner.eval(script) {
             Ok(out) => Ok(out),
             Err(err) => {
@@ -188,53 +202,6 @@ impl JsRuntime {
     }
 
     /// Evaluates an ES module graph in topological order.
-    pub fn eval_module(
-        &mut self,
-        source: &str,
-        source_name: &str,
-        base_url: &str,
-        budget: &Budget,
-    ) -> Result<ModuleOutcome, JsError> {
-        self.set_budget(*budget);
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations;
-        modules::eval_module_graph(
-            &mut self.inner,
-            source,
-            source_name,
-            base_url,
-            self.import_map.as_ref(),
-            self.module_resolver.as_ref(),
-            self.module_loader.as_ref(),
-        )
-    }
-
-    pub fn eval_module_async(
-        &mut self,
-        source: &str,
-        source_name: &str,
-        base_url: &str,
-        budget: &Budget,
-    ) -> Result<ModuleOutcome, JsError> {
-        self.eval_module(source, source_name, base_url, budget)
-    }
-
-    pub fn eval_module_async_with_budget(
-        &mut self,
-        source: &str,
-        source_name: &str,
-        base_url: &str,
-        budget: &Budget,
-        _timer_budget: ModuleAsyncBudget,
-    ) -> Result<ModuleAsyncOutcome, JsError> {
-        let outcome = self.eval_module(source, source_name, base_url, budget)?;
-        Ok(ModuleAsyncOutcome {
-            outcome,
-            timer_tasks: 0,
-            virtual_time_ms: 0,
-            limited: false,
-        })
-    }
-
     pub fn install_document(&mut self, document: Document) -> Document {
         self.inner.replace_document(document)
     }
@@ -312,18 +279,59 @@ impl JsRuntime {
     }
 
     pub fn run_microtasks(&mut self) -> Result<(), JsError> {
-        self.inner.run_microtasks();
+        self.sync_budget();
+        for _ in 0..100 {
+            self.inner.run_microtasks();
+            // Dynamic imports settle at the microtask checkpoint: jobs
+            // queued by reactions above produce more microtasks to drain.
+            let drained = modules::drain_dynamic_imports(
+                &mut self.inner,
+                self.import_map.as_ref(),
+                self.module_resolver.as_ref(),
+                self.module_loader.as_ref(),
+            );
+            let sw_drained = service_worker::drain_registrations(
+                &mut self.inner,
+                self.worker_loader.as_ref(),
+                &self.sw_caches,
+            );
+            if drained == 0 && sw_drained == 0 {
+                break;
+            }
+        }
         self.inner.drain_ws_errors().map_err(map_vm_error)?;
         Ok(())
     }
 
     pub fn run_timers(&mut self) {
+        self.sync_budget();
         self.inner.run_timers();
     }
 
     pub fn run_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
-        let had = self.pending_timers() + self.pending_animation_frames();
+        self.sync_budget();
+        let fired_before = self
+            .host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .timer_callbacks_fired;
+        {
+            let host = self.host_lock();
+            let mut st = host.lock().unwrap_or_else(PoisonError::into_inner);
+            st.timer_task_limit = max_steps;
+        }
         self.inner.run_timers();
+        {
+            let host = self.host_lock();
+            let mut st = host.lock().unwrap_or_else(PoisonError::into_inner);
+            st.timer_task_limit = usize::MAX;
+        }
+        let fired = self
+            .host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .timer_callbacks_fired
+            .saturating_sub(fired_before);
         self.inner.drain_ws_errors().map_err(map_vm_error)?;
         if let Some(message) = self.inner.vm.take_last_error_message() {
             self.inner
@@ -332,9 +340,11 @@ impl JsRuntime {
             return Err(JsError::Runtime(message));
         }
         // Dedicated workers live in their own VMs; pump their messages too
-        // (WHATWG HTML §10.2.2).
-        let workers = self.run_worker_tasks(max_steps)?;
-        Ok((had + workers).min(max_steps))
+        // (WHATWG HTML §10.2.2). Worker deliveries are not timer callbacks
+        // and must not consume the caller's timer-task budget (#1221), so
+        // only the fired timer/rAF count is reported.
+        let _ = self.run_worker_tasks(max_steps)?;
+        Ok(fired)
     }
 
     pub fn advance(&mut self, delta: Duration) -> Result<u64, JsError> {
@@ -343,6 +353,7 @@ impl JsRuntime {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .now_ms = self.virtual_now_ms;
+        self.sync_budget();
         self.inner.run_timers();
         Ok(self.virtual_now_ms)
     }
@@ -425,61 +436,5 @@ impl JsRuntime {
                 }
             })
             .collect()
-    }
-}
-
-fn map_ui_event_kind(kind: &JsUiEventKind) -> UiEventFields {
-    match kind {
-        JsUiEventKind::Simple => UiEventFields::Simple,
-        JsUiEventKind::Keyboard {
-            key,
-            code,
-            ctrl_key,
-            shift_key,
-            alt_key,
-            meta_key,
-            repeat,
-        } => UiEventFields::Keyboard {
-            key: key.clone(),
-            code: code.clone(),
-            ctrl_key: *ctrl_key,
-            shift_key: *shift_key,
-            alt_key: *alt_key,
-            meta_key: *meta_key,
-            repeat: *repeat,
-        },
-        JsUiEventKind::Input { data, input_type } => UiEventFields::Input {
-            data: data.clone(),
-            input_type: input_type.clone(),
-        },
-        JsUiEventKind::Focus => UiEventFields::Focus,
-        JsUiEventKind::Composition { data } => UiEventFields::Composition { data: data.clone() },
-        JsUiEventKind::Animation {
-            animation_name,
-            elapsed_time,
-            pseudo_element,
-        } => UiEventFields::Animation {
-            animation_name: animation_name.clone(),
-            elapsed_time: *elapsed_time,
-            pseudo_element: pseudo_element.clone(),
-        },
-        JsUiEventKind::Transition {
-            property_name,
-            elapsed_time,
-            pseudo_element,
-        } => UiEventFields::Transition {
-            property_name: property_name.clone(),
-            elapsed_time: *elapsed_time,
-            pseudo_element: pseudo_element.clone(),
-        },
-    }
-}
-
-fn map_vm_error(err: VmError) -> JsError {
-    match err {
-        VmError::Syntax { message, .. } => JsError::Syntax(message),
-        VmError::BudgetExceeded(msg) => JsError::Budget(msg.to_owned()),
-        VmError::Reference(msg) | VmError::Type(msg) => JsError::Runtime(msg),
-        VmError::Thrown(value) => JsError::Runtime(format!("{value:?}")),
     }
 }

@@ -409,3 +409,6 @@ mod timer_queue;
 pub(crate) use timer_queue::*;
 mod xr;
 pub use xr::*;
+
+mod url_resolve;
+pub(crate) use url_resolve::resolve_url_against;

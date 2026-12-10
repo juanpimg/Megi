@@ -11,6 +11,10 @@ use super::styles::{StyleSummary, account_css_bytes};
 use crate::{RenderError, RenderOptions};
 use crate::{stylesheets, webfonts};
 
+#[path = "imports_helpers.rs"]
+mod helpers;
+use helpers::{add_author_stylesheet, parse_cached_sheet};
+
 /// Pre-parsed external `<link>` sheets (with their resolved `@import`s in cascade order)
 /// keyed by `Url::cache_key()`.
 pub(crate) use super::stylesheet_signature::stylesheet_signature;
@@ -83,31 +87,6 @@ pub(crate) struct AuthorsCollected {
     pub(crate) fonts: Vec<webfonts::LocatedFontFace>,
     /// Wall time spent inside the resource loader (network, TLS, pooled reuse).
     pub(crate) fetch_time: std::time::Duration,
-}
-
-fn parse_cached_sheet(
-    css_cache: Option<&crate::cache::SharedCssCache>,
-    css_text: &str,
-) -> megi_css::Stylesheet {
-    match css_cache {
-        Some(cache) => cache.parse_stylesheet(css_text),
-        None => megi_css::parse_stylesheet(css_text),
-    }
-}
-
-/// Adds an author sheet, scoping it to its shadow tree when it has one
-/// (CSS Scoping Level 1 §3).
-fn add_author_stylesheet(
-    collection: &mut megi_css::StyleCollection,
-    sheet: &megi_css::Stylesheet,
-    shadow: Option<megi_css::ShadowContext>,
-) {
-    match shadow {
-        Some(shadow) => {
-            collection.add_stylesheet_with_shadow(sheet, megi_css::Origin::Author, shadow)
-        }
-        None => collection.add_stylesheet(sheet, megi_css::Origin::Author),
-    }
 }
 
 #[allow(clippy::too_many_arguments)]

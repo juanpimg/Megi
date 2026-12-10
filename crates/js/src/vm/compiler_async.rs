@@ -50,6 +50,12 @@ impl<'a> Compiler<'a> {
 
     /// Lowers `await expr`: the value is materialised, then the frame suspends
     /// until it settles and the awaited value lands in `dst`.
+    ///
+    /// The operand is not part of any enclosing optional chain (ES2020 §13.3),
+    /// so it is compiled with the chain guard detached and with a temp floor
+    /// above the guard register: its temporaries must not clobber the "chain
+    /// aborted" flag that a later spine op (`GuardedCall`, `JumpIfTrue`) reads
+    /// once the frame resumes.
     pub(super) fn compile_await(&mut self, inner: &Expr, dst: u16) -> Result<(), VmError> {
         let Some(promise) = self.async_promise else {
             return Err(VmError::Syntax {
@@ -57,8 +63,16 @@ impl<'a> Compiler<'a> {
                 offset: 0,
             });
         };
+        let saved_guard = self.chain_guard.take();
+        let saved_temp = self.next_temp;
+        if let Some(guard) = saved_guard {
+            self.next_temp = self.next_temp.max(guard + 1);
+        }
         let src = self.alloc_temp();
-        self.compile_expr_into(inner, src)?;
+        let result = self.compile_expr_into(inner, src);
+        self.next_temp = saved_temp;
+        self.chain_guard = saved_guard;
+        result?;
         self.chunk.emit(Op::Await { src, dst, promise });
         Ok(())
     }

@@ -38,6 +38,15 @@ pub struct ClassMethod {
     pub name: String,
     pub func: FunctionAst,
     pub is_static: bool,
+    pub kind: ClassMethodKind,
+}
+
+/// Whether a class member is a plain method or an accessor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassMethodKind {
+    Method,
+    Getter,
+    Setter,
 }
 
 /// JavaScript statement AST node.
@@ -89,6 +98,7 @@ pub enum Stmt {
         is_decl: bool,
         iterable: Expr,
         body: Box<Stmt>,
+        is_await: bool,
     },
     Return(Option<Expr>),
     Break,
@@ -160,6 +170,9 @@ pub enum AssignOp {
     MulAssign,
     DivAssign,
     ModAssign,
+    BitOrAssign,
+    BitAndAssign,
+    BitXorAssign,
 }
 
 /// Assignable l-value targets.
@@ -234,6 +247,12 @@ pub enum Expr {
         index: Box<Expr>,
     },
     Array(Vec<Expr>),
+    Class {
+        name: String,
+        super_class: Option<Box<Expr>>,
+        ctor: Option<FunctionAst>,
+        methods: Vec<ClassMethod>,
+    },
     /// Object literal computed property key (`{[expr]: value}`, §12.2.1).
     ObjectComputed {
         key: Box<Expr>,
@@ -251,6 +270,8 @@ pub enum Expr {
         object: Box<Expr>,
         index: Box<Expr>,
     },
+    /// Generator yield expression (ECMA-262 §14.4).
+    Yield(Option<Box<Expr>>),
     /// Optional call (`fn?.(args)`).
     OptionalCall {
         callee: Box<Expr>,

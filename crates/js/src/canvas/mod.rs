@@ -154,6 +154,12 @@ pub struct CanvasSurface {
     /// Number of pixel blends performed (bounded by the surface area after clipping). Useful
     /// for budget accounting and regression tests (#1618).
     pub operations: u64,
+    /// Identity of the 2D context object handed out by the first
+    /// `getContext("2d")` call; repeated calls return the same object
+    /// (WHATWG HTML §4.12.5). Set by the VM binding.
+    pub ctx2d_obj: Option<u32>,
+    /// Identity of the WebGL context object, same contract as above.
+    pub webgl_obj: Option<u32>,
     /// Current path subpaths in surface space (#1959, M2 Canvas 2D).
     pub subpaths: Vec<Subpath>,
     /// Line width for `stroke()` (WHATWG HTML §4.12.5.1.18).
@@ -199,6 +205,8 @@ impl CanvasSurface {
             return None;
         }
         Some(Self {
+            ctx2d_obj: None,
+            webgl_obj: None,
             width,
             height,
             pixels: vec![0; (width as usize) * (height as usize) * 4],

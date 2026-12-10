@@ -5,9 +5,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_core::{Document, Namespace, NodeId};
 
 use super::dom_host_state::{install_accessor, node_from};
+use super::dom_style::{STYLE_PROPS, set_attr};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -36,6 +37,10 @@ pub(super) fn install_web_apis(
     install_location(heap, global_obj, url);
 
     let doc_obj = install_document_global(heap, global_obj, url);
+    // HTML §7.3.3: `document.defaultView` is the realm's WindowProxy. Without
+    // it, `ownerDocument.defaultView.getComputedStyle(...)` throws in scripts.
+    let default_view = heap.intern("defaultView");
+    heap.set_prop(doc_obj, default_view, Value::Obj(global_obj));
     for (name, id) in [("write", 362_u16), ("writeln", 363)] {
         let k = heap.intern(name);
         heap.set_prop(doc_obj, k, Value::NativeFunc(id));
@@ -76,6 +81,19 @@ pub(super) fn install_web_apis(
         ("opacity", 511, 512),
     ] {
         install_accessor(heap, st_proto, name, Some(get_id), Some(set_id));
+    }
+    // Wider camelCase surface (CSSOM §6.5.1): scripts such as GSAP write
+    // `style.marginTop`, `style.transform`, ... Getter ids are 800+index,
+    // setter ids 1000+index into STYLE_PROPS; handle_style maps them back.
+    install_accessor(heap, st_proto, "length", Some(613), None);
+    for (idx, name) in STYLE_PROPS.iter().enumerate() {
+        install_accessor(
+            heap,
+            st_proto,
+            name,
+            Some(800 + idx as u16),
+            Some(1000 + idx as u16),
+        );
     }
     (
         WebApiState {
@@ -227,7 +245,9 @@ pub(super) fn handle_web_api(
             Value::Obj(obj)
         }
         366..=370 => handle_class_list(id, this_val, args, doc, heap),
-        371..=375 | 501..=512 => handle_style(id, this_val, args, doc, heap),
+        371..=375 | 501..=512 | 613 | 800..=861 | 1000..=1061 => {
+            super::dom_style::handle_style(id, this_val, args, doc, heap)
+        }
         _ => Value::Undefined,
     }
 }
@@ -322,132 +342,7 @@ fn handle_class_list(
     }
 }
 
-fn handle_style(
-    id: u16,
-    this_val: Value,
-    args: &[Value],
-    doc: &Arc<Mutex<Document>>,
-    heap: &mut Heap,
-) -> Value {
-    let Some(nid) = node_from(this_val, heap) else {
-        return Value::Undefined;
-    };
-    let mut guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-    let raw = guard
-        .try_node(nid)
-        .and_then(|n| n.as_element())
-        .and_then(|e| e.get_attribute("style"))
-        .unwrap_or("")
-        .to_owned();
-    let mut decls: Vec<(String, String)> = raw
-        .split(';')
-        .filter_map(|p| {
-            let (k, v) = p.split_once(':')?;
-            let (k, v) = (k.trim().to_ascii_lowercase(), v.trim().to_owned());
-            (!k.is_empty()).then_some((k, v))
-        })
-        .collect();
-    match id {
-        501 | 503 | 505 | 507 | 509 | 511 => {
-            let property = match id {
-                501 => "background-color",
-                503 => "color",
-                505 => "width",
-                507 => "height",
-                509 => "display",
-                _ => "opacity",
-            };
-            let found = decls
-                .iter()
-                .rev()
-                .find(|(key, _)| key == property)
-                .map_or("", |(_, value)| value.as_str());
-            Value::Str(heap.intern(found))
-        }
-        502 | 504 | 506 | 508 | 510 | 512 => {
-            let property = match id {
-                502 => "background-color",
-                504 => "color",
-                506 => "width",
-                508 => "height",
-                510 => "display",
-                _ => "opacity",
-            };
-            let value = args.first().map_or_else(String::new, |v| v.format(heap));
-            decls.retain(|(key, _)| key != property);
-            if !value.is_empty() {
-                decls.push((property.to_owned(), value));
-            }
-            let css = decls
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}"))
-                .collect::<Vec<_>>()
-                .join("; ");
-            set_attr(&mut guard, nid, "style", &css);
-            Value::Undefined
-        }
-        371 => {
-            let prop = args
-                .first()
-                .map_or_else(String::new, |v| v.format(heap).to_ascii_lowercase());
-            let found = decls
-                .iter()
-                .rev()
-                .find(|(k, _)| k == &prop)
-                .map_or("", |(_, v)| v.as_str());
-            Value::Str(heap.intern(found))
-        }
-        372 => {
-            let prop = args
-                .first()
-                .map_or_else(String::new, |v| v.format(heap).to_ascii_lowercase());
-            let val = args.get(1).map_or_else(String::new, |v| v.format(heap));
-            decls.retain(|(k, _)| k != &prop);
-            if !val.is_empty() {
-                decls.push((prop, val));
-            }
-            let css = decls
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}"))
-                .collect::<Vec<_>>()
-                .join("; ");
-            set_attr(&mut guard, nid, "style", &css);
-            Value::Undefined
-        }
-        373 => {
-            let prop = args
-                .first()
-                .map_or_else(String::new, |v| v.format(heap).to_ascii_lowercase());
-            let old = decls
-                .iter()
-                .rev()
-                .find(|(k, _)| k == &prop)
-                .map_or_else(String::new, |(_, v)| v.clone());
-            decls.retain(|(k, _)| k != &prop);
-            let css = decls
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}"))
-                .collect::<Vec<_>>()
-                .join("; ");
-            set_attr(&mut guard, nid, "style", &css);
-            Value::Str(heap.intern(&old))
-        }
-        374 => Value::Str(heap.intern(&raw)),
-        375 => {
-            let css = args.first().map_or_else(String::new, |v| v.format(heap));
-            set_attr(&mut guard, nid, "style", &css);
-            Value::Undefined
-        }
-        _ => Value::Undefined,
-    }
-}
-
-fn set_attr(doc: &mut Document, nid: NodeId, name: &str, value: &str) {
-    if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
-        el.set_attribute(Attribute::new(name, value), true);
-    }
-}
-
+/// Serializes declarations the CSSOM way: `name: value;` per declaration
 fn b64_encode(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);

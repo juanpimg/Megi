@@ -3,6 +3,7 @@
 //! Split out of `exec_closure.rs`, which is at the AGENTS.md §4 file-size cap.
 
 use super::exec::{CallFrame, Vm};
+use super::exec_wrap::wrap_primitive;
 use super::token::VmError;
 use super::value::Value;
 
@@ -25,7 +26,7 @@ impl Vm {
             return Ok(());
         }
         match callee {
-            Value::NativeFunc(id @ 210..=214) => {
+            Value::NativeFunc(id @ (210..=214 | 724..=727)) => {
                 let args = self.regs[args_begin..args_begin + argc].to_vec();
                 let res = super::exec_typed_array::typed_array_builtin(
                     id,
@@ -49,6 +50,14 @@ impl Vm {
                 let to_string_key = self.heap.intern("toString");
                 self.heap
                     .set_prop(wrapper, to_string_key, Value::NativeFunc(516));
+                for (name, mid) in [
+                    ("toFixed", 640_u16),
+                    ("toPrecision", 641),
+                    ("toExponential", 642),
+                ] {
+                    let key = self.heap.intern(name);
+                    self.heap.set_prop(wrapper, key, Value::NativeFunc(mid));
+                }
                 self.regs[base + dst as usize] = Value::Obj(wrapper);
                 Ok(())
             }
@@ -106,10 +115,21 @@ impl Vm {
                 });
                 Ok(())
             }
-            other => Err(VmError::Type(format!(
-                "{} is not a constructor",
-                other.typeof_str()
-            ))),
+            other => {
+                // ECMA-262 §7.3.14: the failure is a TypeError *object*, so
+                // `catch (e) { e.name }` and `e instanceof TypeError` work.
+                let message = Value::Str(
+                    self.heap
+                        .intern(&format!("{} is not a constructor", other.typeof_str())),
+                );
+                let error = super::exec_collections::error_builtin(
+                    91,
+                    Value::Undefined,
+                    &[message],
+                    &mut self.heap,
+                );
+                Err(VmError::Thrown(error))
+            }
         }
     }
 
@@ -189,14 +209,32 @@ impl Vm {
     /// `Function` constructor objects (marker ids 241..=243).
     pub(super) fn construct_builtin(&mut self, id: u16, args: &[Value]) -> Value {
         match id {
+            550 => {
+                let length = args
+                    .first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .max(0.0) as usize;
+                Value::Obj(
+                    self.heap
+                        .alloc_array(vec![Value::Int(0); length.min(1_000_000)]),
+                )
+            }
             241 => match args.first().copied() {
-                // Object(symbol) boxes the symbol; passing the same marked
-                // object through would keep `typeof` as "symbol" (§20.4.3).
+                // Object(primitive) boxes it (§20.4.3): a wrapper holding
+                // `value` with inherited-style `valueOf`/`toString` (native
+                // ids 515/516), mirroring `new Number/String/Boolean`.
+                // Passing a marked symbol object through would keep
+                // `typeof` as "symbol".
+                Some(value @ (Value::Int(_) | Value::Num(_) | Value::Str(_) | Value::Bool(_))) => {
+                    wrap_primitive(&mut self.heap, value)
+                }
                 Some(Value::Obj(existing)) => {
                     let symbol = self.heap.intern("__megiSymbol");
                     let bigint = self.heap.intern("__megiBigInt");
                     if self.heap.get_prop(existing, symbol).is_some() {
-                        Value::Obj(self.heap.alloc_object(None))
+                        wrap_primitive(&mut self.heap, Value::Obj(existing))
                     } else if self.heap.get_prop(existing, bigint).is_some() {
                         // Object(bigint) keeps the numeric value but is an
                         // ordinary object for typeof (ECMA-262 §20.4.3/§21.2.3).
@@ -214,9 +252,125 @@ impl Vm {
                 }
                 _ => Value::Obj(self.heap.alloc_object(None)),
             },
-            242 => Value::Obj(self.heap.alloc_array(args.to_vec())),
+            242 => {
+                // ECMA-262 §22.1.1: a single numeric argument is a length
+                // (RangeError unless it is a uint32); anything else is the
+                // element list. Allocation caps mirror the typed-array
+                // path (id 550): absurd lengths truncate instead of OOM.
+                if args.len() == 1
+                    && let Some(&only) = args.first()
+                    && matches!(only, Value::Int(_) | Value::Num(_))
+                {
+                    let length = match only {
+                        Value::Int(n) => Some(i64::from(n)),
+                        Value::Num(f) if f.is_finite() && f.fract() == 0.0 => Some(f as i64),
+                        _ => None,
+                    };
+                    {
+                        return match length {
+                            Some(n) if (0..=1_000_000).contains(&n) => Value::Obj(
+                                self.heap.alloc_array(vec![Value::Undefined; n as usize]),
+                            ),
+                            Some(n) if n > 0 => {
+                                Value::Obj(self.heap.alloc_array(vec![Value::Undefined; 1_000_000]))
+                            }
+                            _ => {
+                                let message = Value::Str(self.heap.intern("Invalid array length"));
+                                let error = super::exec_collections::error_builtin(
+                                    92,
+                                    Value::Undefined,
+                                    &[message],
+                                    &mut self.heap,
+                                );
+                                self.last_error = Some(VmError::Thrown(error));
+                                Value::Undefined
+                            }
+                        };
+                    }
+                }
+                Value::Obj(self.heap.alloc_array(args.to_vec()))
+            }
             243 => Value::NativeFunc(244), // an empty callable function
-            245 => Value::Obj(self.heap.alloc_object(None)),
+            245 => {
+                let id = self.heap.alloc_object(None);
+                let marker = self.heap.intern("__megiDate");
+                self.heap.set_prop(id, marker, Value::Bool(true));
+                let text_key = self.heap.intern("__dateText");
+                let text = args
+                    .first()
+                    .map_or_else(|| "0".to_owned(), |value| value.format(&self.heap));
+                let text_id = self.heap.intern(&text);
+                self.heap.set_prop(id, text_key, Value::Str(text_id));
+                // ECMA-262 §21.4.2: resolve the epoch-ms instant once, at
+                // construction, and install the instance getters as own
+                // properties (ids 563..=580 in exec_builtins).
+                let now_ms = || {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0.0, |d| d.as_millis() as f64)
+                };
+                let ms = match args.len() {
+                    0 => now_ms(),
+                    1 => {
+                        let arg = args[0];
+                        let numeric = arg.to_f64(&self.heap);
+                        if arg.format(&self.heap).trim().parse::<f64>().is_ok()
+                            && !matches!(arg, Value::Str(_))
+                        {
+                            numeric
+                        } else {
+                            let s = arg.format(&self.heap);
+                            super::date_calc::parse_iso_ms(&s)
+                                .or_else(|| s.trim().parse::<f64>().ok())
+                                .unwrap_or(f64::NAN)
+                        }
+                    }
+                    _ => {
+                        let part = |i: usize, fallback: i64| {
+                            args.get(i)
+                                .map_or(fallback, |v| v.to_f64(&self.heap) as i64)
+                        };
+                        let mut year = part(0, 0);
+                        if (0..=99).contains(&year) {
+                            year += 1900;
+                        }
+                        super::date_calc::make_epoch_ms(
+                            year,
+                            part(1, 0),
+                            part(2, 1),
+                            part(3, 0),
+                            part(4, 0),
+                            part(5, 0),
+                        )
+                    }
+                };
+                let ms_key = self.heap.intern("__dateMs");
+                self.heap.set_prop(id, ms_key, Value::from_f64(ms));
+                for (name, getter) in [
+                    ("getTime", 563_u16),
+                    ("getDay", 564),
+                    ("getDate", 565),
+                    ("getMonth", 566),
+                    ("getFullYear", 567),
+                    ("getHours", 568),
+                    ("getMinutes", 569),
+                    ("getSeconds", 570),
+                    ("getMilliseconds", 571),
+                    ("getUTCDay", 572),
+                    ("getUTCDate", 573),
+                    ("getUTCMonth", 574),
+                    ("getUTCFullYear", 575),
+                    ("getUTCHours", 576),
+                    ("getUTCMinutes", 577),
+                    ("getUTCSeconds", 578),
+                    ("getUTCMilliseconds", 579),
+                    ("toISOString", 580),
+                ] {
+                    let key = self.heap.intern(name);
+                    self.heap.set_prop(id, key, Value::NativeFunc(getter));
+                }
+                Value::Obj(id)
+            }
             255 => {
                 // ES2020 §20.4: a Symbol is a unique, non-string primitive.
                 // Represented as a marked object so no Value variant changes
@@ -271,16 +425,33 @@ impl Vm {
                 self.heap.set_prop(id, value_key, Value::Str(decimal_id));
                 Value::Obj(id)
             }
-            256 => args
-                .first()
-                .copied()
-                .unwrap_or_else(|| Value::Obj(self.heap.alloc_object(None))),
+            256 => {
+                // ECMA-262 §28.2.1 ProxyCreate: keep target *and* handler so a
+                // later Get can dispatch the `get` trap.
+                let target = args.first().copied().unwrap_or(Value::Undefined);
+                let handler = args.get(1).copied().unwrap_or(Value::Undefined);
+                let proxy = self.heap.alloc_object(None);
+                let proxy_key = self.heap.intern("proxy");
+                self.heap.set_prop(proxy, proxy_key, target);
+                let handler_key = self.heap.intern("handler");
+                self.heap.set_prop(proxy, handler_key, handler);
+                let revoke_key = self.heap.intern("revoke");
+                self.heap
+                    .set_prop(proxy, revoke_key, Value::NativeFunc(258));
+                Value::Obj(proxy)
+            }
             _ => Value::Undefined,
         }
     }
 
     /// ECMA-262 §12.5.6: built-in constructor objects report "function".
     pub(super) fn typeof_value(&mut self, value: Value) -> &'static str {
+        // ECMA-262 §28.2: typeof a Proxy matches the type of its target.
+        if let Value::Obj(id) = value
+            && let Some(target) = self.heap.find_prop_name(id, "proxy")
+        {
+            return self.typeof_value(target);
+        }
         if let Value::Obj(id) = value {
             for (marker, name) in [("__megiSymbol", "symbol"), ("__megiBigInt", "bigint")] {
                 let key = self.heap.intern(marker);

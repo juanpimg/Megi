@@ -10,13 +10,17 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::Document;
 
 use super::dom_events::{UiDispatch, UiEventFields, dispatch_ui_event_from_state};
-use super::dom_host_state::{
-    ListenerTarget, NativeHostState, install_accessor, resolve_listener_target, sync_storage_after,
-    sync_storage_before,
-};
+use super::dom_host_state::{ListenerTarget, NativeHostState, install_accessor};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
-use super::{Vm, VmError, VmHost};
+use super::{Vm, VmError};
+
+/// Gap APIs prelude halves (URL, streams, fetch, Intl subsets), shared
+/// verbatim with the former Boa realm install path.
+const GAP_PRELUDE_A: &str = include_str!("../runtime/gap_apis/prelude_a.js");
+const GAP_PRELUDE_B: &str = include_str!("../runtime/gap_apis/prelude_b.js");
+const MEDIA_PRELUDE: &str = include_str!("../runtime/media/media_prelude.js");
+const MSE_PRELUDE: &str = include_str!("../runtime/media/mse_prelude.js");
 
 /// Self-contained, `boa_engine`-free JS runtime bound to a `megi_core::Document`.
 pub struct DomRuntime {
@@ -31,13 +35,33 @@ impl DomRuntime {
     pub fn new(doc: Document, url: impl Into<String>) -> Self {
         let doc = Arc::new(Mutex::new(doc));
         let mut vm = Vm::new();
+        super::dom_builtins::install_array_extras(&mut vm.heap, vm.global_obj);
         let node_proto = install_node_prototype(&mut vm.heap, vm.global_obj);
+        let interfaces =
+            super::dom_interfaces::install_interfaces(&mut vm.heap, vm.global_obj, node_proto);
         let url_str = url.into();
         let (web_apis, doc_obj) = super::dom_web_apis::install_web_apis(
             &mut vm.heap,
             vm.global_obj,
             node_proto,
             &url_str,
+        );
+        vm.heap.set_proto(doc_obj, interfaces.document);
+        for (name, id) in [
+            ("createProcessingInstruction", 985_u16),
+            ("importNode", 986),
+            ("createElementNS", 990),
+        ] {
+            let key = vm.heap.intern(name);
+            vm.heap.set_prop(doc_obj, key, Value::NativeFunc(id));
+        }
+        let dom_parser_key = vm.heap.intern("DOMParser");
+        vm.heap
+            .set_prop(vm.global_obj, dom_parser_key, Value::NativeFunc(993));
+        super::dom_custom_elements::install_custom_elements(
+            &mut vm.heap,
+            vm.global_obj,
+            interfaces.custom_element_registry,
         );
         let mut state = NativeHostState::new(url_str, doc_obj, vm.global_obj, node_proto);
         super::dom_providers::install_provider_apis(
@@ -48,13 +72,140 @@ impl DomRuntime {
             &mut state,
         );
         super::dom_browser_apis::install_browser_apis(&mut vm.heap, vm.global_obj, doc_obj);
+        // Document.prototype carries the document's callable surface so
+        // wrappers obtained via getRootNode()/parentNode (whose prototype
+        // is the Document interface proto) expose the same methods and
+        // accessors as the `document` object itself.
+        {
+            let entries: Vec<(super::value::StrId, Value)> =
+                vm.heap.object(doc_obj).map_or_else(Vec::new, |obj| {
+                    let shape = vm.heap.shape(obj.shape);
+                    shape
+                        .props
+                        .iter()
+                        .filter_map(|(&key, &slot)| {
+                            obj.slots
+                                .get(slot as usize)
+                                .copied()
+                                .map(|value| (key, value))
+                        })
+                        .collect()
+                });
+            for (key, value) in entries {
+                if matches!(
+                    value,
+                    Value::Func(_) | Value::NativeFunc(_) | Value::Accessor(_)
+                ) {
+                    vm.heap.set_prop(interfaces.document, key, value);
+                }
+            }
+        }
+        super::dom_media_api::install_media_hooks(&mut vm.heap, vm.global_obj);
         let host_state = Arc::new(Mutex::new(state));
-        vm = vm.with_host(Box::new(WebDomHost {
-            doc: Arc::clone(&doc),
+        vm.dom_state = Some((Arc::clone(&host_state), Arc::clone(&doc)));
+        vm = vm.with_host(Box::new(super::dom_vm_host::WebDomHost::new(
+            Arc::clone(&doc),
             node_proto,
-            host_state: Arc::clone(&host_state),
+            Arc::clone(&host_state),
             web_apis,
-        }));
+        )));
+        // Gap-API prelude (URL, fetch/Response, streams, Intl subsets):
+        // pure-JS surface the Boa realm installed at startup, now evaluated
+        // into every VM realm (guarded per file so one bad section cannot
+        // starve the defines that follow it).
+        {
+            // Snapshot native globals: the prelude's define() calls replace
+            // some interface constructors (Node, FocusEvent, ...) with JS
+            // stubs that would break instanceof/prototype behaviour the
+            // native dispatch relies on. New globals from the prelude
+            // (URL, ReadableStream, Response, ...) are kept.
+            let native_globals: Vec<(String, Value)> = {
+                let mut saved = Vec::new();
+                if let Some(global) = vm.heap.object(vm.global_obj) {
+                    let shape = vm.heap.shape(global.shape);
+                    for (&key, &slot) in &shape.props {
+                        if let Some(value) = global.slots.get(slot as usize).copied() {
+                            saved.push((vm.heap.get_str(key).to_owned(), value));
+                        }
+                    }
+                }
+                saved
+            };
+            // prelude_a ends mid-IIFE and prelude_b continues it: the two
+            // halves are one compilation unit and must eval together.
+            let wrapped = format!("try {{\n{GAP_PRELUDE_A}{GAP_PRELUDE_B}\n}} catch (e) {{}}");
+            let _ = vm.eval(&wrapped);
+            for (name, value) in native_globals {
+                let key = vm.heap.intern(&name);
+                let unchanged = vm
+                    .heap
+                    .get_prop(vm.global_obj, key)
+                    .is_some_and(|(current, _)| current == value);
+                if !unchanged {
+                    vm.heap.set_prop(vm.global_obj, key, value);
+                }
+            }
+        }
+        // The native FormData (multipart boundary shared with the fetch
+        // bridge) wins over the prelude class: the bridge serializes it.
+        let form_data_key = vm.heap.intern("FormData");
+        vm.heap
+            .set_prop(vm.global_obj, form_data_key, Value::NativeFunc(626));
+        // The prelude fetch wrapper depends on its URL parser resolving
+        // against location.href in every realm shape; the native fetch
+        // (provider-backed, with AbortSignal deferral) is strictly more
+        // robust in the VM, so it wins back the global.
+        let fetch_key = vm.heap.intern("fetch");
+        vm.heap
+            .set_prop(vm.global_obj, fetch_key, Value::NativeFunc(401));
+        // The prelude base64 helpers throw via a DOMException global the VM
+        // does not install; the native Latin-1 atob/btoa are correct here.
+        for (name, mid) in [("atob", 350_u16), ("btoa", 351)] {
+            let key = vm.heap.intern(name);
+            vm.heap.set_prop(vm.global_obj, key, Value::NativeFunc(mid));
+        }
+        // Minimal DOMException for the media/MSE preludes' error paths
+        // (the VM installs no native DOMException global).
+        let _ = vm.eval(
+            "try { if (typeof DOMException === 'undefined') { \
+             globalThis.DOMException = function (message, name) { \
+               this.message = message ? String(message) : ''; \
+               this.name = name ? String(name) : 'Error'; }; } } catch (e) {}",
+        );
+        // Media element + MSE surfaces (media_prelude defines the element
+        // prototypes over the __megi_media_* hooks; mse_prelude patches
+        // duration/readyState/play for MediaSource-attached elements).
+        for prelude in [MEDIA_PRELUDE, MSE_PRELUDE] {
+            let wrapped = format!("try {{\n{prelude}\n}} catch (e) {{}}");
+            let _ = vm.eval(&wrapped);
+        }
+        // Wire the native <video>/<audio> tag prototypes into the prelude
+        // interface chains so wrappers satisfy instanceof checks and see
+        // HTMLMediaElement methods (wrapper -> tag proto -> HTMLVideo-
+        // Element.prototype -> HTMLMediaElement.prototype -> HTMLElement).
+        for (tag, ctor_name) in [("video", "HTMLVideoElement"), ("audio", "HTMLAudioElement")] {
+            let ctor_key = vm.heap.intern(ctor_name);
+            let ctor_proto = match vm.heap.get_prop(vm.global_obj, ctor_key) {
+                Some((Value::Func(fid), _)) => vm
+                    .heap
+                    .function(fid)
+                    .and_then(|function| function.prototype),
+                Some((Value::Obj(object), _)) => vm
+                    .heap
+                    .find_prop_name(object, "prototype")
+                    .and_then(|value| match value {
+                        Value::Obj(id) => Some(id),
+                        _ => None,
+                    }),
+                _ => None,
+            };
+            if let (Some(proto), Some(tag_proto)) = (
+                ctor_proto,
+                super::dom_interfaces::tag_prototype(&mut vm.heap, node_proto, tag),
+            ) {
+                vm.heap.set_proto(tag_proto, proto);
+            }
+        }
         Self {
             vm,
             doc,
@@ -147,11 +298,49 @@ impl DomRuntime {
 
     pub fn run_timers(&mut self) {
         self.vm.run_timers();
+        // Deferred (AbortSignal) fetches settle at this checkpoint too.
+        if super::dom_fetch::drain_pending_fetches(&mut self.vm, &self.host_state) > 0 {
+            self.vm.run_microtasks();
+        }
+        // Playing media clocks advance to the virtual now here.
+        if super::dom_media_api::advance_and_queue(&mut self.vm, &self.doc, &self.host_state) > 0 {
+            self.vm.run_microtasks();
+        }
     }
 
     /// Runs queued microtasks without advancing macrotask timers.
+    ///
+    /// MutationObserver delivery is part of the microtask checkpoint
+    /// (DOM §4.4.1): poll registrations after draining, queue their
+    /// callbacks, and repeat until a full round produces no records
+    /// (bounded so a self-triggering callback cannot spin forever).
     pub fn run_microtasks(&mut self) {
-        self.vm.run_microtasks();
+        for _ in 0..100 {
+            self.vm.run_microtasks();
+            let fetched = super::dom_fetch::drain_pending_fetches(&mut self.vm, &self.host_state);
+            let observed =
+                super::dom_observers::poll_and_queue(&mut self.vm, &self.doc, &self.host_state);
+            let reacted =
+                super::dom_upgrade::drain_reactions(&mut self.vm, &self.doc, &self.host_state);
+            let intersected = super::dom_intersection_poll::poll_and_queue_intersection(
+                &mut self.vm,
+                &self.doc,
+                &self.host_state,
+            );
+            let dialogued =
+                super::dom_events::drain_dialog_events(&mut self.vm, &self.doc, &self.host_state);
+            let media =
+                super::dom_media_api::advance_and_queue(&mut self.vm, &self.doc, &self.host_state);
+            if fetched == 0
+                && observed == 0
+                && reacted == 0
+                && intersected == 0
+                && dialogued == 0
+                && media == 0
+            {
+                break;
+            }
+        }
     }
 
     /// Returns captured `console.log` lines.
@@ -228,281 +417,6 @@ impl DomRuntime {
     }
 }
 
-struct WebDomHost {
-    doc: Arc<Mutex<Document>>,
-    node_proto: ObjId,
-    host_state: Arc<Mutex<NativeHostState>>,
-    web_apis: super::dom_web_apis::WebApiState,
-}
-
-impl WebDomHost {}
-
-impl VmHost for WebDomHost {
-    fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
-        let result = match id {
-            65 => {
-                let Some(Value::Func(func)) = args.first().copied() else {
-                    return Value::Undefined;
-                };
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let tid = st.next_timer;
-                st.next_timer = st.next_timer.saturating_add(1);
-                let delay = args
-                    .get(1)
-                    .map_or(0.0, |value| value.to_f64(&vm.heap))
-                    .max(0.0) as u64;
-                let now = st.now_ms;
-                st.timers.push((tid, now.saturating_add(delay), 0, func));
-                Value::Int(tid as i32)
-            }
-            450 => {
-                // HTML §9.4: postMessage queues a task; the event loop
-                // delivers it as a `message` event on the window.
-                let message = args
-                    .first()
-                    .map_or_else(String::new, |value| value.format(&vm.heap));
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .message_queue
-                    .push(message);
-                Value::Undefined
-            }
-            67 => {
-                let Some(Value::Func(func)) = args.first().copied() else {
-                    return Value::Undefined;
-                };
-                let delay = args
-                    .get(1)
-                    .map_or(0.0, |value| value.to_f64(&vm.heap))
-                    .max(1.0) as u64;
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let tid = st.next_timer;
-                st.next_timer = st.next_timer.saturating_add(1);
-                let now = st.now_ms;
-                st.timers
-                    .push((tid, now.saturating_add(delay), delay, func));
-                Value::Int(tid as i32)
-            }
-            66 => {
-                let Some(tid) = args.first().map(|v| v.to_i32(&vm.heap)) else {
-                    return Value::Bool(false);
-                };
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let before = st.timers.len();
-                st.timers
-                    .retain(|(existing, _, _, _)| *existing as i32 != tid);
-                Value::Bool(st.timers.len() < before)
-            }
-            98 => {
-                let Some(Value::Func(func)) = args.first().copied() else {
-                    return Value::Undefined;
-                };
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .timers
-                    .push((u32::MAX, 0, 1, func));
-                Value::Undefined
-            }
-            332 => {
-                let Some(Value::Func(func)) = args.get(1).copied() else {
-                    return Value::Undefined;
-                };
-                let ty = args
-                    .first()
-                    .map_or_else(String::new, |v| v.format(&vm.heap));
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let target = resolve_listener_target(this_val, &st, &vm.heap);
-                st.listeners.entry((target, ty)).or_default().push(func);
-                Value::Bool(true)
-            }
-            333 => {
-                let st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let target = resolve_listener_target(this_val, &st, &vm.heap);
-                let (ty, event_val) = match args.first().copied() {
-                    Some(Value::Obj(ev_oid)) => {
-                        let tkey = vm.heap.intern("type");
-                        let ty = vm
-                            .heap
-                            .get_prop(ev_oid, tkey)
-                            .map_or_else(String::new, |(v, _)| v.format(&vm.heap));
-                        (ty, Value::Obj(ev_oid))
-                    }
-                    other => {
-                        let ty = other.map_or_else(String::new, |v| v.format(&vm.heap));
-                        let ev = vm.heap.alloc_object(None);
-                        let tkey = vm.heap.intern("type");
-                        let tval = vm.heap.intern(&ty);
-                        vm.heap.set_prop(ev, tkey, Value::Str(tval));
-                        (ty, Value::Obj(ev))
-                    }
-                };
-                let funcs = st.listeners.get(&(target, ty)).cloned().unwrap_or_default();
-                drop(st);
-                for func in funcs {
-                    vm.queue_callback(func, this_val, vec![event_val]);
-                }
-                Value::Bool(true)
-            }
-            352..=361 => {
-                let is_local = (352..=356).contains(&id);
-                {
-                    let map = if is_local {
-                        &mut self.web_apis.local_storage
-                    } else {
-                        &mut self.web_apis.session_storage
-                    };
-                    sync_storage_before(is_local, map, &self.host_state);
-                }
-                let out = super::dom_web_apis::handle_web_api(
-                    id,
-                    this_val,
-                    args,
-                    &mut self.web_apis,
-                    &self.doc,
-                    &mut vm.heap,
-                );
-                let map = if is_local {
-                    &self.web_apis.local_storage
-                } else {
-                    &self.web_apis.session_storage
-                };
-                sync_storage_after(id, map, &self.host_state);
-                out
-            }
-            id @ (350..=375 | 501..=512) => super::dom_web_apis::handle_web_api(
-                id,
-                this_val,
-                args,
-                &mut self.web_apis,
-                &self.doc,
-                &mut vm.heap,
-            ),
-            id @ (380..=400 | 421..=426) => super::dom_providers::handle_provider_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &self.doc,
-                &mut vm.heap,
-            ),
-            id @ (401..=419 | 427..=430) => super::dom_net_canvas::handle_net_canvas_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &self.doc,
-                vm,
-            ),
-            420 => Value::Bool(
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .allow_eval,
-            ),
-            431 | 432 => {
-                if let Value::Obj(ev_oid) = this_val {
-                    let allow = id == 432
-                        || super::dom_host_state::prop_by_name(ev_oid, "cancelable", &vm.heap)
-                            .is_none_or(|v| v.to_bool(&vm.heap));
-                    if allow {
-                        let k = vm.heap.intern(if id == 431 {
-                            "defaultPrevented"
-                        } else {
-                            "__stopped"
-                        });
-                        vm.heap.set_prop(ev_oid, k, Value::Bool(true));
-                    }
-                }
-                Value::Undefined
-            }
-            id @ 433..=443 => super::dom_browser_apis::handle_browser_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &mut vm.heap,
-            ),
-            _ => super::dom_node_ops::call_dom(
-                id,
-                this_val,
-                args,
-                self.node_proto,
-                &self.doc,
-                &self.host_state,
-                &mut vm.heap,
-            ),
-        };
-        // WHATWG DOM §4.8.4: a mutation may redistribute slotted nodes, and
-        // every changed slot gets a slotchange event.
-        if super::slotchange::may_change_distribution(id) {
-            super::slotchange::queue_slotchange_events(
-                vm,
-                &self.doc,
-                &self.host_state,
-                self.node_proto,
-            );
-        }
-        result
-    }
-
-    fn run_timers(&mut self, vm: &mut Vm) {
-        let (pending, rafs) = {
-            let mut st = self
-                .host_state
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
-            (
-                std::mem::take(&mut st.timers),
-                std::mem::take(&mut st.raf_timers),
-            )
-        };
-        let now = self
-            .host_state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .now_ms;
-        for (id, due, interval, func) in pending {
-            if due <= now {
-                vm.queue_callback(func, Value::Undefined, Vec::new());
-                if interval > 0 {
-                    let mut st = self
-                        .host_state
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner);
-                    st.timers
-                        .push((id, now.saturating_add(interval), interval, func));
-                }
-            } else {
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                st.timers.push((id, due, interval, func));
-            }
-        }
-        for (_, func) in rafs {
-            vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);
-        }
-    }
-}
-
 fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     let proto = heap.alloc_object(None);
     let proto_key = heap.intern("__MegiNodeProto");
@@ -510,14 +424,15 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     for (k, gid, sid) in [
         ("value", Some(471_u16), Some(472)),
         ("textContent", Some(312_u16), Some(313_u16)),
+        ("isConnected", Some(633_u16), None),
+        ("returnValue", Some(731_u16), None),
+        ("contentDocument", Some(646_u16), None),
+        ("contentWindow", Some(647_u16), None),
         ("innerHTML", Some(314), Some(315)),
         ("outerHTML", Some(316), None),
         ("id", Some(317), Some(318)),
         ("className", Some(319), Some(320)),
         ("classList", Some(446), None),
-        ("shadowRoot", Some(452), None),
-        ("slot", Some(453), Some(454)),
-        ("assignedSlot", Some(455), None),
         ("src", Some(334), Some(335)),
         ("type", Some(336), Some(337)),
         ("tagName", Some(321), None),
@@ -545,6 +460,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("removeChild", 331),
         ("addEventListener", 332),
         ("dispatchEvent", 333),
+        ("removeEventListener", 334),
         ("insertBefore", 338),
         ("replaceChild", 339),
         ("cloneNode", 340),
@@ -558,10 +474,15 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("querySelectorAll", 348),
         ("getElementsByTagName", 349),
         ("getElementsByClassName", 464),
-        ("attachShadow", 451),
-        ("assignedNodes", 456),
-        ("assignedElements", 457),
         ("assign", 458),
+        ("show", 728),
+        ("showModal", 729),
+        ("close", 730),
+        ("insertAdjacentHTML", 602),
+        ("prepend", 603),
+        ("append", 604),
+        ("before", 605),
+        ("after", 606),
     ] {
         let key = heap.intern(k);
         heap.set_prop(proto, key, Value::NativeFunc(id));

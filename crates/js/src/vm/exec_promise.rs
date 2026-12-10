@@ -25,13 +25,22 @@ pub(super) fn promise_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut
             let Some(Value::Func(executor)) = args.first().copied() else {
                 return Value::Undefined;
             };
-            vm.promise_resolution = None;
-            vm.call_callback(
-                executor,
-                vec![Value::NativeFunc(102), Value::NativeFunc(103)],
-            );
-            let value = vm.promise_resolution.take().unwrap_or(Value::Undefined);
-            fulfilled(value, vm)
+            // ECMA-262 §27.2.3: a real pending promise whose resolve/reject
+            // are bound natives settle it whenever they are called (from
+            // the executor or later, e.g. a timer callback); an executor
+            // throw rejects it.
+            let promise = vm.new_pending_promise();
+            let resolve = vm.wrap_native_bound(102, None, vec![Value::Obj(promise)]);
+            let reject = vm.wrap_native_bound(103, None, vec![Value::Obj(promise)]);
+            vm.call_callback(executor, vec![resolve, reject]);
+            if let Some(error) = vm.last_error.take() {
+                let value = match error {
+                    super::token::VmError::Thrown(value) => value,
+                    other => Value::Str(vm.heap.intern(&other.to_string())),
+                };
+                vm.settle_promise(promise, value, true);
+            }
+            Value::Obj(promise)
         }
         111 => {
             let mut values = Vec::new();
@@ -116,7 +125,7 @@ fn property(value: Value, name: &str, heap: &Heap) -> Option<Value> {
 }
 
 /// Settlement of an object: `Some((value, rejected))` once settled.
-pub(super) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
+pub(crate) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
     let value = property(Value::Obj(id), "__value", heap)?;
     let rejected = property(Value::Obj(id), "__rejected", heap)
         .is_some_and(|value| matches!(value, Value::Bool(true)));
@@ -124,7 +133,7 @@ pub(super) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
 }
 
 /// True for a promise this VM created that has not settled yet.
-pub(super) fn is_pending_our_promise(heap: &Heap, id: ObjId) -> bool {
+pub(crate) fn is_pending_our_promise(heap: &Heap, id: ObjId) -> bool {
     property(Value::Obj(id), "__value", heap).is_none()
         && matches!(
             property(Value::Obj(id), "then", heap),
@@ -144,7 +153,7 @@ pub(super) fn rejected(value: Value, heap: &mut Heap) -> Value {
 }
 
 /// A fulfilled promise linked to `Promise.prototype`.
-pub(super) fn fulfilled(value: Value, vm: &mut Vm) -> Value {
+pub(crate) fn fulfilled(value: Value, vm: &mut Vm) -> Value {
     let promise = vm.new_pending_promise();
     vm.settle_promise(promise, value, false);
     Value::Obj(promise)
@@ -188,7 +197,7 @@ impl Vm {
     }
 
     /// Settles a promise once and queues every registered reaction.
-    pub(super) fn settle_promise(&mut self, promise: ObjId, value: Value, rejected: bool) {
+    pub(crate) fn settle_promise(&mut self, promise: ObjId, value: Value, rejected: bool) {
         let value_key = self.heap.intern("__value");
         // Own settlement slot only: a `Promise.prototype.__value` must not make
         // every promise look settled.

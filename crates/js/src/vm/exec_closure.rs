@@ -32,6 +32,14 @@ impl Vm {
         Ok(())
     }
 
+    pub(super) fn exec_pop_env(&mut self) {
+        if let Some(top) = self.frames.last_mut()
+            && let Some(env) = top.env
+        {
+            top.env = self.heap.object(env).and_then(|object| object.proto);
+        }
+    }
+
     pub(super) fn exec_def_lex(&mut self, frame: CallFrame, name: StrId, src: u16) {
         let val = self.regs[frame.base + src as usize];
         let target = frame.env.unwrap_or(self.global_obj);
@@ -141,6 +149,30 @@ impl Vm {
             self.regs[base + dst as usize] = Value::Bool(true);
             return;
         }
+        // TypedArray/ArrayBuffer constructors (210..=214): instances are
+        // byte-backed objects whose identity is their bytes_kind tag, so
+        // instanceof answers from the tag instead of a prototype chain.
+        if let (Value::Obj(object), Value::NativeFunc(ctor_id)) = (lhs_value, rhs_value)
+            && ((210..=214).contains(&ctor_id) || (724..=727).contains(&ctor_id))
+            && let Some(kind) = self
+                .heap
+                .object(object)
+                .and_then(|o| o.bytes.as_ref().map(|_| o.bytes_kind))
+        {
+            let matches = match ctor_id {
+                210 => kind == super::typed_data::KIND_ARRAY_BUFFER,
+                211 => kind == super::typed_data::KIND_UINT8,
+                212 => kind == super::typed_data::KIND_UINT8_CLAMPED,
+                213 => kind == super::typed_data::KIND_INT32,
+                724 => kind == super::typed_data::KIND_UINT16,
+                725 => kind == super::typed_data::KIND_INT16,
+                726 => kind == super::typed_data::KIND_UINT32,
+                727 => kind == super::typed_data::KIND_INT8,
+                _ => kind == super::typed_data::KIND_FLOAT64,
+            };
+            self.regs[base + dst as usize] = Value::Bool(matches);
+            return;
+        }
         let target_proto = match rhs_value {
             Value::Func(func_id) => self.heap.function(func_id).and_then(|f| f.prototype),
             Value::Obj(ctor) => self
@@ -150,6 +182,15 @@ impl Vm {
                     Value::Obj(id) => Some(id),
                     _ => None,
                 }),
+            // Built-in constructors expose their prototype through
+            // `native_func_prop` (e.g. `Promise.prototype`).
+            Value::NativeFunc(id) => {
+                let key = self.heap.intern("prototype");
+                match self.native_func_prop(id, key) {
+                    Value::Obj(proto) => Some(proto),
+                    _ => None,
+                }
+            }
             _ => None,
         };
         if let (Value::Obj(mut cur), Some(target_proto)) = (lhs_value, target_proto) {
@@ -206,6 +247,11 @@ impl Vm {
     pub(super) fn exec_get_func_prop(&mut self, func_id: FuncId, key: StrId) -> Value {
         match self.heap.get_str(key) {
             "prototype" => Value::Obj(self.heap.ensure_function_prototype(func_id)),
+            "name" => self
+                .heap
+                .function(func_id)
+                .and_then(|func| func.name)
+                .map_or(Value::Undefined, Value::Str),
             "call" => Value::NativeFunc(200),
             "apply" => Value::NativeFunc(201),
             "bind" => Value::NativeFunc(202),

@@ -54,8 +54,49 @@ pub fn compile_function(
 ) -> Result<(ChunkId, CompileSummary), VmError> {
     let uses_env = stmts_have_nested_func(stmts);
     let mut compiler = Compiler::new(heap, source_id, false, uses_env);
+    // A user-declared `var arguments` (or a parameter of that name) rebinds
+    // the implicit arguments object: in env mode the binding lives in the
+    // environment, seeded with the implicit object so reads before the
+    // initializer still observe it.
+    {
+        let mut declared = HashSet::new();
+        collect_local_names(stmts, &mut declared);
+        let param_named = params
+            .iter()
+            .any(|param| compiler.heap.get_str(*param).split('\u{0}').next() == Some("arguments"));
+        compiler.arguments_rebound = param_named || declared.contains("arguments");
+    }
+    let mut defaults: Vec<(u16, f64)> = Vec::new();
     for (idx, &param) in params.iter().enumerate() {
-        compiler.locals.insert(param, idx as u16);
+        let name = compiler.heap.get_str(param).to_owned();
+        if let Some((plain, default)) = name.split_once('\u{0}') {
+            let plain_id = compiler.heap.intern(plain);
+            compiler.locals.insert(plain_id, idx as u16);
+            if let Ok(value) = default.trim_start_matches('=').parse::<f64>() {
+                defaults.push((idx as u16, value));
+            }
+        } else {
+            compiler.locals.insert(param, idx as u16);
+        }
+    }
+    compiler.next_temp = params.len() as u16 + 1;
+    compiler.max_regs = compiler.next_temp;
+    for (register, value) in defaults {
+        let undef = compiler.alloc_temp();
+        let cond = compiler.alloc_temp();
+        compiler.chunk.emit(Op::LoadUndef(undef));
+        compiler.chunk.emit(Op::Eq {
+            dst: cond,
+            lhs: register,
+            rhs: undef,
+        });
+        let skip = compiler.chunk.emit(Op::JumpIfFalse { cond, target: 0 });
+        let idx = compiler
+            .chunk
+            .add_const(super::value::Value::from_f64(value));
+        compiler.chunk.emit(Op::LoadConst { dst: register, idx });
+        let end = compiler.chunk.code.len() as u32;
+        compiler.chunk.patch_jump(skip, end);
     }
     compiler.local_count = params.len() as u16;
     let arguments_key = compiler.heap.intern("arguments");
@@ -67,6 +108,12 @@ pub fn compile_function(
         compiler
             .chunk
             .emit(Op::LoadFrameArguments { dst: arguments_reg });
+        if compiler.arguments_rebound {
+            compiler.chunk.emit(Op::DefLex {
+                name: arguments_key,
+                src: arguments_reg,
+            });
+        }
     } else {
         let mut seen = HashSet::new();
         collect_local_names(stmts, &mut seen);
@@ -82,8 +129,8 @@ pub fn compile_function(
     compiler
         .chunk
         .emit(Op::LoadFrameArguments { dst: arguments_reg });
-    compiler.next_temp = compiler.local_count;
-    compiler.max_regs = compiler.local_count;
+    compiler.next_temp = compiler.next_temp.max(compiler.local_count);
+    compiler.max_regs = compiler.max_regs.max(compiler.local_count);
 
     if is_async {
         compiler.async_promise = Some(compiler.alloc_temp());
@@ -128,6 +175,10 @@ pub(super) struct Compiler<'a> {
     pub(super) expr_depth: usize,
     /// Register holding the promise of the async function being compiled.
     pub(super) async_promise: Option<u16>,
+    /// True when user code rebinds `arguments` (`var arguments = ...` or a
+    /// parameter named `arguments`): reads must then go through the env
+    /// binding in env mode instead of the implicit register object.
+    pub(super) arguments_rebound: bool,
 }
 
 impl<'a> Compiler<'a> {
@@ -147,6 +198,7 @@ impl<'a> Compiler<'a> {
             chain_guard: None,
             expr_depth: 0,
             async_promise: None,
+            arguments_rebound: false,
         }
     }
 
@@ -197,6 +249,9 @@ impl<'a> Compiler<'a> {
     }
 
     pub(super) fn def_ident(&mut self, name: &str, src: u16) {
+        if name == "arguments" {
+            self.arguments_rebound = true;
+        }
         if self.uses_env {
             let sid = self.heap.intern(name);
             self.chunk.emit(Op::DefLex { name: sid, src });
@@ -209,7 +264,7 @@ impl<'a> Compiler<'a> {
         let sid = self.heap.intern(name);
         let is_arguments = sid == self.heap.intern("arguments");
         if !self.top_level
-            && (!self.uses_env || is_arguments)
+            && (!self.uses_env || (is_arguments && !self.arguments_rebound))
             && let Some(&reg) = self.locals.get(&sid)
         {
             if reg != src {
@@ -223,7 +278,11 @@ impl<'a> Compiler<'a> {
     /// Register holding a known local, if `name` is not a global lookup.
     pub(super) fn local_slot(&mut self, name: &str) -> Option<u16> {
         if self.top_level || self.uses_env {
-            return None;
+            // `arguments` is register-resident even in env mode (see
+            // compile_function); every other local lives in the env chain.
+            if self.top_level || name != "arguments" || self.arguments_rebound {
+                return None;
+            }
         }
         let sid = self.heap.intern(name);
         self.locals.get(&sid).copied()
@@ -231,8 +290,9 @@ impl<'a> Compiler<'a> {
 
     pub(super) fn load_ident_into(&mut self, name: &str, dst: u16) {
         let sid = self.heap.intern(name);
+        let is_arguments = sid == self.heap.intern("arguments");
         if !self.top_level
-            && !self.uses_env
+            && (!self.uses_env || (is_arguments && !self.arguments_rebound))
             && let Some(&reg) = self.locals.get(&sid)
         {
             if reg != dst {

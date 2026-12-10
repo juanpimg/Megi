@@ -87,7 +87,25 @@ impl NativeScriptCache {
         } else {
             let program = megi_js_native::parse_program(source)?;
             self.parses = self.parses.saturating_add(1);
-            self.remember(key, name, source, program);
+            let retainable =
+                self.max_entries > 0 && source.len() <= self.max_bytes.min(MAX_ENTRY_BYTES);
+            if retainable {
+                self.remember(key, name, source, program);
+            } else {
+                // Oversize for every cap: retain as the sole entry (soft
+                // cap) instead of declining and panicking on lookup below.
+                self.entries.clear();
+                self.count = 0;
+                self.bytes = source.len();
+                self.tick = next_tick;
+                self.count = 1;
+                self.entries.entry(key).or_default().push(CachedProgram {
+                    name: name.to_owned(),
+                    source: source.to_owned(),
+                    program,
+                    last_used: next_tick,
+                });
+            }
         }
         let bucket = self.entries.get(&key).expect("entry retained or hit");
         let entry = bucket
@@ -188,6 +206,24 @@ fn key(name: &str, source: &str) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn oversize_source_is_returned_without_panicking() {
+        // A source larger than every cap must still parse and return;
+        // it is retained as the sole entry (soft cap) instead of
+        // panicking on the lookup after `remember` declined it.
+        let mut cache = NativeScriptCache::with_limits(4, 16);
+        let source = "/* a comment long enough to exceed the byte cap */ var a = 1;";
+        let program = cache
+            .get_or_parse("big.js", source)
+            .expect("oversize parses");
+        assert_eq!(program.body.len(), 1);
+        // Second call hits the retained entry rather than panicking.
+        cache
+            .get_or_parse("big.js", source)
+            .expect("oversize second call");
+        assert_eq!(cache.hits(), 1);
+    }
 
     #[test]
     fn repeated_source_is_parsed_once() {

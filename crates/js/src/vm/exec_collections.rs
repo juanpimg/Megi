@@ -202,7 +202,7 @@ pub(super) fn map_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut H
 
 /// Dispatches ids 90 (`Error`), 91 (`TypeError`), 92 (`RangeError`) and
 /// 93 (`Error.prototype.toString`).
-pub(super) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
+pub(crate) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
     match id {
         90..=92 | 261 => {
             let name = match id {

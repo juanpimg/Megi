@@ -3,15 +3,26 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::NodeId;
+use megi_core::Document;
 
-use super::dom_host_state::{NativeHostState, install_accessor, prop_by_name, wrap_node};
+use super::dom_font_parse::{font_shorthand_families, normalize_family};
+use super::dom_host_state::{NativeHostState, install_accessor, prop_by_name};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
 /// Installs `print`, `Notification`, `Worker`, `navigator`, `document.fonts`, `activeElement`, `currentScript`.
 pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: ObjId) {
     for (name, id) in [("print", 433_u16), ("Notification", 434), ("Worker", 435)] {
+        let k = heap.intern(name);
+        heap.set_prop(global_obj, k, Value::NativeFunc(id));
+    }
+    for (name, id) in [
+        ("AbortController", 621_u16),
+        ("FormData", 626),
+        ("IntersectionObserver", 634),
+        ("__megiDynamicImport", 645),
+        ("__megi_fetch_native", 664),
+    ] {
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));
     }
@@ -25,33 +36,54 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
     heap.set_prop(sw, rk, Value::NativeFunc(439));
 
     let nav = heap.alloc_object(None);
+    // Navigator.language/languages (HTML §8.9): the VM realm is en-US; a real
+    // array so `navigator.languages.some(...)` works like in browsers.
+    let lang_key = heap.intern("language");
+    let en_us = heap.intern("en-US");
+    heap.set_prop(nav, lang_key, Value::Str(en_us));
+    let langs = heap.alloc_array(vec![Value::Str(en_us)]);
+    let langs_key = heap.intern("languages");
+    heap.set_prop(nav, langs_key, Value::Obj(langs));
     let pk = heap.intern("permissions");
     heap.set_prop(nav, pk, Value::Obj(perms));
     let swk = heap.intern("serviceWorker");
     heap.set_prop(nav, swk, Value::Obj(sw));
     let nk = heap.intern("navigator");
     heap.set_prop(global_obj, nk, Value::Obj(nav));
+    super::webgpu_store::install_webgpu(heap, global_obj, nav);
 
     let fonts = heap.alloc_object(None);
     let ck = heap.intern("check");
     heap.set_prop(fonts, ck, Value::NativeFunc(440));
     install_accessor(heap, fonts, "size", Some(441), None);
+    install_accessor(heap, fonts, "status", Some(444), None);
     let ready_p = fulfilled(Value::Obj(fonts), heap);
     let rdy_k = heap.intern("ready");
     heap.set_prop(fonts, rdy_k, ready_p);
     let fk = heap.intern("fonts");
     heap.set_prop(doc_obj, fk, Value::Obj(fonts));
 
+    // performance.now() over the virtual clock (User Timing): the handler
+    // (id 672) reads the host state's mirrored virtual time.
+    let perf = heap.alloc_object(None);
+    let now_key = heap.intern("now");
+    heap.set_prop(perf, now_key, Value::NativeFunc(672));
+    let origin_key = heap.intern("timeOrigin");
+    heap.set_prop(perf, origin_key, Value::from_f64(0.0));
+    let perf_key = heap.intern("performance");
+    heap.set_prop(global_obj, perf_key, Value::Obj(perf));
+
     install_accessor(heap, doc_obj, "activeElement", Some(442), None);
     install_accessor(heap, doc_obj, "currentScript", Some(443), None);
 }
 
-/// Dispatches native ids `433..=443`.
+/// Dispatches native ids `433..=444`.
 pub(super) fn handle_browser_api(
     id: u16,
     this_val: Value,
     args: &[Value],
     state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
     heap: &mut Heap,
 ) -> Value {
     match id {
@@ -67,7 +99,19 @@ pub(super) fn handle_browser_api(
                 && let Some(wid_v) = prop_by_name(oid, "__wid", heap)
             {
                 let wid = wid_v.to_i32(heap) as u32;
-                let msg = args.first().map_or_else(String::new, |v| v.format(heap));
+                // Structured-clone-lite: transport the JSON serialization so
+                // objects/numbers survive into the worker realm.
+                let msg = match args.first().copied() {
+                    Some(
+                        v @ (Value::Obj(_)
+                        | Value::Str(_)
+                        | Value::Int(_)
+                        | Value::Num(_)
+                        | Value::Bool(_)),
+                    ) => super::exec_json::json_builtin(38, &[v], heap).format(heap),
+                    Some(v) => v.format(heap),
+                    None => String::new(),
+                };
                 state
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
@@ -95,15 +139,24 @@ pub(super) fn handle_browser_api(
         439 => register_service_worker(args, state, heap),
         440 => check_font(args, state, heap),
         441 => font_count(state),
+        // CSS Font Loading §3.4: this engine loads fonts synchronously on the
+        // pipeline stage, so an empty (or fully resolved) set is never pending
+        // — `status` is "loaded" from construction, as is `fonts.ready`.
+        444 => Value::Str(heap.intern("loaded")),
         442 | 443 => {
-            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let node_proto = st.node_proto;
-            let nid: Option<NodeId> = if id == 442 {
-                st.active_element
-            } else {
-                st.current_script
+            let (nid, node_proto) = {
+                let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                let nid = if id == 442 {
+                    st.active_element
+                } else {
+                    st.current_script
+                };
+                (nid, st.node_proto)
             };
-            nid.map_or(Value::Null, |n| wrap_node(n, node_proto, heap))
+            nid.map_or(Value::Null, |n| {
+                let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+                super::dom_interfaces::wrap_node_in(&guard, n, node_proto, heap)
+            })
         }
         _ => Value::Undefined,
     }
@@ -159,7 +212,22 @@ fn create_notification(
 }
 
 fn create_worker(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
-    let url = args.first().map_or_else(String::new, |v| v.format(heap));
+    let raw_url = args.first().map_or_else(String::new, |v| v.format(heap));
+    let url = {
+        #[cfg(any(feature = "js", feature = "native-vm"))]
+        {
+            let base = state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .url
+                .clone();
+            crate::host::resolve_url_against(&base, &raw_url)
+        }
+        #[cfg(not(any(feature = "js", feature = "native-vm")))]
+        {
+            raw_url
+        }
+    };
     let obj = heap.alloc_object(None);
     let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
     let wid = st.next_worker;
@@ -232,21 +300,31 @@ fn register_service_worker(
 
 fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) -> Value {
     let spec = args.first().map_or_else(String::new, |v| v.format(heap));
-    let family = spec.split_whitespace().last().unwrap_or(&spec);
+    let families = font_shorthand_families(&spec);
     #[cfg(any(feature = "js", feature = "native-vm"))]
     let ok = {
+        // CSS Font Loading §3.4 `check()`: true when no font in the list is
+        // still loading. A family that was never declared with @font-face is
+        // not pending (browsers return true for unknown families); a declared
+        // family that did not become available is.
         let fp = state
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .font
             .clone();
-        fp.is_some_and(|p| {
-            (p.available)(family) || (p.declared)().iter().any(|d| d.family == family)
+        fp.is_none_or(|p| {
+            let declared = (p.declared)();
+            families.iter().all(|family| {
+                (p.available)(family)
+                    || !declared
+                        .iter()
+                        .any(|d| normalize_family(&d.family).eq_ignore_ascii_case(family))
+            })
         })
     };
     #[cfg(not(any(feature = "js", feature = "native-vm")))]
     let ok = {
-        let _ = (state, family);
+        let _ = (state, &families);
         false
     };
     Value::Bool(ok)
@@ -268,4 +346,53 @@ fn font_count(state: &Arc<Mutex<NativeHostState>>) -> Value {
         0
     };
     Value::Int(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use crate::providers::{FontFaceDescriptor, FontProvider};
+
+    use super::super::dom_host_state::NativeHostState;
+    use super::super::heap::Heap;
+    use super::super::value::Value;
+    use super::check_font;
+
+    #[test]
+    fn check_font_matches_quoted_and_multiword_families() {
+        // CSS Font Loading §3.4: `check()` takes a font shorthand; the
+        // family list after the size token (quoted or multi-word) must
+        // match declared @font-face families case-insensitively.
+        let mut heap = Heap::new();
+        let descriptor = FontFaceDescriptor {
+            family: "My Font".to_owned(),
+            ..FontFaceDescriptor::default()
+        };
+        let mut state = NativeHostState::new(
+            "about:blank".to_owned(),
+            heap.alloc_object(None),
+            heap.alloc_object(None),
+            heap.alloc_object(None),
+        );
+        state.font = Some(FontProvider {
+            declared: Arc::new(move || vec![descriptor.clone()]),
+            available: Arc::new(|_| false),
+        });
+        let state = Arc::new(Mutex::new(state));
+        for (spec, expected) in [
+            ("16px \"My Font\"", false),
+            ("16px My Font", false),
+            ("italic 700 12px/1.5 \"My Font\", sans-serif", false),
+            ("16px Nope", true),
+            ("16px \"my font\"", false),
+        ] {
+            let args = vec![Value::Str(heap.intern(spec))];
+            assert_eq!(
+                check_font(&args, &state, &heap),
+                Value::Bool(expected),
+                "{spec}"
+            );
+        }
+    }
 }

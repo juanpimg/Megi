@@ -48,6 +48,7 @@ pub(super) fn install_provider_apis(
         let k = heap.intern(name);
         heap.set_prop(node_proto, k, Value::NativeFunc(id));
     }
+    super::dom_node_extras::install_node_extras(heap, node_proto);
     install_accessor(heap, node_proto, "offsetWidth", Some(384), None);
     install_accessor(heap, node_proto, "offsetHeight", Some(385), None);
 
@@ -83,21 +84,7 @@ pub(super) fn install_provider_apis(
         install_accessor(heap, loc, "href", Some(470), Some(421));
     }
 
-    let cproto = heap.alloc_object(None);
-    for (name, id) in [
-        ("fillRect", 414_u16),
-        ("clearRect", 415),
-        ("strokeRect", 416),
-        ("beginPath", 417),
-        ("moveTo", 427),
-        ("lineTo", 428),
-        ("stroke", 429),
-        ("fill", 430),
-    ] {
-        let k = heap.intern(name);
-        heap.set_prop(cproto, k, Value::NativeFunc(id));
-    }
-    state.canvas_ctx_proto = Some(cproto);
+    state.canvas_ctx_proto = Some(super::dom_canvas_ops::install_canvas_context_proto(heap));
 }
 
 /// Handles CSSOM, layout, viewport, media, history, location, cookies, readyState.
@@ -147,8 +134,8 @@ pub(super) fn handle_provider_api(
             Value::Undefined
         }
         393 => match_media(args.first(), state, heap),
-        394..=400 => handle_history(id, args, state, heap),
-        421..=423 => handle_location_action(id, args, state, heap),
+        394..=400 => super::dom_history::handle_history(id, args, state, heap),
+        421..=423 => super::dom_history::handle_location_action(id, args, state, heap),
         470 => {
             let url = state
                 .lock()
@@ -183,10 +170,54 @@ fn read_cookie(state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
     Value::Str(heap.intern(&c))
 }
 
+/// RFC 6265 §5.3: storing a cookie upserts by name. The first segment is
+/// name=value (attributes after ';' never appear in the getter); an empty
+/// value with `Max-Age=0` deletes the entry.
+fn upsert_cookie(stored: &str, set_cookie: &str) -> String {
+    let (pair, attrs) = match set_cookie.split_once(';') {
+        Some((pair, attrs)) => (pair, attrs),
+        None => (set_cookie, ""),
+    };
+    let (name, value) = match pair.split_once('=') {
+        Some((name, value)) => (name.trim(), value.trim()),
+        None => (pair.trim(), ""),
+    };
+    if name.is_empty() && !set_cookie.is_empty() {
+        return stored.to_owned();
+    }
+    let expired = attrs.split(';').any(|attr| {
+        let attr = attr.trim().to_ascii_lowercase();
+        attr.strip_prefix("max-age=")
+            .and_then(|n| n.trim().parse::<i64>().ok())
+            .is_some_and(|n| n <= 0)
+    });
+    let mut entries: Vec<String> = stored
+        .split(';')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(ToOwned::to_owned)
+        .collect();
+    // Replace in place (position preserved) or append when new.
+    let existing = entries
+        .iter()
+        .position(|entry| entry.split('=').next().map(str::trim) == Some(name));
+    match (existing, expired) {
+        (Some(index), true) => {
+            entries.remove(index);
+        }
+        (Some(index), false) => {
+            entries[index] = format!("{name}={value}");
+        }
+        (None, false) => entries.push(format!("{name}={value}")),
+        (None, true) => {}
+    }
+    entries.join("; ")
+}
+
 fn write_cookie(arg: Option<&Value>, state: &Arc<Mutex<NativeHostState>>, heap: &Heap) -> Value {
     let v = arg.map_or_else(String::new, |x| x.format(heap));
     let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-    st.cookies = v.clone();
+    st.cookies = upsert_cookie(&st.cookies, &v);
     #[cfg(any(feature = "js", feature = "native-vm"))]
     if let Some(s) = st.cookie_set.clone() {
         let url = st.url.clone();
@@ -398,113 +429,4 @@ fn match_media(arg: Option<&Value>, state: &Arc<Mutex<NativeHostState>>, heap: &
         heap.set_prop(obj, k, Value::NativeFunc(417));
     }
     Value::Obj(obj)
-}
-
-fn handle_history(
-    id: u16,
-    args: &[Value],
-    state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
-) -> Value {
-    match id {
-        394 | 395 => {
-            let st_json = args
-                .first()
-                .map_or_else(|| "null".to_owned(), |v| v.format(heap));
-            let next_url = args
-                .get(2)
-                .filter(|v| !matches!(v, Value::Undefined | Value::Null))
-                .map(|v| v.format(heap));
-            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let target_url = next_url.clone().unwrap_or_else(|| st.url.clone());
-            if id == 394 {
-                let next_idx = st.history_index + 1;
-                st.history_stack.truncate(next_idx);
-                st.history_stack.push((st_json.clone(), target_url));
-                st.history_index = st.history_stack.len().saturating_sub(1);
-            } else {
-                let idx = st.history_index;
-                if let Some(slot) = st.history_stack.get_mut(idx) {
-                    *slot = (st_json.clone(), target_url);
-                }
-            }
-            #[cfg(any(feature = "js", feature = "native-vm"))]
-            if let Some(hp) = st.history.clone() {
-                drop(st);
-                hp(if id == 394 {
-                    crate::host::HistoryAction::Push {
-                        state: st_json,
-                        url: next_url,
-                    }
-                } else {
-                    crate::host::HistoryAction::Replace {
-                        state: st_json,
-                        url: next_url,
-                    }
-                });
-            }
-            Value::Undefined
-        }
-        396..=398 => {
-            #[cfg(any(feature = "js", feature = "native-vm"))]
-            let delta = match id {
-                396 => -1_i64,
-                397 => 1_i64,
-                _ => i64::from(args.first().map_or(0, |v| v.to_i32(heap))),
-            };
-            #[cfg(any(feature = "js", feature = "native-vm"))]
-            if let Some(hp) = state
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .history
-                .clone()
-            {
-                hp(match id {
-                    396 => crate::host::HistoryAction::Back,
-                    397 => crate::host::HistoryAction::Forward,
-                    _ => crate::host::HistoryAction::Go(delta),
-                });
-            }
-            Value::Undefined
-        }
-        399 => Value::Int(
-            state
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .history_stack
-                .len() as i32,
-        ),
-        400 => {
-            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let s = st
-                .history_stack
-                .get(st.history_index)
-                .map_or_else(|| "null".to_owned(), |(s, _)| s.clone());
-            Value::Str(heap.intern(&s))
-        }
-        _ => Value::Undefined,
-    }
-}
-
-fn handle_location_action(
-    id: u16,
-    args: &[Value],
-    state: &Arc<Mutex<NativeHostState>>,
-    heap: &Heap,
-) -> Value {
-    let target = args.first().map_or_else(String::new, |v| v.format(heap));
-    let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-    if id != 423 && !target.is_empty() {
-        st.url = target.clone();
-    }
-    #[cfg(any(feature = "js", feature = "native-vm"))]
-    if let Some(lp) = st.location.clone() {
-        drop(st);
-        lp(match id {
-            421 => crate::host::LocationAction::Assign(target),
-            422 => crate::host::LocationAction::Replace(target),
-            _ => crate::host::LocationAction::Reload,
-        });
-    }
-    Value::Undefined
 }

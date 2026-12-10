@@ -14,6 +14,7 @@ impl<'a> Compiler<'a> {
         is_decl: bool,
         iterable: &Expr,
         body: &Stmt,
+        is_await: bool,
     ) -> Result<(), VmError> {
         let src_reg = self.alloc_temp();
         self.compile_expr_into(iterable, src_reg)?;
@@ -34,8 +35,36 @@ impl<'a> Compiler<'a> {
             cond: done_reg,
             target: 0,
         });
+        if is_await && let Some(promise) = self.async_promise {
+            self.chunk.emit(Op::Await {
+                src: val_reg,
+                dst: val_reg,
+                promise,
+            });
+        }
+        // ECMA-262 §14.7.5.6 CreatePerIterationEnvironment: when the body
+        // creates closures, each iteration binds a declared loop variable in
+        // a fresh environment so closures capture their own iteration. At
+        // top level (never env mode) the binding is written with DefLex
+        // directly into the pushed environment.
+        let per_iteration = is_decl
+            && (self.uses_env
+                || super::compiler_es6::stmts_have_nested_func(std::slice::from_ref(body)));
         if is_decl {
-            self.def_ident(var_name, val_reg);
+            if per_iteration {
+                self.chunk.emit(Op::PushEnv);
+                if self.uses_env {
+                    self.def_ident(var_name, val_reg);
+                } else {
+                    let name_id = self.heap.intern(var_name);
+                    self.chunk.emit(Op::DefLex {
+                        name: name_id,
+                        src: val_reg,
+                    });
+                }
+            } else {
+                self.def_ident(var_name, val_reg);
+            }
         } else {
             self.store_ident(var_name, val_reg);
         }
@@ -55,8 +84,13 @@ impl<'a> Compiler<'a> {
         // done and jumps straight past this stub.
         let close_pc = self.chunk.code.len() as u32;
         self.chunk.emit(Op::IteratorClose { iter: iter_reg });
+        let pop_pc = self.chunk.code.len() as u32;
+        if per_iteration {
+            self.chunk.emit(Op::PopEnv);
+        }
         let end_pc = self.chunk.code.len() as u32;
-        self.chunk.patch_jump(jexit, end_pc);
+        self.chunk
+            .patch_jump(jexit, if per_iteration { pop_pc } else { end_pc });
         for bjmp in ctx.break_jumps {
             self.chunk.patch_jump(bjmp, close_pc);
         }

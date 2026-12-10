@@ -48,7 +48,9 @@ impl Vm {
             (_, "call") => Value::NativeFunc(200),
             (_, "apply") => Value::NativeFunc(201),
             (_, "bind") => Value::NativeFunc(202),
-            (id @ 210..=214, "prototype") => self.typed_array_ctor_proto(id),
+            (id @ (210..=214 | 724..=727), "prototype") => self.typed_array_ctor_proto(id),
+            (13, "fromCharCode") => Value::NativeFunc(530),
+            (14, "isNaN") => Value::NativeFunc(96),
             (14, "isInteger") => Value::NativeFunc(94),
             (14, "isFinite") => Value::NativeFunc(95),
             (14, "parseInt") => Value::NativeFunc(11),
@@ -61,6 +63,7 @@ impl Vm {
             (14, "EPSILON") => Value::from_f64(f64::EPSILON),
             (101, "resolve") => Value::NativeFunc(99),
             (101, "all") => Value::NativeFunc(111),
+            (101, "prototype") => Value::Obj(self.promise_prototype()),
             (_, "toString") => Value::NativeFunc(523),
             (id, "name") => {
                 let name = match id {
@@ -293,6 +296,34 @@ impl Vm {
             }
             _ => Err(VmError::Type("bind target is not a function".to_owned())),
         }
+    }
+
+    /// Wraps a native id as a callable marker closure with bound args,
+    /// for host-side callbacks that arrive as `Value::NativeFunc`
+    /// (promise resolve/reject, timer callbacks). Dispatch goes through
+    /// `bound_native_target` like `Function.prototype.bind` results.
+    pub(crate) fn wrap_native_bound(
+        &mut self,
+        native_id: u16,
+        bound_this: Option<Value>,
+        bound_args: Vec<Value>,
+    ) -> Value {
+        let marker = self.heap.alloc_object(None);
+        let key = self.heap.intern(BOUND_NATIVE_KEY);
+        self.heap
+            .set_prop(marker, key, Value::NativeFunc(native_id));
+        let marker_id = self.heap.alloc_function(JsFunction {
+            name: None,
+            params: Vec::new(),
+            body: FuncBody::Compiled(MARKER_CHUNK),
+            captured_env: None,
+            prototype: None,
+            bound_this,
+            bound_args,
+            super_ctor: None,
+            props: Some(marker),
+        });
+        Value::Func(marker_id)
     }
 
     /// Native ids 200..=206 and 210..=218 dispatched from `Op::Call`.

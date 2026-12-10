@@ -272,44 +272,7 @@ impl Host {
 
     /// Resolves `url` against the current document URL (absolute, root-relative or hash).
     pub fn resolve_url(&self, url: &str) -> String {
-        if url.contains("://") {
-            return url.to_string();
-        }
-        let base = self.url.clone();
-        if url.starts_with('#') {
-            let without_hash = base.split('#').next().unwrap_or(&base);
-            return format!("{without_hash}{url}");
-        }
-        // #2151: WHATWG URL §4.3 — scheme-relative URLs (`//host/path`) inherit the base scheme.
-        if url.starts_with("//") {
-            if let Some(scheme) = base.find("://") {
-                return format!("{}:{}", &base[..scheme], url);
-            }
-            return format!("https:{url}");
-        }
-        if url.starts_with('/') {
-            if let Some(scheme) = base.find("://") {
-                let rest = &base[scheme + 3..];
-                let host = rest.split('/').next().unwrap_or(rest);
-                return format!("{}://{}{}", &base[..scheme], host, url);
-            }
-            return url.to_string();
-        }
-        let (base_without_fragment, _) = base.split_once('#').unwrap_or((&base, ""));
-        if url.starts_with('?') {
-            return format!(
-                "{}{}",
-                base_without_fragment
-                    .split('?')
-                    .next()
-                    .unwrap_or(base_without_fragment),
-                url
-            );
-        }
-        match base_without_fragment.rsplit_once('/') {
-            Some((prefix, _)) => format!("{prefix}/{url}"),
-            None => format!("{base_without_fragment}/{url}"),
-        }
+        super::resolve_url_against(&self.url, url)
     }
 
     /// Validates a JS handle and returns the live node id.

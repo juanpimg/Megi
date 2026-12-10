@@ -3,8 +3,8 @@
 
 use super::heap::Heap;
 use super::typed_data::{
-    KIND_ARRAY_BUFFER, KIND_FLOAT64, KIND_INT32, KIND_UINT8, KIND_UINT8_CLAMPED, elem_size,
-    typed_get, typed_set,
+    KIND_ARRAY_BUFFER, KIND_FLOAT64, KIND_INT8, KIND_INT16, KIND_INT32, KIND_UINT8,
+    KIND_UINT8_CLAMPED, KIND_UINT16, KIND_UINT32, elem_size, typed_get, typed_set,
 };
 use super::value::{ObjId, Value};
 
@@ -17,6 +17,10 @@ pub(super) fn install_typed_array_builtins(heap: &mut Heap, global_obj: ObjId) {
         ("Uint8ClampedArray", 212),
         ("Int32Array", 213),
         ("Float64Array", 214),
+        ("Uint16Array", 724),
+        ("Int16Array", 725),
+        ("Uint32Array", 726),
+        ("Int8Array", 727),
     ] {
         let key = heap.intern(name);
         heap.set_prop(global_obj, key, Value::NativeFunc(id));
@@ -34,7 +38,8 @@ pub(super) fn typed_array_method(name: &str) -> Option<u16> {
     }
 }
 
-/// Dispatches `ArrayBuffer` (210), TypedArray constructors (211..=214), and methods (215..=217).
+/// Dispatches `ArrayBuffer` (210), TypedArray constructors (211..=214,
+/// 724..=727), and methods (215..=217).
 pub(super) fn typed_array_builtin(
     id: u16,
     this_val: Value,
@@ -49,14 +54,18 @@ pub(super) fn typed_array_builtin(
                 .min(16 * 1024 * 1024);
             Value::Obj(heap.alloc_bytes(vec![0_u8; len], KIND_ARRAY_BUFFER))
         }
-        211..=214 => {
+        211..=214 | 724..=727 => {
             let kind = match id {
                 211 => KIND_UINT8,
                 212 => KIND_UINT8_CLAMPED,
                 213 => KIND_INT32,
+                724 => KIND_UINT16,
+                725 => KIND_INT16,
+                726 => KIND_UINT32,
+                727 => KIND_INT8,
                 _ => KIND_FLOAT64,
             };
-            construct_typed(kind, args.first().copied(), heap)
+            construct_typed(kind, args, heap)
         }
         215 | 216 => slice_typed(this_val, args, heap),
         217 => {
@@ -67,15 +76,35 @@ pub(super) fn typed_array_builtin(
     }
 }
 
-fn construct_typed(kind: u8, arg: Option<Value>, heap: &mut Heap) -> Value {
+fn construct_typed(kind: u8, args: &[Value], heap: &mut Heap) -> Value {
     let stride = elem_size(kind);
-    match arg {
+    match args.first().copied() {
         Some(Value::Obj(oid)) => {
-            if let Some(src_bytes) = heap.object(oid).and_then(|o| o.bytes.clone()) {
+            if let Some(raw_bytes) = heap.object(oid).and_then(|o| o.bytes.clone()) {
+                // View construction `new Uint8Array(buffer, offset, length)`:
+                // slice the requested window out of the source bytes.
+                let mut byte_offset = 0_usize;
+                let src_bytes: Vec<u8> = if args.len() > 1 {
+                    let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
+                    byte_offset = offset;
+                    let len = args
+                        .get(2)
+                        .map_or(raw_bytes.len().saturating_sub(offset), |v| {
+                            v.to_i32(heap).max(0) as usize
+                        });
+                    raw_bytes
+                        .get(offset..offset.saturating_add(len).min(raw_bytes.len()))
+                        .unwrap_or(&[])
+                        .to_vec()
+                } else {
+                    raw_bytes
+                };
                 let src_kind = heap.object(oid).map_or(KIND_ARRAY_BUFFER, |o| o.bytes_kind);
                 if src_kind == KIND_ARRAY_BUFFER {
                     let aligned = (src_bytes.len() / stride) * stride;
-                    return Value::Obj(heap.alloc_bytes(src_bytes[..aligned].to_vec(), kind));
+                    let view = heap.alloc_bytes(src_bytes[..aligned].to_vec(), kind);
+                    heap.views.push((view, oid, byte_offset, aligned));
+                    return Value::Obj(view);
                 }
                 let src_len = src_bytes.len() / elem_size(src_kind);
                 let mut dst = heap.alloc_bytes(vec![0_u8; src_len * stride], kind);

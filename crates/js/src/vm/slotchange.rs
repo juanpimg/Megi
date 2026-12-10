@@ -5,7 +5,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::{Document, NodeId};
 
 use super::Vm;
-use super::dom_host_state::{ListenerTarget, NativeHostState, wrap_node};
+use super::dom_host_state::{ListenerTarget, NativeHostState};
+use super::dom_interfaces::wrap_node_in;
 use super::value::{FuncId, ObjId, Value};
 
 /// Mutating host ids after which the shadow distribution may have changed.
@@ -19,6 +20,8 @@ pub(super) fn may_change_distribution(id: u16) -> bool {
             | 343 // ChildNode.remove
             | 454 // element.slot setter
             | 458 // slot.assign
+            | 313 // textContent setter
+            | 602..=606 // insertAdjacentHTML / prepend / append / before / after
     )
 }
 
@@ -69,12 +72,15 @@ pub(super) fn queue_slotchange_events(
                     .listeners
                     .get(&(ListenerTarget::Node(slot), "slotchange".to_owned()))
             {
-                pending.extend(listeners.iter().map(|&func| (func, slot)));
+                pending.extend(listeners.iter().map(|&(func, _)| (func, slot)));
             }
         }
     }
     for (func, slot) in pending {
-        let slot_val = wrap_node(slot, node_proto, &mut vm.heap);
+        let slot_val = {
+            let doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
+            wrap_node_in(&doc, slot, node_proto, &mut vm.heap)
+        };
         let event = vm.heap.alloc_object(None);
         // WHATWG DOM §4.8.4: slotchange bubbles and is not cancelable.
         for (name, value) in [

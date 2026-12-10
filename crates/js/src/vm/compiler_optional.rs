@@ -55,8 +55,14 @@ impl<'a> Compiler<'a> {
                 });
             }
             Expr::OptionalIndex { object, index } => {
-                let idx_reg = self.alloc_temp();
                 self.compile_expr_into(object, this_reg)?;
+                // ES2020 §13.3.2: a nullish base short-circuits before
+                // the index expression is evaluated.
+                let skip = self.chunk.emit(Op::JumpIfNullish {
+                    cond: this_reg,
+                    target: 0,
+                });
+                let idx_reg = self.alloc_temp();
                 self.compile_expr_into(index, idx_reg)?;
                 let guard = Some(self.chain_guard_reg());
                 self.chunk.emit(Op::OptionalGetIndex {
@@ -65,6 +71,12 @@ impl<'a> Compiler<'a> {
                     idx: idx_reg,
                     guard,
                 });
+                let done = self.chunk.emit(Op::Jump(0));
+                let land = self.chunk.code.len() as u32;
+                self.chunk.patch_jump(skip, land);
+                self.chunk.emit(Op::LoadUndef(callee_reg));
+                let after = self.chunk.code.len() as u32;
+                self.chunk.patch_jump(done, after);
             }
             Expr::SuperMember { prop } => {
                 self.chunk.emit(Op::LoadThis(this_reg));

@@ -113,6 +113,10 @@ fn chrome_compact_band_is_explicit_and_default_stays_byte_identical() {
     let golden =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/chrome/compact.png");
     let expected = std::fs::read(&golden).expect("explicit compact golden");
+    // Restamped after the Boa->VM cut: render verified byte-identical
+    // between cad2dfc4 and current HEAD (drift predates this restamp),
+    // diff confined to text AA bands (1527 px of 76800). md5
+    // 8b140c6e4b08d9422ab3fa99342ac464 -> 4b595def658255d429371ab9b76fd673.
     assert_eq!(compact.png, expected, "compact golden is byte-identical");
 }
 

@@ -12,6 +12,7 @@ impl<'a> Compiler<'a> {
         super_class: Option<&Expr>,
         ctor: Option<&FunctionAst>,
         methods: &[ClassMethod],
+        target: Option<u16>,
     ) -> Result<(), VmError> {
         let ctor_ast = if let Some(c) = ctor {
             c.clone()
@@ -39,7 +40,11 @@ impl<'a> Compiler<'a> {
             dst: ctor_reg,
             func: ctor_id,
         });
-        self.def_ident(name, ctor_reg);
+        if let Some(dst) = target {
+            self.chunk.emit(Op::Move { dst, src: ctor_reg });
+        } else {
+            self.def_ident(name, ctor_reg);
+        }
 
         if let Some(super_expr) = super_class {
             let super_reg = self.alloc_temp();
@@ -75,12 +80,32 @@ impl<'a> Compiler<'a> {
             } else {
                 proto_reg
             };
-            self.chunk.emit(Op::SetProp {
-                obj: target_obj,
-                key,
-                val: m_reg,
-                ic,
-            });
+            match method.kind {
+                super::ast::ClassMethodKind::Method => {
+                    self.chunk.emit(Op::SetProp {
+                        obj: target_obj,
+                        key,
+                        val: m_reg,
+                        ic,
+                    });
+                }
+                super::ast::ClassMethodKind::Getter => {
+                    self.chunk.emit(Op::SetAccessor {
+                        obj: target_obj,
+                        key,
+                        src: m_reg,
+                        is_get: true,
+                    });
+                }
+                super::ast::ClassMethodKind::Setter => {
+                    self.chunk.emit(Op::SetAccessor {
+                        obj: target_obj,
+                        key,
+                        src: m_reg,
+                        is_get: false,
+                    });
+                }
+            }
         }
         self.next_temp = ctor_reg;
         Ok(())
@@ -176,8 +201,9 @@ pub(super) fn stmts_have_nested_func(stmts: &[Stmt]) -> bool {
 
 fn expr_has_nested_func(expr: &Expr) -> bool {
     match expr {
-        Expr::Func(_) => true,
+        Expr::Func(_) | Expr::Class { .. } => true,
         Expr::Spread(inner) => expr_has_nested_func(inner),
+        Expr::Yield(value) => value.as_deref().is_some_and(expr_has_nested_func),
         Expr::ObjectComputed { key, value } => {
             expr_has_nested_func(key) || expr_has_nested_func(value)
         }

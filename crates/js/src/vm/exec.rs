@@ -1,6 +1,11 @@
 //! Safe-Rust VM state, budget enforcement, lazy compilation trigger, and arena GC.
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use megi_core::Document;
+
+use super::dom_host_state::NativeHostState;
 
 use super::compiler::{compile_function, compile_program};
 use super::exec_async::{Microtask, PromiseSubscriber};
@@ -17,6 +22,9 @@ pub trait VmHost: Send {
     fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value;
     /// Runs host-owned deferred work (e.g. timers) after an `eval` returns.
     fn run_timers(&mut self, _vm: &mut Vm) {}
+    /// Heap values the host holds between calls (timer/listener callbacks
+    /// and their closures); the GC roots them so they survive collection.
+    fn gc_roots(&self, _roots: &mut Vec<Value>) {}
 }
 
 /// Execution limits preventing runaway scripts or allocation bombs.
@@ -73,6 +81,9 @@ pub(super) struct TryHandler {
     pub(super) catch_reg: u16,
 }
 
+/// DOM state shared with native APIs that must be callable re-entrantly.
+pub(super) type DomState = (Arc<Mutex<NativeHostState>>, Arc<Mutex<Document>>);
+
 /// Safe-Rust bytecode virtual machine for Megi's native JS engine.
 pub struct Vm {
     pub heap: Heap,
@@ -102,9 +113,11 @@ pub struct Vm {
     /// Shared `Promise.prototype` object, created on first access.
     pub(super) promise_proto: Option<ObjId>,
     /// Value passed to `resolve()` by a synchronous Promise executor.
-    pub(super) promise_resolution: Option<Value>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
     pub(super) host: Option<Box<dyn VmHost>>,
+    /// DOM state accessed directly by re-entrant native APIs (e.g. custom
+    /// elements invoked from a Proxy trap while `host` is taken).
+    pub(super) dom_state: Option<DomState>,
 }
 
 impl Default for Vm {
@@ -136,8 +149,8 @@ impl Vm {
             microtasks: std::collections::VecDeque::new(),
             promise_subscribers: HashMap::new(),
             promise_proto: None,
-            promise_resolution: None,
             host: None,
+            dom_state: None,
         };
         vm.install_builtins();
         super::exec_object::install_proto_builtins(&mut vm.heap, vm.global_obj);
@@ -231,33 +244,6 @@ impl Vm {
     }
 
     /// Triggers mark-and-sweep GC over all reachable objects from globals, stack, and constants.
-    pub fn collect_garbage(&mut self) -> usize {
-        let mut roots = Vec::with_capacity(1 + self.regs.len());
-        roots.push(Value::Obj(self.global_obj));
-        roots.extend_from_slice(&self.regs);
-        for frame in &self.frames {
-            roots.push(frame.this_val);
-            if let Some(env) = frame.env {
-                roots.push(Value::Obj(env));
-            }
-            if let Some(obj) = frame.construct_obj {
-                roots.push(Value::Obj(obj));
-            }
-            roots.push(frame.new_target);
-            if let Some(fid) = frame.func_id {
-                roots.push(Value::Func(fid));
-            }
-            if let Some(chunk) = self.heap.chunk(frame.chunk) {
-                roots.extend_from_slice(&chunk.constants);
-            }
-        }
-        self.push_promise_roots(&mut roots);
-        let reclaimed = self.heap.gc_collect(&roots);
-        self.stats.gc_collections += 1;
-        self.stats.gc_reclaimed += reclaimed as u64;
-        reclaimed
-    }
-
     fn run_loop(&mut self) -> Result<Value, VmError> {
         loop {
             let Some(&frame) = self.frames.last() else {
@@ -325,106 +311,6 @@ impl Vm {
             self.regs.resize(index + 1, Value::Undefined);
         }
         self.regs[index] = value;
-    }
-
-    pub fn queue_callback(&mut self, func_id: FuncId, this_val: Value, args: Vec<Value>) {
-        self.pending_callbacks.push((func_id, this_val, args));
-    }
-
-    /// Drains any callbacks queued during a host call while `self.host` is live.
-    pub(crate) fn drain_pending_callbacks(&mut self) {
-        while !self.pending_callbacks.is_empty() {
-            let batch = std::mem::take(&mut self.pending_callbacks);
-            for (func_id, this_val, args) in batch {
-                self.call_callback_with_this(func_id, this_val, args);
-            }
-        }
-    }
-
-    /// Calls a user function synchronously from a native builtin (for example
-    /// `Array.prototype.map`). The callback gets its own frame but returns into
-    /// a scratch register of the caller, so the caller keeps running after the
-    /// callback finishes.
-    pub(super) fn call_callback(&mut self, func_id: FuncId, args: Vec<Value>) -> Value {
-        self.call_callback_with_this(func_id, Value::Undefined, args)
-    }
-
-    pub(crate) fn call_callback_with_this(
-        &mut self,
-        func_id: FuncId,
-        this_val: Value,
-        args: Vec<Value>,
-    ) -> Value {
-        let chunk_id = match self.ensure_compiled(func_id) {
-            Ok(id) => id,
-            Err(err) => {
-                self.last_error = Some(err);
-                return Value::Undefined;
-            }
-        };
-        let caller_depth = self.frames.len();
-        if caller_depth >= self.budget.max_call_depth {
-            self.last_error = Some(VmError::BudgetExceeded("call depth"));
-            return Value::Undefined;
-        }
-        let caller_base = self.frames.last().map_or(0, |frame| frame.base);
-        let scratch = self.regs.len();
-        let new_base = scratch + 1;
-        let Some(num_regs) = self.heap.chunk(chunk_id).map(|c| c.num_regs as usize) else {
-            self.last_error = Some(VmError::Type("callback chunk missing".to_owned()));
-            return Value::Undefined;
-        };
-        self.regs.resize(new_base + num_regs, Value::Undefined);
-        self.regs[scratch] = Value::Undefined;
-        let arguments = self.heap.alloc_array(args.clone());
-        for (index, arg) in args.into_iter().enumerate() {
-            if index < num_regs {
-                self.regs[new_base + index] = arg;
-            }
-        }
-        let captured_env = self.heap.function(func_id).and_then(|f| f.captured_env);
-        self.frames.push(CallFrame {
-            chunk: chunk_id,
-            pc: 0,
-            base: new_base,
-            this_val,
-            ret_dst: (scratch - caller_base) as u16,
-            try_depth: self.try_stack.len(),
-            env: captured_env,
-            func_id: Some(func_id),
-            construct_obj: None,
-            new_target: Value::Undefined,
-            arguments: Some(arguments),
-        });
-        while self.frames.len() > caller_depth {
-            let Some(&frame) = self.frames.last() else {
-                break;
-            };
-            let Some(op) = self
-                .heap
-                .chunk(frame.chunk)
-                .and_then(|c| c.code.get(frame.pc as usize).copied())
-            else {
-                let top = self.frames.pop().expect("frame");
-                self.regs.truncate(top.base.max(1));
-                continue;
-            };
-            self.frames.last_mut().expect("frame").pc += 1;
-            self.stats.steps += 1;
-            if self.stats.steps > self.budget.max_steps {
-                self.last_error = Some(VmError::BudgetExceeded("execution steps"));
-                return Value::Undefined;
-            }
-            if let Err(err) = self.exec_op(frame, op) {
-                self.last_error = Some(err);
-                return Value::Undefined;
-            }
-            if let Some(err) = self.last_error.take() {
-                self.handle_runtime_error(err).ok();
-                return Value::Undefined;
-            }
-        }
-        self.regs.get(scratch).copied().unwrap_or(Value::Undefined)
     }
 
     pub(super) fn ensure_compiled(&mut self, func_id: FuncId) -> Result<ChunkId, VmError> {

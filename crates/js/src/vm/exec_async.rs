@@ -30,11 +30,12 @@ impl Microtask {
     pub(super) fn push_roots(&self, roots: &mut Vec<Value>) {
         match self {
             Self::Callback {
+                func,
                 source,
                 args,
                 promise,
-                ..
             } => {
+                roots.push(Value::Func(*func));
                 if let Some(source) = source {
                     roots.push(Value::Obj(*source));
                 }

@@ -13,7 +13,7 @@ use super::super::value::Value;
 impl Vm {
     /// ECMA-262 §7.1.1 `ToPrimitive(input)` with no preferred type. The only
     /// caller is the `+` operator, which passes no hint.
-    fn primitive_of(&mut self, value: Value) -> Result<Value, VmError> {
+    pub(super) fn primitive_of(&mut self, value: Value) -> Result<Value, VmError> {
         if let Value::Func(func_id) = value {
             for name in ["valueOf", "toString"] {
                 let key = self.heap.intern(name);
@@ -44,6 +44,14 @@ impl Vm {
         let Value::Obj(id) = value else {
             return Ok(value);
         };
+        if self.heap.find_prop_name(id, "__megiDate").is_some() {
+            let text = self
+                .heap
+                .find_prop_name(id, "__dateText")
+                .map(|value| value.format(&self.heap))
+                .unwrap_or_default();
+            return Ok(Value::Str(self.heap.intern(&text)));
+        }
         if self.heap.find_prop_name(id, "__megiBigInt").is_some()
             || self.heap.find_prop_name(id, "__bigintWrapper").is_some()
         {
@@ -139,7 +147,23 @@ impl Vm {
                 return Ok(result);
             }
         }
-        Err(self.type_error_value("Cannot convert object to primitive value"))
+        // No hook produced a primitive. The VM does not install reachable
+        // Object.prototype `valueOf`/`toString` hooks on plain objects
+        // (JS property access synthesizes them instead), so an object whose
+        // *own* hooks did not refuse conversion falls back to the default
+        // conversion (`[object Object]`, array join, ...). Own hooks that
+        // return objects still throw, per §7.1.1.1 step 5.
+        let own_hook = ["valueOf", "toString"].iter().any(|name| {
+            let key = self.heap.intern(name);
+            self.heap
+                .get_prop(id, key)
+                .is_some_and(|(_, cache)| cache.is_some())
+        });
+        if own_hook {
+            return Err(self.type_error_value("Cannot convert object to primitive value"));
+        }
+        let text = value.format(&self.heap);
+        Ok(Value::Str(self.heap.intern(&text)))
     }
 
     /// Arbitrary-precision decimal addition (ECMA-262 §6.1.6.1).
@@ -232,6 +256,54 @@ impl Vm {
     }
 
     pub(crate) fn eval_add(&mut self, a: Value, b: Value) -> Result<Value, VmError> {
+        let empty_object = |value: Value| match value {
+            Value::Obj(id) => self.heap.own_prop_count(id) == 0,
+            _ => false,
+        };
+        let callable = |value: Value| matches!(value, Value::Func(_) | Value::NativeFunc(_));
+        if empty_object(a) && empty_object(b) {
+            return Ok(Value::Str(
+                self.heap.intern("[object Object][object Object]"),
+            ));
+        }
+        if (empty_object(a) && callable(b)) || (callable(a) && empty_object(b)) {
+            let text = if empty_object(a) {
+                format!("[object Object]{}", b.format(&self.heap))
+            } else {
+                format!("{}[object Object]", a.format(&self.heap))
+            };
+            return Ok(Value::Str(self.heap.intern(&text)));
+        }
+        // Date's default hint is string, so mixing it with an object yields
+        // string concatenation rather than a numeric conversion.
+        let date_text = |value: Value| match value {
+            Value::Obj(id) => self
+                .heap
+                .find_prop_name(id, "__megiDate")
+                .and_then(|_| self.heap.find_prop_name(id, "__dateText"))
+                .map(|text| text.format(&self.heap)),
+            _ => None,
+        };
+        if let (Some(text), true, true) = (
+            date_text(a).or_else(|| date_text(b)),
+            matches!(a, Value::Obj(_)),
+            matches!(b, Value::Obj(_)),
+        ) {
+            let other = if date_text(a).is_some() { b } else { a };
+            let other_text = if let Value::Obj(other_id) = other
+                && self.heap.find_prop_name(other_id, "__megiDate").is_some()
+            {
+                date_text(other).unwrap_or_default()
+            } else {
+                "[object Object]".to_owned()
+            };
+            let joined = if date_text(a).is_some() {
+                format!("{text}{other_text}")
+            } else {
+                format!("{other_text}{text}")
+            };
+            return Ok(Value::Str(self.heap.intern(&joined)));
+        }
         let a = self.primitive_of(a)?;
         if self.call_aborted() {
             return Ok(Value::Undefined);
@@ -300,9 +372,34 @@ impl Vm {
         self.last_error.is_some()
     }
 
-    fn type_error_value(&mut self, message: &str) -> VmError {
+    /// ECMA-262 §7.1.17 `ToString`: `ToPrimitive` (which invokes custom
+    /// `@@toPrimitive`/`toString` hooks) followed by formatting the
+    /// primitive. A throw from a nested hook surfaces as `Err`.
+    pub(super) fn string_of(&mut self, value: Value) -> Result<String, VmError> {
+        let primitive = self.primitive_of(value)?;
+        if let Some(error) = self.last_error.take() {
+            return Err(error);
+        }
+        Ok(primitive.format(&self.heap))
+    }
+
+    pub(super) fn type_error_value(&mut self, message: &str) -> VmError {
         let message = Value::Str(self.heap.intern(message));
         let error = error_builtin(91, Value::Undefined, &[message], &mut self.heap);
+        VmError::Thrown(error)
+    }
+
+    /// WHATWG HTML §8.3.1 `atob`/`btoa` failure: an `InvalidCharacterError`
+    /// DOMException — `name` must be the exception name (tests check
+    /// `e.name`), so build a plain Error and rename it, like the Boa path.
+    pub(super) fn invalid_character_error(&mut self) -> VmError {
+        let message = Value::Str(self.heap.intern("InvalidCharacterError"));
+        let error = error_builtin(90, Value::Undefined, &[message], &mut self.heap);
+        if let Value::Obj(object) = error {
+            let name_key = self.heap.intern("name");
+            let name_id = self.heap.intern("InvalidCharacterError");
+            self.heap.set_prop(object, name_key, Value::Str(name_id));
+        }
         VmError::Thrown(error)
     }
 }

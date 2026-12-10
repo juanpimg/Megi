@@ -35,6 +35,45 @@ const WEB_GPU_HTML: &str = "data:text/html,<!doctype html><html><body><p id='out
 })();\
 </script></body></html>";
 
+const WEB_GPU_WRITE_HTML: &str = "data:text/html,<!doctype html><html><body><p id='out'>init</p><script>\
+(function(){\
+  var el = document.getElementById('out');\
+  navigator.gpu.requestAdapter().then(function(adapter){\
+    if (!adapter) { el.textContent = 'no-adapter'; return; }\
+    return adapter.requestDevice().then(function(dev){\
+      var buf = dev.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.MAP_WRITE });\
+      var data = new Uint32Array([1, 2, 3, 4]);\
+      dev.queue.writeBuffer(buf, 4, data, 4, 4);\
+      return buf.mapAsync(GPUMapMode.WRITE).then(function(){\
+        var arr = new Uint32Array(buf.getMappedRange(4, 4));\
+        var before = arr[0];\
+        arr[0] = 99;\
+        buf.unmap();\
+        return buf.mapAsync(GPUMapMode.READ).then(function(){\
+          var arr2 = new Uint32Array(buf.getMappedRange(4, 4));\
+          el.textContent = before + ',' + arr2[0];\
+          buf.unmap();\
+        });\
+      });\
+    });\
+  });\
+})();\
+</script></body></html>";
+
+#[test]
+fn webgpu_write_buffer_data_range_and_mapped_copy_back() {
+    // GPUQueue.writeBuffer(buffer, offset, data, dataOffset, size) writes
+    // only data[dataOffset..dataOffset+size]; writes through a mapped
+    // range land in the buffer on unmap().
+    let perf = RenderOptions {
+        execution_profile: ExecutionProfile::Performance,
+        ..RenderOptions::default()
+    };
+    let out = render_url(WEB_GPU_WRITE_HTML, &perf).expect("performance render");
+    let p = out.document.get_element_by_id("out").unwrap();
+    assert_eq!(out.document.text_content(p), "2,99");
+}
+
 #[test]
 fn render_routes_webgpu_by_execution_profile() {
     let det = RenderOptions {

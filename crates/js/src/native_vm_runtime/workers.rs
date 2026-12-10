@@ -5,19 +5,56 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::error::JsError;
 use crate::providers::WorkerLoader;
-use crate::vm::value::ObjId;
+use crate::vm::value::{FuncId, ObjId};
 use crate::vm::{DomRuntime, Value, Vm, VmHost, prop_by_name};
 
 struct WorkerVmHost {
     outbound: Arc<Mutex<Vec<String>>>,
+    listeners: Arc<Mutex<Vec<(String, FuncId)>>>,
 }
 
 impl VmHost for WorkerVmHost {
     fn call(&mut self, id: u16, _this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
+        if id == 332 {
+            // addEventListener(type, callback) in the worker global scope.
+            if let Some(Value::Func(func)) = args.get(1).copied() {
+                let ty = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                let mut list = self
+                    .listeners
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                if !list.iter().any(|(t, f)| *t == ty && *f == func) {
+                    list.push((ty, func));
+                }
+            }
+            return Value::Undefined;
+        }
+        if id == 334 {
+            if let Some(Value::Func(func)) = args.get(1).copied() {
+                let ty = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                self.listeners
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .retain(|(t, f)| !(*t == ty && *f == func));
+            }
+            return Value::Undefined;
+        }
         if id == 445 {
-            let msg = args
-                .first()
-                .map_or_else(String::new, |v| v.format(&vm.heap));
+            let msg = match args.first().copied() {
+                Some(
+                    v @ (Value::Obj(_)
+                    | Value::Str(_)
+                    | Value::Int(_)
+                    | Value::Num(_)
+                    | Value::Bool(_)),
+                ) => crate::vm::exec_json::json_builtin(38, &[v], &mut vm.heap).format(&vm.heap),
+                Some(v) => v.format(&vm.heap),
+                None => String::new(),
+            };
             self.outbound
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -32,6 +69,7 @@ pub(super) struct WorkerInstance {
     vm: Vm,
     main_obj: ObjId,
     outbound: Arc<Mutex<Vec<String>>>,
+    listeners: Arc<Mutex<Vec<(String, FuncId)>>>,
 }
 
 /// Instantiates queued `new Worker(url)` calls and pumps bidirectional messages.
@@ -61,8 +99,10 @@ pub(super) fn run_worker_tasks(
         };
         let src = loader(&url)?;
         let outbound = Arc::new(Mutex::new(Vec::new()));
+        let listeners: Arc<Mutex<Vec<(String, FuncId)>>> = Arc::new(Mutex::new(Vec::new()));
         let mut vm = Vm::new().with_host(Box::new(WorkerVmHost {
             outbound: Arc::clone(&outbound),
+            listeners: Arc::clone(&listeners),
         }));
         let self_k = vm.heap.intern("self");
         vm.heap
@@ -70,67 +110,265 @@ pub(super) fn run_worker_tasks(
         let pm_k = vm.heap.intern("postMessage");
         vm.heap
             .set_prop(vm.global_obj, pm_k, Value::NativeFunc(445));
-        vm.eval(&src).map_err(|e| JsError::Runtime(e.to_string()))?;
+        for (name, id) in [("addEventListener", 332_u16), ("removeEventListener", 334)] {
+            let k = vm.heap.intern(name);
+            vm.heap.set_prop(vm.global_obj, k, Value::NativeFunc(id));
+        }
+        if let Err(error) = vm.eval(&src) {
+            // A worker whose top-level throws reports an error event to the
+            // main thread (HTML §10.2.2) instead of failing the page load.
+            let _ = deliver_worker_error(main_rt, main_obj, &error, &vm);
+            continue;
+        }
         workers.insert(
             wid,
             WorkerInstance {
                 vm,
                 main_obj,
                 outbound,
+                listeners,
             },
         );
     }
 
-    let inboxes: HashMap<u32, Vec<String>> = {
-        let state = main_rt.host_state();
-        let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-        std::mem::take(&mut st.worker_inboxes)
-    };
-
+    // Inbound (main -> worker): take each worker's queue only when
+    // delivering, and put back whatever the budget could not deliver.
     let mut delivered = 0_usize;
-    for (wid, msgs) in inboxes {
-        let Some(w) = workers.get_mut(&wid) else {
-            continue;
-        };
-        for msg in msgs {
-            if delivered >= max_steps {
-                break;
-            }
-            if let Some(Value::Func(cb)) = prop_by_name(w.vm.global_obj, "onmessage", &w.vm.heap) {
-                let ev = w.vm.heap.alloc_object(None);
-                let dk = w.vm.heap.intern("data");
-                let dv = w.vm.heap.intern(&msg);
-                w.vm.heap.set_prop(ev, dk, Value::Str(dv));
-                w.vm.call_callback_with_this(cb, Value::Obj(w.vm.global_obj), vec![Value::Obj(ev)]);
-                w.vm.drain_pending_callbacks();
-                delivered = delivered.saturating_add(1);
-            }
-        }
-    }
-
-    let mut outbound_pairs = Vec::new();
-    for w in workers.values() {
-        let out: Vec<String> =
-            std::mem::take(&mut *w.outbound.lock().unwrap_or_else(PoisonError::into_inner));
-        for msg in out {
-            outbound_pairs.push((w.main_obj, msg));
-        }
-    }
-    for (main_obj, msg) in outbound_pairs {
+    let wids: Vec<u32> = {
+        let state = main_rt.host_state();
+        let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+        st.worker_inboxes.keys().copied().collect()
+    };
+    for wid in wids {
         if delivered >= max_steps {
             break;
         }
-        if let Some(Value::Func(cb)) = prop_by_name(main_obj, "onmessage", &main_rt.vm.heap) {
-            let ev = main_rt.vm.heap.alloc_object(None);
-            let dk = main_rt.vm.heap.intern("data");
-            let dv = main_rt.vm.heap.intern(&msg);
-            main_rt.vm.heap.set_prop(ev, dk, Value::Str(dv));
-            main_rt
-                .vm
-                .call_callback_with_this(cb, Value::Obj(main_obj), vec![Value::Obj(ev)]);
-            main_rt.vm.drain_pending_callbacks();
-            delivered = delivered.saturating_add(1);
+        if !workers.contains_key(&wid) {
+            // Worker terminated: its queued messages are dropped with it.
+            let state = main_rt.host_state();
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.worker_inboxes.remove(&wid);
+            continue;
+        }
+        let msgs = {
+            let state = main_rt.host_state();
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.worker_inboxes.remove(&wid).unwrap_or_default()
+        };
+        let w = workers.get_mut(&wid).expect("worker checked above");
+        let mut remaining: Vec<String> = Vec::new();
+        for msg in msgs {
+            if delivered >= max_steps {
+                remaining.push(msg);
+                continue;
+            }
+            let listener_funcs: Vec<FuncId> = w
+                .listeners
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .iter()
+                .filter(|(ty, _)| ty == "message")
+                .map(|(_, f)| *f)
+                .collect();
+            let onmessage = prop_by_name(w.vm.global_obj, "onmessage", &w.vm.heap);
+            let mut handlers: Vec<FuncId> = listener_funcs;
+            if let Some(Value::Func(cb)) = onmessage {
+                handlers.push(cb);
+            }
+            if handlers.is_empty() {
+                continue;
+            }
+            let ev = w.vm.heap.alloc_object(None);
+            let dk = w.vm.heap.intern("data");
+            let dv = parse_message(&mut w.vm, &msg);
+            w.vm.heap.set_prop(ev, dk, dv);
+            for cb in handlers {
+                if delivered >= max_steps {
+                    break;
+                }
+                w.vm.call_callback_with_this(cb, Value::Obj(w.vm.global_obj), vec![Value::Obj(ev)]);
+                w.vm.drain_pending_callbacks();
+                if let Some(error) = w.vm.take_last_error() {
+                    let _ = deliver_worker_error_typed(main_rt, w.main_obj, &error);
+                }
+                delivered = delivered.saturating_add(1);
+            }
+        }
+        if !remaining.is_empty() {
+            let state = main_rt.host_state();
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            let entry = st.worker_inboxes.entry(wid).or_default();
+            entry.splice(0..0, remaining);
+        }
+    }
+
+    // Outbound (worker -> main): same take/put-back discipline.
+    let main_objs: Vec<u32> = workers.keys().copied().collect();
+    for wid in main_objs {
+        if delivered >= max_steps {
+            break;
+        }
+        let Some(w) = workers.get_mut(&wid) else {
+            continue;
+        };
+        let out: Vec<String> =
+            std::mem::take(&mut *w.outbound.lock().unwrap_or_else(PoisonError::into_inner));
+        let mut remaining: Vec<String> = Vec::new();
+        for msg in out {
+            if delivered >= max_steps {
+                remaining.push(msg);
+                continue;
+            }
+            if let Some(Value::Func(cb)) = prop_by_name(w.main_obj, "onmessage", &main_rt.vm.heap) {
+                let ev = main_rt.vm.heap.alloc_object(None);
+                let dk = main_rt.vm.heap.intern("data");
+                let dv = parse_message(&mut main_rt.vm, &msg);
+                main_rt.vm.heap.set_prop(ev, dk, dv);
+                main_rt.vm.call_callback_with_this(
+                    cb,
+                    Value::Obj(w.main_obj),
+                    vec![Value::Obj(ev)],
+                );
+                main_rt.vm.drain_pending_callbacks();
+                delivered = delivered.saturating_add(1);
+            }
+        }
+        if !remaining.is_empty() {
+            let mut outbound = w.outbound.lock().unwrap_or_else(PoisonError::into_inner);
+            outbound.splice(0..0, remaining);
         }
     }
     Ok(delivered)
+}
+
+/// Reconstructs a transported message value from its JSON text in the
+/// receiving realm, falling back to the raw string.
+fn parse_message(vm: &mut Vm, json: &str) -> Value {
+    let text = Value::Str(vm.heap.intern(json));
+    let parsed = crate::vm::exec_json::json_builtin(37, &[text], &mut vm.heap);
+    match parsed {
+        Value::Undefined => Value::Str(vm.heap.intern(json)),
+        other => other,
+    }
+}
+
+/// Extracts a human-readable message from a thrown VM error.
+fn error_message(vm: &Vm, error: &crate::vm::VmError) -> String {
+    if let crate::vm::VmError::Thrown(Value::Obj(id)) = error
+        && let Some(message) = crate::vm::prop_by_name(*id, "message", &vm.heap)
+    {
+        let text = message.format(&vm.heap);
+        if !text.is_empty() {
+            return text;
+        }
+    }
+    error.to_string()
+}
+
+/// Delivers an `error` event (`{ message }`) to the worker object's
+/// `onerror` handler on the main thread. Returns true if delivered.
+fn deliver_worker_error_typed(
+    main_rt: &mut DomRuntime,
+    main_obj: ObjId,
+    error: &crate::vm::VmError,
+) -> bool {
+    let message = error_message(&main_rt.vm, error);
+    deliver_error_message(main_rt, main_obj, &message)
+}
+
+fn deliver_worker_error(
+    main_rt: &mut DomRuntime,
+    main_obj: ObjId,
+    error: &crate::vm::VmError,
+    worker_vm: &Vm,
+) -> bool {
+    let message = error_message(worker_vm, error);
+    deliver_error_message(main_rt, main_obj, &message)
+}
+
+fn deliver_error_message(main_rt: &mut DomRuntime, main_obj: ObjId, message: &str) -> bool {
+    let Some(Value::Func(cb)) = prop_by_name(main_obj, "onerror", &main_rt.vm.heap) else {
+        return false;
+    };
+    let ev = main_rt.vm.heap.alloc_object(None);
+    let mk = main_rt.vm.heap.intern("message");
+    let mv = main_rt.vm.heap.intern(message);
+    main_rt.vm.heap.set_prop(ev, mk, Value::Str(mv));
+    main_rt
+        .vm
+        .call_callback_with_this(cb, Value::Obj(main_obj), vec![Value::Obj(ev)]);
+    main_rt.vm.drain_pending_callbacks();
+    let _ = main_rt.vm.take_last_error();
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn queued_worker_messages_survive_zero_budget_and_reach_listeners() {
+        let doc = megi_html::parse_document("<html><body></body></html>", false);
+        let mut main_rt = DomRuntime::new(doc, "about:blank");
+        let outbound = Arc::new(Mutex::new(Vec::new()));
+        let listeners: Arc<Mutex<Vec<(String, FuncId)>>> = Arc::new(Mutex::new(Vec::new()));
+        let mut vm = Vm::new().with_host(Box::new(WorkerVmHost {
+            outbound: Arc::clone(&outbound),
+            listeners: Arc::clone(&listeners),
+        }));
+        for (name, id) in [("addEventListener", 332_u16), ("removeEventListener", 334)] {
+            let k = vm.heap.intern(name);
+            vm.heap.set_prop(vm.global_obj, k, Value::NativeFunc(id));
+        }
+        let self_k = vm.heap.intern("self");
+        vm.heap
+            .set_prop(vm.global_obj, self_k, Value::Obj(vm.global_obj));
+        vm.eval(
+            "globalThis.__got = ''; globalThis.__got2 = ''; \
+             self.onmessage = function (e) { globalThis.__got = e.data; }; \
+             addEventListener('message', function (e) { globalThis.__got2 = e.data; });",
+        )
+        .expect("worker script");
+        let main_obj = main_rt.vm.heap.alloc_object(None);
+        let mut workers: HashMap<u32, WorkerInstance> = HashMap::new();
+        workers.insert(
+            7,
+            WorkerInstance {
+                vm,
+                main_obj,
+                outbound,
+                listeners,
+            },
+        );
+        {
+            let state = main_rt.host_state();
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.worker_inboxes
+                .insert(7, vec!["41".to_owned(), "42".to_owned()]);
+        }
+        run_worker_tasks(&mut main_rt, None, &mut workers, 0).expect("zero budget");
+        {
+            let state = main_rt.host_state();
+            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            assert_eq!(
+                st.worker_inboxes.get(&7).map(Vec::len),
+                Some(2),
+                "undelivered messages must stay queued"
+            );
+        }
+        run_worker_tasks(&mut main_rt, None, &mut workers, 10).expect("deliver");
+        let w = workers.get_mut(&7).expect("worker");
+        assert_eq!(
+            w.vm.eval("globalThis.__got")
+                .expect("onmessage got")
+                .format(&w.vm.heap),
+            "42"
+        );
+        assert_eq!(
+            w.vm.eval("globalThis.__got2")
+                .expect("listener got")
+                .format(&w.vm.heap),
+            "42"
+        );
+    }
 }

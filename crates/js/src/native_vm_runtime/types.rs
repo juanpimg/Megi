@@ -7,12 +7,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use megi_core::NodeId;
 
 use crate::ModuleOutcome;
+use crate::error::JsError;
+use crate::vm::{UiEventFields, VmError};
 
 static EXTERNAL_CODECS: AtomicBool = AtomicBool::new(false);
 
 /// Declares the availability of the external media decoder for this process.
 pub fn set_external_media_codecs(available: bool) {
     EXTERNAL_CODECS.store(available, Ordering::Relaxed);
+}
+
+pub(crate) fn external_media_codecs() -> bool {
+    EXTERNAL_CODECS.load(Ordering::Relaxed)
 }
 
 /// Anti-DoS budget for script execution.
@@ -203,4 +209,60 @@ pub struct SwNavigationResponse {
     pub status: u16,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+}
+
+pub(super) fn map_ui_event_kind(kind: &JsUiEventKind) -> UiEventFields {
+    match kind {
+        JsUiEventKind::Simple => UiEventFields::Simple,
+        JsUiEventKind::Keyboard {
+            key,
+            code,
+            ctrl_key,
+            shift_key,
+            alt_key,
+            meta_key,
+            repeat,
+        } => UiEventFields::Keyboard {
+            key: key.clone(),
+            code: code.clone(),
+            ctrl_key: *ctrl_key,
+            shift_key: *shift_key,
+            alt_key: *alt_key,
+            meta_key: *meta_key,
+            repeat: *repeat,
+        },
+        JsUiEventKind::Input { data, input_type } => UiEventFields::Input {
+            data: data.clone(),
+            input_type: input_type.clone(),
+        },
+        JsUiEventKind::Focus => UiEventFields::Focus,
+        JsUiEventKind::Composition { data } => UiEventFields::Composition { data: data.clone() },
+        JsUiEventKind::Animation {
+            animation_name,
+            elapsed_time,
+            pseudo_element,
+        } => UiEventFields::Animation {
+            animation_name: animation_name.clone(),
+            elapsed_time: *elapsed_time,
+            pseudo_element: pseudo_element.clone(),
+        },
+        JsUiEventKind::Transition {
+            property_name,
+            elapsed_time,
+            pseudo_element,
+        } => UiEventFields::Transition {
+            property_name: property_name.clone(),
+            elapsed_time: *elapsed_time,
+            pseudo_element: pseudo_element.clone(),
+        },
+    }
+}
+
+pub(super) fn map_vm_error(err: VmError) -> JsError {
+    match err {
+        VmError::Syntax { message, .. } => JsError::Syntax(message),
+        VmError::BudgetExceeded(msg) => JsError::Budget(msg.to_owned()),
+        VmError::Reference(msg) | VmError::Type(msg) => JsError::Runtime(msg),
+        VmError::Thrown(value) => JsError::Runtime(format!("{value:?}")),
+    }
 }

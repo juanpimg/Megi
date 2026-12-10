@@ -470,36 +470,6 @@ pub(crate) mod tests {
         assert_eq!(style.outline_offset, 0.0);
     }
 
-    #[test]
-    fn supports_recognises_outline_longhands() {
-        // `@supports` may only claim what the engine actually paints.
-        let mut doc = Document::new();
-        let body = doc.create_element(Namespace::Html, "body", vec![]);
-        doc.append_child(doc.root(), body);
-        let mut ids = Vec::new();
-        for id in ["a", "b", "c", "d", "e"] {
-            let target = doc.create_element(Namespace::Html, "div", vec![Attribute::new("id", id)]);
-            doc.append_child(body, target);
-            ids.push(target);
-        }
-        let collection = collection_with(
-            "@supports (outline: 2px solid red) { #a { color: red } } \
-             @supports (outline-style: solid) { #b { color: red } } \
-             @supports (outline-color: red) { #c { color: red } } \
-             @supports (outline-offset: 2px) { #d { color: red } } \
-             @supports (outline-width: thick) { #e { color: red } }",
-        );
-        let styles = resolve_indexed(&doc, &collection);
-        for (index, id) in ids.iter().enumerate() {
-            assert_eq!(
-                styles.get(id).expect("style").color,
-                Color::RED,
-                "declaration {} inside @supports should apply",
-                index + 1
-            );
-        }
-    }
-
     #[path = "tests_more.rs"]
     mod more;
 

@@ -3,9 +3,10 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 
 use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
+use super::dom_interfaces::wrap_node_in;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -20,18 +21,31 @@ pub(super) fn call_dom(
     node_proto: ObjId,
     doc_mutex: &Arc<Mutex<Document>>,
     host_state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
+    vm: &mut super::Vm,
 ) -> Value {
     if let Some(value) =
-        super::extended::call_extended(id, this_val, args, node_proto, doc_mutex, host_state, heap)
+        super::extended::call_extended(id, this_val, args, node_proto, doc_mutex, host_state, vm)
     {
         return value;
     }
+    let heap = &mut vm.heap;
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     match id {
-        300 => wrap_opt(lock().body(), node_proto, heap),
-        301 => wrap_opt(lock().head(), node_proto, heap),
-        302 => wrap_opt(lock().document_element(), node_proto, heap),
+        300 => {
+            let doc = lock();
+            doc.body()
+                .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
+        }
+        301 => {
+            let doc = lock();
+            doc.head()
+                .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
+        }
+        302 => {
+            let doc = lock();
+            doc.document_element()
+                .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
+        }
         303 => {
             let title = {
                 let doc = lock();
@@ -55,12 +69,13 @@ pub(super) fn call_dom(
         }
         305 => {
             let needle = args.first().map_or_else(String::new, |v| v.format(heap));
-            let found = lock().get_element_by_id(&needle);
-            wrap_opt(found, node_proto, heap)
+            let doc = lock();
+            let found = doc.get_element_by_id(&needle);
+            found.map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
         }
         306..=309 => query_dom(id, args, node_proto, doc_mutex, heap),
         310 | 311 => {
-            let s = args.first().map_or_else(String::new, |v| v.format(heap));
+            let text = args.first().map_or_else(String::new, |v| v.format(heap));
             let cap = host_state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -70,11 +85,11 @@ pub(super) fn call_dom(
                 return Value::Null;
             }
             let nid = if id == 310 {
-                doc.create_element(Namespace::Html, &s, Vec::new())
+                doc.create_element(Namespace::Html, &text, Vec::new())
             } else {
-                doc.create_text_node(&s)
+                doc.create_text_node(&text)
             };
-            wrap_node(nid, node_proto, heap)
+            wrap_node_in(&doc, nid, node_proto, heap)
         }
         _ => call_node(id, this_val, args, node_proto, doc_mutex, host_state, heap),
     }
@@ -95,11 +110,14 @@ fn query_dom(
         _ => query_selector(&doc, &selector),
     };
     if id == 308 {
-        return wrap_opt(nodes.first().copied(), node_proto, heap);
+        return nodes
+            .first()
+            .copied()
+            .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap));
     }
     let wrapped = nodes
         .into_iter()
-        .map(|n| wrap_node(n, node_proto, heap))
+        .map(|n| wrap_node_in(&doc, n, node_proto, heap))
         .collect();
     Value::Obj(heap.alloc_array(wrapped))
 }
@@ -113,8 +131,24 @@ fn call_node(
     host_state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
-    let Some(nid) = node_from(this_val, heap) else {
-        return Value::Undefined;
+    // The `document` object carries no `__node` anchor (setting one would
+    // change listener-target resolution), so Node.prototype accessors on
+    // it fall back to the document root here.
+    let nid = match node_from(this_val, heap) {
+        Some(nid) => nid,
+        None => {
+            let is_document = matches!(this_val, Value::Obj(obj) if {
+                let st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+                obj == st.doc_obj
+            });
+            if !is_document {
+                return Value::Undefined;
+            }
+            doc_mutex
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .root()
+        }
     };
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     match id {
@@ -143,7 +177,24 @@ fn call_node(
         314 => Value::Str(heap.intern(&megi_html::serialize_fragment(&lock(), nid))),
         315 => {
             let html = args.first().map_or_else(String::new, |v| v.format(heap));
-            let _ = megi_html::set_inner_html(&mut lock(), nid, &html);
+            let mut doc = lock();
+            if doc.try_node(nid).and_then(|n| n.as_element()).is_some() {
+                let _ = megi_html::set_inner_html(&mut doc, nid, &html);
+            } else {
+                // WHATWG HTML §4.8.3: ShadowRoot/DocumentFragment innerHTML parses
+                // in an HTML context and replaces the fragment's children.
+                let context = doc.create_element(Namespace::Html, "div", Vec::new());
+                let _ = megi_html::set_inner_html(&mut doc, context, &html);
+                let parsed: Vec<NodeId> = doc.children_ids(context).collect();
+                let old: Vec<NodeId> = doc.children_ids(nid).collect();
+                for child in old {
+                    doc.remove_subtree(child);
+                }
+                for child in parsed {
+                    let _ = doc.append_child(nid, child);
+                }
+                doc.remove_subtree(context);
+            }
             Value::Undefined
         }
         316 => Value::Str(heap.intern(&megi_html::serialize_outer_html(&lock(), nid))),
@@ -176,29 +227,39 @@ fn call_node(
             Value::Undefined
         }
         321 => {
-            let name = lock()
-                .try_node(nid)
-                .and_then(|n| n.as_element())
-                .map_or_else(|| "#text".to_owned(), |e| e.local_name.to_uppercase());
+            // DOM §3.2 nodeName by node kind.
+            let doc = lock();
+            let name = doc.try_node(nid).map_or_else(
+                || "#text".to_owned(),
+                |node| match &node.kind {
+                    NodeKind::Element(element) => element.local_name.to_uppercase(),
+                    NodeKind::Text(_) => "#text".to_owned(),
+                    NodeKind::Comment(_) => "#comment".to_owned(),
+                    NodeKind::Document => "#document".to_owned(),
+                    NodeKind::DocumentFragment => "#document-fragment".to_owned(),
+                    NodeKind::Doctype { name, .. } => name.clone(),
+                    NodeKind::ProcessingInstruction { target, .. } => target.clone(),
+                },
+            );
             Value::Str(heap.intern(&name))
         }
         322 => {
-            let children: Vec<Value> = {
-                let doc = lock();
-                doc.children_ids(nid)
-                    .filter(|&cid| doc.try_node(cid).and_then(|n| n.as_element()).is_some())
-                    .map(|cid| wrap_node(cid, node_proto, heap))
-                    .collect()
-            };
+            let doc = lock();
+            let children: Vec<Value> = doc
+                .children_ids(nid)
+                .filter(|&cid| doc.try_node(cid).and_then(|n| n.as_element()).is_some())
+                .map(|cid| wrap_node_in(&doc, cid, node_proto, heap))
+                .collect();
             Value::Obj(heap.alloc_array(children))
         }
         323..=325 => {
-            let rel = lock().try_node(nid).and_then(|n| match id {
+            let doc = lock();
+            let rel = doc.try_node(nid).and_then(|n| match id {
                 323 => n.parent,
                 324 => n.first_child,
                 _ => n.next_sibling,
             });
-            wrap_opt(rel, node_proto, heap)
+            rel.map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
         }
         326 => {
             let Some(attr) = args.first().map(|v| v.format(heap)) else {
@@ -214,17 +275,48 @@ fn call_node(
             if let (Some(k), Some(v)) = (
                 args.first().map(|v| v.format(heap)),
                 args.get(1).map(|v| v.format(heap)),
-            ) && let Some(el) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut())
-            {
-                el.set_attribute(Attribute::new(&k, &v), true);
+            ) {
+                let mut doc = lock();
+                let old = doc
+                    .try_node(nid)
+                    .and_then(|n| n.as_element())
+                    .and_then(|e| e.get_attribute(&k))
+                    .map(str::to_owned);
+                if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                    el.set_attribute(Attribute::new(&k, &v), true);
+                }
+                super::dom_upgrade::queue_attribute_changed(
+                    &doc,
+                    nid,
+                    &k,
+                    old.as_deref(),
+                    Some(&v),
+                    heap,
+                    host_state,
+                );
             }
             Value::Undefined
         }
         328 => {
-            if let Some(k) = args.first().map(|v| v.format(heap))
-                && let Some(el) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut())
-            {
-                el.remove_attribute(&k);
+            if let Some(k) = args.first().map(|v| v.format(heap)) {
+                let mut doc = lock();
+                let old = doc
+                    .try_node(nid)
+                    .and_then(|n| n.as_element())
+                    .and_then(|e| e.get_attribute(&k))
+                    .map(str::to_owned);
+                if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                    el.remove_attribute(&k);
+                }
+                super::dom_upgrade::queue_attribute_changed(
+                    &doc,
+                    nid,
+                    &k,
+                    old.as_deref(),
+                    None,
+                    heap,
+                    host_state,
+                );
             }
             Value::Undefined
         }
@@ -240,10 +332,40 @@ fn call_node(
             };
             if let Some(cid) = node_from(child_val, heap) {
                 let mut doc = lock();
-                doc.append_child(nid, cid);
+                // Fragment insertions move the children, not the fragment:
+                // capture the real roots before they are reparented.
+                let roots: Vec<NodeId> = if matches!(
+                    doc.try_node(cid).map(|n| &n.kind),
+                    Some(megi_core::NodeKind::DocumentFragment)
+                ) {
+                    doc.children_ids(cid).collect()
+                } else {
+                    vec![cid]
+                };
+                // WHATWG DOM §4.2.3: appendChild is "pre-insert node into parent
+                // before null", so a DocumentFragment inserts its children.
+                let _ = doc.insert_node(nid, cid, None);
+                // Upgrading candidates: an element whose tag now has a custom
+                // element prototype adopts it when it is inserted (HTML §4.13.5).
+                let tag = doc
+                    .try_node(cid)
+                    .and_then(|node| node.as_element())
+                    .map(|element| element.local_name.to_ascii_lowercase());
+                if let Some(tag) = tag
+                    && let Some(proto) =
+                        super::dom_interfaces::tag_prototype(heap, node_proto, &tag)
+                    && let Value::Obj(wrapper) =
+                        super::dom_interfaces::wrap_node_in(&doc, cid, node_proto, heap)
+                    && heap.object(wrapper).and_then(|object| object.proto) != Some(proto)
+                    && let Some(object) = heap.object_mut(wrapper)
+                {
+                    object.proto = Some(proto);
+                }
+                super::dom_upgrade::queue_connected(&doc, &roots, host_state);
                 #[cfg(any(feature = "js", feature = "native-vm"))]
                 if let Some(el) = doc.try_node(cid).and_then(|n| n.as_element())
                     && el.local_name.eq_ignore_ascii_case("script")
+                    && el.get_attribute("nomodule").is_none()
                 {
                     let src = el.get_attribute("src").map(str::to_owned);
                     let is_module = el
@@ -278,7 +400,9 @@ fn call_node(
                 return Value::Null;
             };
             if let Some(cid) = node_from(child_val, heap) {
-                let _ = lock().remove_child(nid, cid);
+                let mut doc = lock();
+                super::dom_upgrade::queue_disconnected(&doc, &[cid], host_state);
+                let _ = doc.remove_child(nid, cid);
             }
             child_val
         }

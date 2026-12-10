@@ -39,6 +39,7 @@
 
 mod api;
 mod load;
+mod load_sprite;
 mod prerender;
 mod priority;
 #[cfg(feature = "js")]

@@ -195,7 +195,18 @@ impl<'a> Parser<'a> {
         let mut params = Vec::new();
         while self.cur.kind != TokenKind::RParen && self.cur.kind != TokenKind::Eof {
             let tok = self.expect(TokenKind::Ident)?;
-            params.push(self.slice(tok.span).to_owned());
+            let name = self.slice(tok.span).to_owned();
+            if self.eat(TokenKind::Eq)? {
+                // ECMA-262 §14.1: default parameter initialiser. The value is
+                // parsed for syntax validation; the simple literal cases used
+                // here are materialised by the compiler prologue.
+                let raw_start = self.cur.span.start as usize;
+                self.parse_expr(1)?;
+                let raw = self.source[raw_start..self.cur.span.start as usize].trim();
+                params.push(format!("{name}\u{0}={raw}"));
+            } else {
+                params.push(name);
+            }
             if !self.eat(TokenKind::Comma)? {
                 break;
             }
@@ -294,8 +305,17 @@ impl<'a> Parser<'a> {
 
     fn parse_for(&mut self) -> Result<Stmt, VmError> {
         self.advance()?;
+        let next_non_space = self.source[self.cur.span.end as usize..]
+            .bytes()
+            .find(|byte| !byte.is_ascii_whitespace());
+        let is_await = self.cur.kind == TokenKind::Ident
+            && self.slice(self.cur.span) == "await"
+            && next_non_space == Some(b'(');
+        if is_await {
+            self.advance()?;
+        }
         self.expect(TokenKind::LParen)?;
-        if let Some(stmt) = self.try_parse_for_in_of()? {
+        if let Some(stmt) = self.try_parse_for_in_of(is_await)? {
             return Ok(stmt);
         }
         self.no_in = true;
@@ -399,7 +419,7 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn try_parse_for_in_of(&mut self) -> Result<Option<Stmt>, VmError> {
+    fn try_parse_for_in_of(&mut self, is_await: bool) -> Result<Option<Stmt>, VmError> {
         let saved = self.clone();
         let is_decl = matches!(
             self.cur.kind,
@@ -435,6 +455,7 @@ impl<'a> Parser<'a> {
                 is_decl,
                 iterable,
                 body,
+                is_await,
             }));
         }
         *self = saved;
