@@ -292,7 +292,8 @@ fn define_inner(
         super::dom_interfaces::set_custom_tag_prototype(&mut vm.heap, node_proto, &name, prototype);
     }
     if let Some(promise) = pending {
-        vm.resolve_promise_with(promise, Value::Undefined);
+        // §4.13.11: whenDefined resolves with the constructor.
+        vm.resolve_promise_with(promise, constructor);
     }
     Value::Undefined
 }
@@ -306,12 +307,14 @@ fn when_defined(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &m
         return super::exec_promise::rejected(error, &mut vm.heap);
     }
     let mut state = host_state.lock().unwrap_or_else(PoisonError::into_inner);
-    if state
+    if let Some(definition) = state
         .custom_elements
         .iter()
-        .any(|definition| definition.name == name)
+        .find(|definition| definition.name == name)
     {
-        return super::exec_promise::fulfilled(Value::Undefined, vm);
+        let constructor = definition.constructor;
+        drop(state);
+        return super::exec_promise::fulfilled(constructor, vm);
     }
     if let Some((_, promise)) = state.when_defined.iter().find(|(key, _)| *key == name) {
         return Value::Obj(*promise);

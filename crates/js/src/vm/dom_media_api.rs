@@ -304,7 +304,7 @@ pub(super) fn handle_media_api(
                     }
                     let mime = el.get_attribute("type").unwrap_or("");
                     if mime.is_empty()
-                        || !can_play_type_mime_with(mime, global_external()).is_empty()
+                        || !can_play_type_mime_with(mime, external_codecs(state)).is_empty()
                     {
                         result = src.to_owned();
                         break;

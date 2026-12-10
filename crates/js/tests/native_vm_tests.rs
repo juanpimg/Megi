@@ -568,6 +568,78 @@ fn dialog_close_without_open_queues_no_events() {
 }
 
 #[test]
+fn mutation_observer_reobserve_after_disconnect_still_delivers() {
+    // disconnect() drops registrations, not the observer's callback:
+    // observing again with the same observer must deliver mutations.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "globalThis.__count = 0; \
+             var obs = new MutationObserver(function () { globalThis.__count += 1; }); \
+             obs.observe(document.body, { childList: true }); \
+             obs.disconnect(); \
+             obs.observe(document.body, { childList: true }); \
+             document.body.appendChild(document.createElement('div'));",
+            "t",
+        )
+        .expect("observer script");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(runtime.eval("globalThis.__count", "t").expect("count"), "1");
+}
+
+#[test]
+fn when_defined_resolves_with_the_constructor() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "globalThis.__got = 'pending'; \
+             customElements.whenDefined('x-foo').then(function (c) { globalThis.__got = c.name; }); \
+             class XFoo {} \
+             customElements.define('x-foo', XFoo);",
+            "t",
+        )
+        .expect("whenDefined script");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(
+        runtime.eval("globalThis.__got", "t").expect("ctor name"),
+        "XFoo"
+    );
+    // Already-defined names resolve immediately with the constructor too.
+    let out = runtime
+        .eval(
+            "globalThis.__got2 = 'pending'; \
+             customElements.whenDefined('x-foo').then(function (c) { globalThis.__got2 = c.name; });",
+            "t",
+        )
+        .expect("whenDefined again");
+    let _ = out;
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(
+        runtime.eval("globalThis.__got2", "t").expect("ctor name2"),
+        "XFoo"
+    );
+}
+
+#[test]
+fn object_spread_copies_array_and_string_indices() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        (
+            "var o = {...[10, 20], a: 1}; [o[0], o[1], o.a].join(',')",
+            "10,20,1",
+        ),
+        ("var s = {...'ab'}; [s[0], s[1]].join(',')", "a,b"),
+        ("Object.keys({...[7, 8]}).join(',')", "0,1"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("spread script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn timer_callbacks_validate_callable_and_clear_returns_undefined() {
     // HTML §8.1.5: clearTimeout/clearInterval return undefined; scheduling
     // a non-callable (other than a string) throws TypeError.

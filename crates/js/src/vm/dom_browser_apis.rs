@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::Document;
 
+use super::dom_font_parse::{font_shorthand_families, normalize_family};
 use super::dom_host_state::{NativeHostState, install_accessor, prop_by_name};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -299,7 +300,7 @@ fn register_service_worker(
 
 fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) -> Value {
     let spec = args.first().map_or_else(String::new, |v| v.format(heap));
-    let family = spec.split_whitespace().last().unwrap_or(&spec);
+    let families = font_shorthand_families(&spec);
     #[cfg(any(feature = "js", feature = "native-vm"))]
     let ok = {
         // CSS Font Loading §3.4 `check()`: true when no font in the list is
@@ -312,12 +313,18 @@ fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) 
             .font
             .clone();
         fp.is_none_or(|p| {
-            (p.available)(family) || !(p.declared)().iter().any(|d| d.family == family)
+            let declared = (p.declared)();
+            families.iter().all(|family| {
+                (p.available)(family)
+                    || !declared
+                        .iter()
+                        .any(|d| normalize_family(&d.family).eq_ignore_ascii_case(family))
+            })
         })
     };
     #[cfg(not(any(feature = "js", feature = "native-vm")))]
     let ok = {
-        let _ = (state, family);
+        let _ = (state, &families);
         false
     };
     Value::Bool(ok)
@@ -339,4 +346,53 @@ fn font_count(state: &Arc<Mutex<NativeHostState>>) -> Value {
         0
     };
     Value::Int(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use crate::providers::{FontFaceDescriptor, FontProvider};
+
+    use super::super::dom_host_state::NativeHostState;
+    use super::super::heap::Heap;
+    use super::super::value::Value;
+    use super::check_font;
+
+    #[test]
+    fn check_font_matches_quoted_and_multiword_families() {
+        // CSS Font Loading §3.4: `check()` takes a font shorthand; the
+        // family list after the size token (quoted or multi-word) must
+        // match declared @font-face families case-insensitively.
+        let mut heap = Heap::new();
+        let descriptor = FontFaceDescriptor {
+            family: "My Font".to_owned(),
+            ..FontFaceDescriptor::default()
+        };
+        let mut state = NativeHostState::new(
+            "about:blank".to_owned(),
+            heap.alloc_object(None),
+            heap.alloc_object(None),
+            heap.alloc_object(None),
+        );
+        state.font = Some(FontProvider {
+            declared: Arc::new(move || vec![descriptor.clone()]),
+            available: Arc::new(|_| false),
+        });
+        let state = Arc::new(Mutex::new(state));
+        for (spec, expected) in [
+            ("16px \"My Font\"", false),
+            ("16px My Font", false),
+            ("italic 700 12px/1.5 \"My Font\", sans-serif", false),
+            ("16px Nope", true),
+            ("16px \"my font\"", false),
+        ] {
+            let args = vec![Value::Str(heap.intern(spec))];
+            assert_eq!(
+                check_font(&args, &state, &heap),
+                Value::Bool(expected),
+                "{spec}"
+            );
+        }
+    }
 }

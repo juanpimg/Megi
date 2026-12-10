@@ -324,7 +324,8 @@ pub(super) fn handle_observer_method(
         615 => {
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             st.mutation_registrations.retain(|r| r.observer != observer);
-            st.mutation_callbacks.remove(&observer);
+            // The callback stays registered: disconnect() drops
+            // registrations, and re-observe() must find it again.
             Value::Undefined
         }
         616 => {

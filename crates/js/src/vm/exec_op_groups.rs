@@ -4,6 +4,8 @@
 use super::bytecode::Op;
 use super::exec::{CallFrame, Vm};
 use super::token::VmError;
+use std::collections::HashSet;
+
 use super::value::{StrId, Value};
 
 impl Vm {
@@ -16,11 +18,24 @@ impl Vm {
         match op {
             Op::SpreadObject { dst, src } => {
                 if let Value::Obj(target) = self.regs[base + dst as usize]
+                    && let Value::Str(sid) = self.regs[base + src as usize]
+                {
+                    // CopyDataProperties over a string copies its code-unit
+                    // indices ("0", "1", ...), ECMA-262 §12.2.1.
+                    let text = self.heap.get_str(sid).to_owned();
+                    for index in 0..text.encode_utf16().count() {
+                        if let Some(unit) = super::exec_string::utf16_unit_string(&text, index) {
+                            let key = self.heap.intern(&index.to_string());
+                            let value = self.heap.intern(&unit);
+                            self.heap.set_prop(target, key, Value::Str(value));
+                        }
+                    }
+                } else if let Value::Obj(target) = self.regs[base + dst as usize]
                     && let Value::Obj(source) = self.regs[base + src as usize]
                 {
                     // ECMA-262 §12.2.1: CopyDataProperties invokes getters
                     // while enumerating own properties.
-                    let properties: Vec<(StrId, u32, Value)> = self
+                    let mut properties: Vec<(StrId, u32, Value)> = self
                         .heap
                         .object(source)
                         .map(|object| {
@@ -38,6 +53,19 @@ impl Vm {
                                 .collect()
                         })
                         .unwrap_or_default();
+                    // Array elements live outside shape props: copy them as
+                    // index properties too (§12.2.1).
+                    if let Some(elements) = self.heap.array_elements(source) {
+                        let existing: HashSet<StrId> =
+                            properties.iter().map(|(key, _, _)| *key).collect();
+                        let elements = elements.to_vec();
+                        for (index, element) in elements.into_iter().enumerate() {
+                            let key = self.heap.intern(&index.to_string());
+                            if !existing.contains(&key) {
+                                properties.push((key, 0, element));
+                            }
+                        }
+                    }
                     // ECMA-262 §20.1.3.2: integer indices first (ascending),
                     // then string keys, then symbol keys.
                     let mut properties: Vec<(u8, u64, u32, StrId, Value)> = properties
