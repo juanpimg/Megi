@@ -160,6 +160,10 @@ impl JsRuntime {
     }
 
     pub fn set_frame_loader(&mut self, loader: FrameLoader) {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .frame_loader = Some(loader.clone());
         self.frame_loader = Some(loader);
     }
 
@@ -238,11 +242,23 @@ impl JsRuntime {
     pub fn init_connected_frames(&mut self) {
         let doc_arc = self.inner.document();
         let doc = doc_arc.lock().unwrap_or_else(PoisonError::into_inner);
-        super::frames::init_connected_frames(&doc, self.frame_loader.as_ref(), &mut self.frames);
+        super::frames::init_connected_frames(&self.host_lock(), &doc);
     }
 
     pub fn run_frame_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
-        let mut ran = super::frames::run_frame_tasks(&mut self.frames, max_steps)?;
+        let host_state = self.host_lock();
+        let mut frames = {
+            let mut st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+            std::mem::take(&mut st.child_frames)
+        };
+        let mut ran =
+            super::frames::run_frame_tasks(&mut self.inner, &host_state, &mut frames, max_steps)?;
+        {
+            let mut st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut restored = std::mem::take(&mut st.child_frames);
+            restored.extend(frames);
+            st.child_frames = restored;
+        }
         while ran < max_steps {
             let queued = self
                 .host_lock()
@@ -261,19 +277,19 @@ impl JsRuntime {
 
     #[must_use]
     pub fn snapshot_frame_documents(&self) -> Vec<(NodeId, Document, SandboxFlags, String)> {
-        super::frames::snapshot_frame_documents(&self.frames)
+        let host_state = self.host_lock();
+        let st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+        super::frames::snapshot_frame_documents(&st.child_frames)
     }
 
     pub fn set_frame_document(&mut self, iframe: NodeId, document: Document) -> u32 {
-        self.frames.insert(
-            iframe,
-            super::frames::ChildFrame {
-                runtime: crate::vm::DomRuntime::new(document, "about:blank"),
-                sandbox: self.sandbox_flags,
-                url: "about:blank".to_owned(),
-                scripts_ran: false,
-            },
-        );
+        let child =
+            super::frames::make_frame(document, "about:blank".to_owned(), self.sandbox_flags);
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .child_frames
+            .insert(iframe, child);
         1
     }
 

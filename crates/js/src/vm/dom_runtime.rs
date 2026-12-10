@@ -279,6 +279,8 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("value", Some(471_u16), Some(472)),
         ("textContent", Some(312_u16), Some(313_u16)),
         ("isConnected", Some(633_u16), None),
+        ("contentDocument", Some(646_u16), None),
+        ("contentWindow", Some(647_u16), None),
         ("innerHTML", Some(314), Some(315)),
         ("outerHTML", Some(316), None),
         ("id", Some(317), Some(318)),

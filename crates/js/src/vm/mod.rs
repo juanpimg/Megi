@@ -20,6 +20,7 @@ mod dom_canvas_ops;
 mod dom_custom_elements;
 mod dom_events;
 mod dom_factories;
+pub(crate) mod dom_frame_bridge;
 pub(super) mod dom_host_state;
 mod dom_interface_api;
 mod dom_interfaces;

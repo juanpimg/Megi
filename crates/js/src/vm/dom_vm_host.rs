@@ -169,6 +169,20 @@ impl VmHost for WebDomHost {
                 Value::Bool(true)
             }
             352..=361 => {
+                // Sandboxed opaque-origin documents cannot access storage.
+                if self
+                    .host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .opaque_origin
+                {
+                    super::dom_interfaces::throw_named(
+                        vm,
+                        "SecurityError",
+                        "Failed to read the 'localStorage' property from 'Window': Access is denied for this document.",
+                    );
+                    return Value::Undefined;
+                }
                 let is_local = (352..=356).contains(&id);
                 {
                     let map = if is_local {
@@ -261,6 +275,14 @@ impl VmHost for WebDomHost {
                 &mut vm.heap,
             ),
             451 => super::dom_shadow::attach_shadow(this_val, args, self.node_proto, &self.doc, vm),
+            id @ (646..=661) => super::dom_frame_bridge::handle_frame_bridge_api(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                vm,
+            ),
             id @ (634..=638) => super::dom_observers::handle_io_api(
                 id,
                 this_val,

@@ -101,6 +101,25 @@ pub struct NativeHostState {
     pub(super) intersection_registrations: Vec<super::dom_observers::IoRegistration>,
     /// Queued custom-element reactions awaiting the microtask checkpoint.
     pub(super) custom_reactions: Vec<CustomReaction>,
+    /// Child `<iframe>` realms keyed by the iframe node id in this document.
+    pub(crate) child_frames: HashMap<NodeId, super::dom_frame_bridge::ChildFrameState>,
+    /// Frame loader copied from the runtime so accessors can create realms
+    /// lazily during script execution.
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub(crate) frame_loader: Option<crate::providers::FrameLoader>,
+    /// Parent-to-child queued messages per iframe: (JSON text, sender origin).
+    pub(crate) frame_inboxes: HashMap<NodeId, Vec<(String, String)>>,
+    /// contentDocument proxy objects per iframe (parent heap).
+    pub(crate) frame_doc_proxies: HashMap<NodeId, ObjId>,
+    /// contentWindow proxy objects per iframe (parent heap).
+    pub(crate) frame_window_proxies: HashMap<NodeId, ObjId>,
+    /// Child-node proxy objects per (iframe, child node).
+    pub(crate) frame_node_proxies: HashMap<(NodeId, NodeId), ObjId>,
+    /// Opaque origin (sandboxed without allow-same-origin): location.origin
+    /// reads "null" and storage access throws.
+    pub opaque_origin: bool,
+    /// Child-to-parent inbox shared with the parent realm's frame entry.
+    pub(crate) parent_inbox: Arc<Mutex<Vec<(String, String)>>>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
     pub timer_task_limit: usize,
@@ -198,6 +217,15 @@ impl NativeHostState {
             mutation_callbacks: HashMap::new(),
             mutation_registrations: Vec::new(),
             custom_reactions: Vec::new(),
+            child_frames: HashMap::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            frame_loader: None,
+            frame_inboxes: HashMap::new(),
+            frame_doc_proxies: HashMap::new(),
+            frame_window_proxies: HashMap::new(),
+            frame_node_proxies: HashMap::new(),
+            opaque_origin: false,
+            parent_inbox: Arc::new(Mutex::new(Vec::new())),
             #[cfg(any(feature = "js", feature = "native-vm"))]
             intersection_configs: HashMap::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]
