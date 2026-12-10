@@ -980,7 +980,7 @@ impl Vm {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if (112..=115).contains(&id) {
+                if (112..=116).contains(&id) {
                     let owned = args.to_vec();
                     return string_builtin(id, this_val, &owned, self);
                 }

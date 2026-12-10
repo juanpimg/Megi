@@ -205,7 +205,14 @@ pub(super) fn handle_io_api(
             };
             let margin_text =
                 opt_val("rootMargin").map_or_else(String::new, |v| v.format(&vm.heap));
-            let margins = parse_io_root_margin(&margin_text).unwrap_or([IoMargin::default(); 4]);
+            let Some(margins) = parse_io_root_margin(&margin_text) else {
+                throw_named(
+                    vm,
+                    "SyntaxError",
+                    "IntersectionObserver rootMargin is invalid",
+                );
+                return Value::Undefined;
+            };
 
             let obj = vm.heap.alloc_object(None);
             for (name, mid) in [

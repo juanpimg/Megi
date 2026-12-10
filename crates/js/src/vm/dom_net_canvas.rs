@@ -358,9 +358,18 @@ fn handle_get_context(
             };
             let claimed = {
                 let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-                st.canvas_store
-                    .surface_for(nid, w, h)
-                    .is_some_and(|surface| surface.claim_context(true))
+                match st.canvas_store.surface_for(nid, w, h) {
+                    Some(surface) => {
+                        if !surface.claim_context(true) {
+                            false
+                        } else if let Some(existing) = surface.webgl_obj {
+                            return Value::Obj(existing);
+                        } else {
+                            true
+                        }
+                    }
+                    None => false,
+                }
             };
             if !claimed {
                 return Value::Null;
@@ -396,6 +405,13 @@ fn handle_get_context(
             let key = heap.intern(name);
             heap.set_prop(context, key, Value::Int(value));
         }
+        #[cfg(any(feature = "js", feature = "native-vm"))]
+        {
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(surface) = st.canvas_store.surface_for(nid, 1, 1) {
+                surface.webgl_obj = Some(context);
+            }
+        }
         return Value::Obj(context);
     }
     if kind != "2d" {
@@ -429,12 +445,22 @@ fn handle_get_context(
             };
             (parse_dim("width", 300), parse_dim("height", 150))
         };
-        let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(surface) = st.canvas_store.surface_for(nid, w, h) {
-            surface.claim_context(false);
+        let (proto, existing) = {
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            let proto = st.canvas_ctx_proto;
+            match st.canvas_store.surface_for(nid, w, h) {
+                Some(surface) => {
+                    if !surface.claim_context(false) {
+                        return Value::Null;
+                    }
+                    (proto, surface.ctx2d_obj)
+                }
+                None => return Value::Null,
+            }
+        };
+        if let Some(existing) = existing {
+            return Value::Obj(existing);
         }
-        let proto = st.canvas_ctx_proto;
-        drop(st);
         let obj = heap.alloc_object(proto);
         let nk = heap.intern("__node");
         heap.set_prop(obj, nk, Value::from_f64(f64::from(nid.get())));
@@ -445,6 +471,12 @@ fn handle_get_context(
         }
         let lk = heap.intern("lineWidth");
         heap.set_prop(obj, lk, Value::from_f64(1.0));
+        {
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(surface) = st.canvas_store.surface_for(nid, w, h) {
+                surface.ctx2d_obj = Some(obj);
+            }
+        }
         Value::Obj(obj)
     }
     #[cfg(not(any(feature = "js", feature = "native-vm")))]

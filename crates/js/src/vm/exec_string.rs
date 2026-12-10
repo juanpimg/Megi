@@ -219,6 +219,24 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
                 }
             }
         }
+        // String.prototype.at (ECMA-262 §22.1.3.3): relative index over
+        // code units; out of range is undefined.
+        116 => {
+            let raw = args.first().map_or(0.0, |v| v.to_f64(heap));
+            let len = utf16_len(&text) as i64;
+            let mut index = if raw.is_nan() { 0 } else { raw.trunc() as i64 };
+            if index < 0 {
+                index += len;
+            }
+            if index < 0 || index >= len {
+                Value::Undefined
+            } else {
+                match utf16_unit_string(&text, index as usize) {
+                    Some(unit) => Value::Str(heap.intern(&unit)),
+                    None => Value::Undefined,
+                }
+            }
+        }
         // String.prototype.trimStart / trimEnd
         112 => Value::Str(heap.intern(text.trim_start())),
         113 => Value::Str(heap.intern(text.trim_end())),

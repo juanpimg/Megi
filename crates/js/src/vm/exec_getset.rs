@@ -143,6 +143,7 @@ impl Vm {
                 "trimStart" => Value::NativeFunc(112),
                 "trimEnd" => Value::NativeFunc(113),
                 "repeat" => Value::NativeFunc(114),
+                "at" => Value::NativeFunc(116),
                 "padEnd" => Value::NativeFunc(115),
                 "valueOf" => Value::NativeFunc(643),
                 _ => Value::Undefined,

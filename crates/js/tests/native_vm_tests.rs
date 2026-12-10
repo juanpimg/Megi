@@ -568,6 +568,54 @@ fn dialog_close_without_open_queues_no_events() {
 }
 
 #[test]
+fn canvas_context_identity_and_mode_claim() {
+    // HTML §4.12.5: repeated getContext(sameType) returns the same object;
+    // a different type after a claim returns null.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var a = document.createElement('canvas'); \
+             var a1 = a.getContext('2d'); var a2 = a.getContext('2d'); \
+             var b = document.createElement('canvas'); \
+             var bgl = b.getContext('webgl'); \
+             [a1 === a2, a.getContext('webgl') === null, b.getContext('2d') === null, bgl === null].join('|');",
+            "t",
+        )
+        .expect("canvas context script");
+    assert_eq!(out, "true|true|true|false");
+}
+
+#[test]
+fn string_prototype_at_counts_from_the_end() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("'abc'.at(-1)", "c"),
+        ("'abc'.at(0)", "a"),
+        ("'abc'.at(5)", "undefined"),
+        ("'abc'.at(-4)", "undefined"),
+        ("'😀x'.at(-1)", "x"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("at script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn intersection_observer_rejects_invalid_root_margin() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "(function () { try { new IntersectionObserver(function () {}, { rootMargin: '10qq' }); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "t",
+        )
+        .expect("IO script");
+    assert_eq!(out, "SyntaxError");
+}
+
+#[test]
 fn mutation_observer_reobserve_after_disconnect_still_delivers() {
     // disconnect() drops registrations, not the observer's callback:
     // observing again with the same observer must deliver mutations.

@@ -57,9 +57,10 @@ pub(super) fn parse_io_margin_side(token: &str) -> Option<IoMargin> {
 pub(super) fn parse_io_root_margin(text: &str) -> Option<[IoMargin; 4]> {
     let sides: Vec<IoMargin> = text
         .split_whitespace()
-        .map(|t| parse_io_margin_side(t).unwrap_or_default())
-        .collect();
+        .map(parse_io_margin_side)
+        .collect::<Option<Vec<_>>>()?;
     Some(match sides.as_slice() {
+        [] => [IoMargin::default(); 4],
         [all] => [*all; 4],
         [vertical, horizontal] => [*vertical, *horizontal, *vertical, *horizontal],
         [top, horizontal, bottom] => [*top, *horizontal, *bottom, *horizontal],
