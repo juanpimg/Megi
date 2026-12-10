@@ -4675,7 +4675,7 @@ crates/js/src/native_host/dom/style.rs	199	src	F2	opencode-agent	2026-12-10	cove
 crates/js/src/native_host/host.rs	112	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_host/timers.rs	105	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/frames.rs	239	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/native_vm_runtime/mod.rs	439	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/native_vm_runtime/mod.rs	440	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/module_dynamic.rs	360	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/module_entry.rs	90	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/module_rewrite.rs	385	src	F2	opencode-agent	2026-12-10	covered		
@@ -4684,7 +4684,7 @@ crates/js/src/native_vm_runtime/module_scan/asi.rs	177	src	F2	opencode-agent	202
 crates/js/src/native_vm_runtime/module_scan/comma_break.rs	132	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/modules.rs	394	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/providers.rs	466	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/native_vm_runtime/service_worker.rs	596	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/native_vm_runtime/service_worker.rs	430	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/types.rs	268	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/workers.rs	374	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/ws_poll.rs	84	src	F2	opencode-agent	2026-12-10	covered		

@@ -9,6 +9,7 @@ mod module_scan;
 pub mod modules;
 mod providers;
 mod service_worker;
+mod service_worker_nav;
 pub mod types;
 mod workers;
 mod ws_poll;

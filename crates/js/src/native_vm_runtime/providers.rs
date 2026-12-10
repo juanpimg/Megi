@@ -329,7 +329,7 @@ impl JsRuntime {
             .sw_registrations
             .last()
             .cloned()?;
-        super::service_worker::try_navigation(
+        super::service_worker_nav::try_navigation(
             &sw_url,
             self.worker_loader.as_ref(),
             url,
