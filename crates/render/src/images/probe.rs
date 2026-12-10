@@ -190,7 +190,17 @@ pub(crate) fn probe_requests_with_loader(
         };
         let Ok(image) = decoded else {
             // SVG payloads are rasterized only by the resource stage (they need the page
-            // font database); their CSS size still comes from width/height attributes.
+            // font database), but the intrinsic size is available from the same header
+            // parse the image stage uses. Record it so the provisional layout can use
+            // real sizes instead of the 300x150 default.
+            if crate::svg_assets::looks_like_svg(&resource.content_type, &resource.bytes)
+                && let Ok(intrinsic) = megi_svg::intrinsic_size_with_limits(
+                    &resource.bytes,
+                    &megi_svg::Limits::default(),
+                )
+            {
+                outcome.sizes.insert(node_id, intrinsic);
+            }
             continue;
         };
         let (width, height) = image.dimensions();

@@ -13,6 +13,14 @@ use crate::RenderError;
 use crate::images::ImageLimits;
 use crate::{backgrounds, frames, images, inline_svg, webfonts};
 
+/// Image references above which the provisional geometry pass is skipped.
+///
+/// A layout of thousands of unknown-size replaced boxes (the HTML 300x150 default)
+/// is dominated by block/table flow and can cost seconds before the first image is
+/// fetched. The image stage already has a documented document-order fallback when
+/// no geometry is available; use it above this bound so render latency stays bounded.
+const MAX_PROVISIONAL_IMAGE_REFERENCES: usize = 4096;
+
 #[allow(unused_variables)] // input fields are threaded unchanged to the next stage
 pub(crate) fn run_resource_stage<'a>(
     input: ParsedDocumentInput<'a>,
@@ -224,9 +232,18 @@ pub(crate) fn run_resource_stage<'a>(
     // image pays this layout once — it is bounded by the document it was already styling, and
     // it is measured inside `timings.images` together with the wave it feeds.
     let banded_references = !options.load_offscreen_images && image_bound.total() > 0;
+    let geometry_too_expensive = image_bound.total() > MAX_PROVISIONAL_IMAGE_REFERENCES;
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "images phase: refs={} geometry_pass={}",
+            image_bound.total(),
+            !geometry_too_expensive
+        );
+    }
     let provisional_started = Instant::now();
-    let provisional_layout = if banded_references
-        || image_bound.needs_geometry(options.max_images, options.max_inline_svgs)
+    let provisional_layout = if !geometry_too_expensive
+        && (banded_references
+            || image_bound.needs_geometry(options.max_images, options.max_inline_svgs))
     {
         megi_layout::layout_document_with_measurer_and_pseudos(
             &document,
