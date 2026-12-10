@@ -118,6 +118,22 @@ pub(super) fn context_key(
     key
 }
 
+/// Exact sibling/type position of `node`: `(index, from_end, type_index,
+/// type_from_end)`, each 1-based and packed into 32 bits. Equal keys make every
+/// positional pseudo-class on the subject match identically. Cached by the
+/// caller so it is only computed when a subject-positional selector is compared.
+pub(super) fn position_key(doc: &Document, node: NodeId) -> Option<u128> {
+    let (index, from_end, type_index, type_from_end) =
+        crate::selector::cached_sibling_indices(doc, node)?;
+    let field = |value: usize| value.min(u32::MAX as usize) as u128;
+    Some(
+        field(index)
+            | (field(from_end) << 32)
+            | (field(type_index) << 64)
+            | (field(type_from_end) << 96),
+    )
+}
+
 /// Joins an ancestor chain key with one ancestor's subject key.
 fn mix_context(key: u128, subject: u128) -> u128 {
     let mut low = key as u64 ^ (subject as u64).rotate_left(17);

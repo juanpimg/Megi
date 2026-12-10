@@ -1,10 +1,11 @@
 //! Context-selector revalidation for style sharing.
 //!
 //! Selectors that only read the subject element are covered by the attribute /
-//! interaction-state equality in [`super::can_share`]. Everything else
-//! (combinators, structural pseudo-classes, `:has()`, `:empty`, `:lang`) must
-//! agree on both elements before a record is reused. A budget-exhausted match is
-//! not a proof of non-match, so it also refuses sharing.
+//! interaction-state equality in [`super::can_share`]. Everything else must
+//! agree on both elements before a record is reused. Each selector's structural
+//! risk is precomputed in the rule index, so revalidation never walks the
+//! selector tree per comparison. A budget-exhausted match is not a proof of
+//! non-match, so it also refuses sharing.
 
 use super::*;
 
@@ -39,8 +40,8 @@ pub(super) fn build_context(
         let matched = if let Some(source) = source {
             source
                 .iter()
-                .find(|(rule, selector, _)| *rule == entry.rule && *selector == entry.selector)
-                .is_some_and(|&(_, _, matched)| matched)
+                .find(|(rule, selector, _, _)| *rule == entry.rule && *selector == entry.selector)
+                .is_some_and(|&(_, _, matched, _)| matched)
         } else {
             let matched = rule.matches_selector(entry.selector as usize, doc, node, None);
             if crate::selector::match_budget_exhausted() {
@@ -48,7 +49,7 @@ pub(super) fn build_context(
             }
             matched
         };
-        context.push((entry.rule, entry.selector, matched));
+        context.push((entry.rule, entry.selector, matched, entry.risk));
     }
     Some((context.into_boxed_slice(), shadowed))
 }
@@ -65,6 +66,7 @@ pub(super) fn revalidate(
     same_parent: bool,
     node_context: u128,
     entry_context: u128,
+    same_position: bool,
     context_matches: &mut std::collections::HashSet<(u32, u32, NodeId)>,
 ) -> bool {
     let _match_scope = crate::selector::match_scope();
@@ -89,6 +91,7 @@ pub(super) fn revalidate(
             candidates,
             node_context,
             entry_context,
+            same_position,
         );
     }
     let parent = doc.node(node).parent.unwrap_or(node);
@@ -129,6 +132,33 @@ pub(super) fn revalidate(
     true
 }
 
+/// Whether the proven equality of the two elements makes this selector's result
+/// equal without evaluating it.
+///
+/// Safe selectors only read ancestor tags/attributes/state plus the subject's
+/// own attributes/state. Subject-positional selectors additionally read the
+/// subject's exact sibling/type position. Ancestor-positional selectors need the
+/// ancestor positions too, so they are still evaluated.
+fn skip_for_equivalence(risk: SharingRisk, same_ancestors: bool, same_position: bool) -> bool {
+    match risk {
+        SharingRisk::Safe => same_ancestors,
+        SharingRisk::SubjectPosition => same_ancestors && same_position,
+        SharingRisk::AncestorPosition | SharingRisk::Sibling | SharingRisk::Tree => false,
+    }
+}
+
+/// Counts one evaluated unsafe selector by reason.
+fn count_unsafe(risk: SharingRisk) {
+    let counter = match risk {
+        SharingRisk::SubjectPosition => &crate::cascade::profile::SHARE_UNSAFE_SUBJECT_POS,
+        SharingRisk::AncestorPosition => &crate::cascade::profile::SHARE_UNSAFE_ANCESTOR_POS,
+        SharingRisk::Sibling => &crate::cascade::profile::SHARE_UNSAFE_SIBLING,
+        SharingRisk::Tree => &crate::cascade::profile::SHARE_UNSAFE_TREE,
+        SharingRisk::Safe => &crate::cascade::profile::SHARE_UNSAFE_OTHER,
+    };
+    crate::cascade::profile::bump(counter, 1);
+}
+
 /// Cross-parent revalidation compares every context-dependent selector in the
 /// union of both candidate lists on both elements. The union matters: an
 /// ancestor-key Bloom prune can leave a matching selector out of one list, and
@@ -137,6 +167,7 @@ pub(super) fn revalidate(
 /// The source results were stored when it was recorded, so only the unmatched
 /// side of each selector is evaluated; selectors pruned from a candidate list
 /// are known not to match that element.
+#[allow(clippy::too_many_arguments)]
 fn revalidate_cross_parent(
     doc: &Document,
     collection: &StyleCollection,
@@ -145,6 +176,7 @@ fn revalidate_cross_parent(
     candidates: &[Candidate],
     node_context: u128,
     entry_context: u128,
+    same_position: bool,
 ) -> bool {
     let trace = crate::cascade::profile::enabled();
     let same_ancestors = entry_context == node_context;
@@ -154,7 +186,7 @@ fn revalidate_cross_parent(
         if entry
             .context
             .iter()
-            .any(|&(rule, selector, _)| (rule, selector) == pair)
+            .any(|&(rule, selector, _, _)| (rule, selector) == pair)
         {
             continue;
         }
@@ -164,7 +196,7 @@ fn revalidate_cross_parent(
         if !selector.depends_on_context() {
             continue;
         }
-        if same_ancestors && selector.cross_parent_safe() {
+        if skip_for_equivalence(candidate.risk, same_ancestors, same_position) {
             if trace {
                 crate::cascade::profile::bump(&crate::cascade::profile::SHARE_SKIP, 1);
             }
@@ -173,20 +205,19 @@ fn revalidate_cross_parent(
         if trace {
             if same_ancestors {
                 crate::cascade::profile::bump(&crate::cascade::profile::SHARE_EVAL_UNSAFE, 1);
+                count_unsafe(candidate.risk);
             } else {
                 crate::cascade::profile::bump(&crate::cascade::profile::SHARE_EVAL_DIFF, 1);
             }
+            crate::cascade::profile::bump(&crate::cascade::profile::SHARE_EVALS, 1);
         }
         // Absent from the source's candidate list, so it cannot match the source
         // (the index is a sound superset filter). A match here would diverge.
-        if trace {
-            crate::cascade::profile::bump(&crate::cascade::profile::SHARE_EVALS, 1);
-        }
         if selector.matches(doc, node) || crate::selector::match_budget_exhausted() {
             return false;
         }
     }
-    for &(rule, selector_index, source_matched) in entry.context.iter() {
+    for &(rule, selector_index, source_matched, risk) in entry.context.iter() {
         let pair = (rule, selector_index);
         let in_node_list = candidates
             .iter()
@@ -195,7 +226,7 @@ fn revalidate_cross_parent(
             let Some(selector) = selector_at(collection, pair) else {
                 continue;
             };
-            if same_ancestors && selector.cross_parent_safe() {
+            if skip_for_equivalence(risk, same_ancestors, same_position) {
                 if trace {
                     crate::cascade::profile::bump(&crate::cascade::profile::SHARE_SKIP, 1);
                 }
@@ -204,6 +235,7 @@ fn revalidate_cross_parent(
             if trace {
                 if same_ancestors {
                     crate::cascade::profile::bump(&crate::cascade::profile::SHARE_EVAL_UNSAFE, 1);
+                    count_unsafe(risk);
                 } else {
                     crate::cascade::profile::bump(&crate::cascade::profile::SHARE_EVAL_DIFF, 1);
                 }

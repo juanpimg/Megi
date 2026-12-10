@@ -64,6 +64,7 @@ pub(crate) use chunk1::SCOPE_ROOT;
 pub use chunk1::SHADOW_HOST_ATTRIBUTE;
 #[allow(unused_imports)]
 pub(crate) use chunk1::ScopeRootScope;
+pub(crate) use chunk1::SharingRisk;
 #[allow(unused_imports)]
 pub use chunk1::StylePassScope;
 #[allow(unused_imports)]

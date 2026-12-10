@@ -40,6 +40,13 @@ pub(crate) static SHARE_CAND: AtomicU64 = AtomicU64::new(0);
 pub(crate) static SHARE_SKIP: AtomicU64 = AtomicU64::new(0);
 pub(crate) static SHARE_EVAL_UNSAFE: AtomicU64 = AtomicU64::new(0);
 pub(crate) static SHARE_EVAL_DIFF: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_UNSAFE_SIBLING: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_UNSAFE_SUBJECT_POS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_UNSAFE_ANCESTOR_POS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_UNSAFE_TREE: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_UNSAFE_OTHER: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_REVAL_NS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_BUILD_NS: AtomicU64 = AtomicU64::new(0);
 
 #[inline]
 pub(crate) fn bump(counter: &AtomicU64, amount: u64) {
@@ -148,6 +155,13 @@ pub(crate) fn start() {
             &SHARE_SKIP,
             &SHARE_EVAL_UNSAFE,
             &SHARE_EVAL_DIFF,
+            &SHARE_UNSAFE_SIBLING,
+            &SHARE_UNSAFE_SUBJECT_POS,
+            &SHARE_UNSAFE_ANCESTOR_POS,
+            &SHARE_UNSAFE_TREE,
+            &SHARE_UNSAFE_OTHER,
+            &SHARE_REVAL_NS,
+            &SHARE_BUILD_NS,
         ] {
             counter.store(0, Ordering::Relaxed);
         }
@@ -209,7 +223,7 @@ pub(crate) fn report(label: &str) {
         ATTR_RULES.load(Ordering::Relaxed),
     );
     eprintln!(
-        "css sharing {label}: probes={} strong={} cross={} evals={} ctx={} cand={} skip={} unsafe={} diff={}",
+        "css sharing {label}: probes={} strong={} cross={} evals={} ctx={} cand={} skip={} unsafe={} diff={} sib={} subpos={} ancpos={} tree={} other={} reval={:.1}ms build={:.1}ms",
         SHARE_PROBES.load(Ordering::Relaxed),
         SHARE_STRONG.load(Ordering::Relaxed),
         SHARE_CROSS.load(Ordering::Relaxed),
@@ -219,6 +233,13 @@ pub(crate) fn report(label: &str) {
         SHARE_SKIP.load(Ordering::Relaxed),
         SHARE_EVAL_UNSAFE.load(Ordering::Relaxed),
         SHARE_EVAL_DIFF.load(Ordering::Relaxed),
+        SHARE_UNSAFE_SIBLING.load(Ordering::Relaxed),
+        SHARE_UNSAFE_SUBJECT_POS.load(Ordering::Relaxed),
+        SHARE_UNSAFE_ANCESTOR_POS.load(Ordering::Relaxed),
+        SHARE_UNSAFE_TREE.load(Ordering::Relaxed),
+        SHARE_UNSAFE_OTHER.load(Ordering::Relaxed),
+        ms(&SHARE_REVAL_NS),
+        ms(&SHARE_BUILD_NS),
     );
 
     ENABLED.store(false, Ordering::Relaxed);

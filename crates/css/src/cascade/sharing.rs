@@ -21,10 +21,12 @@
 use super::*;
 
 mod key;
+mod lookup;
 mod revalidate;
 
-use key::{context_key, state_mask, subject_key};
-use revalidate::{build_context, revalidate};
+use key::{state_mask, subject_key};
+use lookup::{Lookup, can_share};
+use revalidate::build_context;
 
 /// Maximum number of sharing candidates kept in one resolution scratch.
 ///
@@ -35,7 +37,7 @@ use revalidate::{build_context, revalidate};
 pub(crate) const MAX_SHARING_CANDIDATES: usize = 64;
 
 /// One context-dependent selector result: `(rule, selector, matched)`.
-type ContextMatch = (u32, u32, bool);
+type ContextMatch = (u32, u32, bool, SharingRisk);
 
 /// Context-dependent selector results for one element.
 type ContextResults = Box<[ContextMatch]>;
@@ -58,6 +60,9 @@ struct SharingEntry {
     /// keys mean equal inherited styles, so children of different parents can
     /// share only when these keys agree.
     parent_key: Option<u128>,
+    /// Hash of the `(rule, selector)` sequence. When a shared node has the same
+    /// candidate list as its source, the context results can be moved verbatim.
+    candidates_hash: u128,
     /// Context-dependent candidates of this element and their match results.
     /// Cross-parent revalidation must compare the union of both candidate lists,
     /// because an ancestor key can be pruned on one side of the comparison.
@@ -91,6 +96,7 @@ impl SharingCache {
     /// `parent_key` is the parent's computed-style cache key, which extends
     /// sharing to equal siblings under different but identically styled parents
     /// (table cells in different rows).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn lookup(
         &mut self,
         doc: &Document,
@@ -99,17 +105,18 @@ impl SharingCache {
         parent_key: Option<u128>,
         candidates: &[Candidate],
         context_cache: &mut HashMap<NodeId, u128, FastBuildHasher>,
+        position_cache: &mut HashMap<NodeId, Option<u128>, FastBuildHasher>,
     ) -> Option<NodeId> {
         let state = state_mask(doc, node);
         let subject = subject_key(doc, node, state);
-        let mut lookup = Lookup {
+        let mut lookup = Lookup::new(
             node,
             subject,
             state,
             parent_key,
-            context: None,
             context_cache,
-        };
+            position_cache,
+        );
         let context_matches = &mut self.context_matches;
         let position = self.candidates.iter().position(|entry| {
             can_share(
@@ -123,25 +130,42 @@ impl SharingCache {
         })?;
         #[cfg(test)]
         SHARING_HITS.with(|hits| hits.set(hits.get() + 1));
-        let source = self.candidates.remove(position);
+        let mut source = self.candidates.remove(position);
         let hit = source.node;
         // The shared node replaces the source entry: it is provably equivalent
         // and, being the latest sibling, is the cheapest candidate for the next
         // element in the same parent. Its context results follow from the proven
         // equivalence: overlapping selectors keep the source result and selectors
         // that only appear in the node's list were proven non-matching above.
-        if let Some((context, shadowed)) =
-            build_context(doc, collection, node, candidates, Some(&source.context))
-        {
-            self.insert_entry(SharingEntry {
-                node,
-                subject,
-                state,
-                context_key: lookup.context,
-                parent_key,
-                context,
-                shadowed,
-            });
+        let build_started = crate::cascade::profile::enabled().then(std::time::Instant::now);
+        let hash = candidates_hash(candidates);
+        let source_context = std::mem::take(&mut source.context);
+        let (context, shadowed) = if hash == source.candidates_hash {
+            // Identical candidate lists: the proven results apply verbatim.
+            (source_context, source.shadowed)
+        } else {
+            let Some(built) =
+                build_context(doc, collection, node, candidates, Some(&source_context))
+            else {
+                return Some(hit);
+            };
+            built
+        };
+        self.insert_entry(SharingEntry {
+            node,
+            subject,
+            state,
+            context_key: lookup.context,
+            parent_key,
+            candidates_hash: hash,
+            context,
+            shadowed,
+        });
+        if let Some(started) = build_started {
+            crate::cascade::profile::add(
+                &crate::cascade::profile::SHARE_BUILD_NS,
+                started.elapsed(),
+            );
         }
         Some(hit)
     }
@@ -169,6 +193,7 @@ impl SharingCache {
             state,
             context_key: None,
             parent_key,
+            candidates_hash: candidates_hash(candidates),
             context,
             shadowed,
         });
@@ -198,117 +223,19 @@ fn is_shareable(doc: &Document, node: NodeId) -> bool {
         && !crate::state::is_modal(doc, node)
 }
 
-/// Per-lookup inputs: subject hash plus the lazily computed ancestor-chain key.
-struct Lookup<'a> {
-    node: NodeId,
-    subject: u128,
-    state: u8,
-    parent_key: Option<u128>,
-    context: Option<u128>,
-    context_cache: &'a mut HashMap<NodeId, u128, FastBuildHasher>,
-}
-
-impl Lookup<'_> {
-    /// Ancestor-chain key of the node being resolved, computed at most once.
-    fn context(&mut self, doc: &Document) -> u128 {
-        *self
-            .context
-            .get_or_insert_with(|| context_key(doc, self.node, self.context_cache))
+/// Hash of the ordered `(rule, selector)` sequence.
+fn candidates_hash(candidates: &[Candidate]) -> u128 {
+    let mut low = 0xcbf2_9ce4_8422_2325u64;
+    let mut high = 0x9e37_79b9_7f4a_7c15u64;
+    for candidate in candidates {
+        let value = (u64::from(candidate.rule) << 32) | u64::from(candidate.selector);
+        low ^= value.wrapping_mul(0x100_0000_01b3);
+        low = low.rotate_left(27).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        high ^= value.wrapping_add(0x1656_67b1_9e37_79f9);
+        high = high.rotate_left(31).wrapping_mul(0x94d0_49bb_1331_11eb);
     }
-}
-
-/// Whether `node`'s matching/cascade/compute inputs equal `entry`'s.
-fn can_share(
-    doc: &Document,
-    collection: &StyleCollection,
-    entry: &SharingEntry,
-    lookup: &mut Lookup<'_>,
-    candidates: &[Candidate],
-    context_matches: &mut std::collections::HashSet<(u32, u32, NodeId)>,
-) -> bool {
-    let trace = crate::cascade::profile::enabled();
-    if trace {
-        crate::cascade::profile::bump(&crate::cascade::profile::SHARE_PROBES, 1);
-    }
-    let candidate = entry.node;
-    if lookup.node == candidate || entry.subject != lookup.subject || entry.state != lookup.state {
-        return false;
-    }
-    let same_parent = doc.node(lookup.node).parent == doc.node(candidate).parent;
-    if !same_parent {
-        // Inheritance and ancestor context must agree before a record can cross
-        // parents. Equal style keys mean equal computed parent styles (the style
-        // cache already relies on that for its own hits). Shadow trees are
-        // excluded: their selectors only match with the right origin installed,
-        // which revalidation cannot reproduce here.
-        if doc.has_shadow_roots() {
-            return false;
-        }
-        let Some(key) = lookup.parent_key else {
-            return false;
-        };
-        if entry.parent_key != Some(key) {
-            return false;
-        }
-        if entry.shadowed
-            || candidates.iter().any(|candidate| {
-                collection
-                    .rules
-                    .get(candidate.rule as usize)
-                    .is_some_and(|rule| rule.shadow.is_some())
-            })
-        {
-            return false;
-        }
-    }
-    let (Some(element), Some(other)) = (
-        doc.node(lookup.node).as_element(),
-        doc.node(candidate).as_element(),
-    ) else {
-        return false;
-    };
-    // Selectors read the element's name/namespace, its id and every attribute
-    // (class, inline style, presentational hints, `data-megi-*` state, ...).
-    if element.namespace != other.namespace || element.local_name != other.local_name {
-        return false;
-    }
-    // An id makes the element a unique match target (Servo/Gecko never share ids).
-    if element.get_attribute("id").is_some() || other.get_attribute("id").is_some() {
-        return false;
-    }
-    if element.template_contents.is_some() || other.template_contents.is_some() {
-        return false;
-    }
-    if element.attributes != other.attributes {
-        return false;
-    }
-    // Modal dialogs also compute a `::backdrop` colour outside the record.
-    if crate::state::is_modal(doc, lookup.node) || crate::state::is_modal(doc, candidate) {
-        return false;
-    }
-    if trace {
-        crate::cascade::profile::bump(&crate::cascade::profile::SHARE_STRONG, 1);
-    }
-    let node_context = if same_parent { 0 } else { lookup.context(doc) };
-    let entry_context = if same_parent {
-        0
-    } else {
-        match entry.context_key {
-            Some(key) => key,
-            None => context_key(doc, candidate, lookup.context_cache),
-        }
-    };
-    revalidate(
-        doc,
-        collection,
-        lookup.node,
-        entry,
-        candidates,
-        same_parent,
-        node_context,
-        entry_context,
-        context_matches,
-    )
+    low ^= candidates.len() as u64;
+    (u128::from(high) << 64) | u128::from(low ^ high)
 }
 
 #[cfg(test)]

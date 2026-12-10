@@ -12,6 +12,8 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) style_keys: HashMap<NodeId, u128, FastBuildHasher>,
     /// Ancestor-chain sharing keys, cached per node (see `sharing::context_key`).
     pub(crate) context_keys: HashMap<NodeId, u128, FastBuildHasher>,
+    /// Exact sibling/type positions, computed only for subject-positional comparisons.
+    pub(crate) position_keys: HashMap<NodeId, Option<u128>, FastBuildHasher>,
     /// Sibling candidates whose computed record may be reused (style sharing).
     pub(crate) sharing: SharingCache,
     pub(crate) candidates: Vec<Candidate>,
@@ -28,6 +30,7 @@ impl StyleResolutionScratch {
             style_seen: HashMap::with_hasher(FastBuildHasher),
             style_keys: HashMap::with_hasher(FastBuildHasher),
             context_keys: HashMap::with_hasher(FastBuildHasher),
+            position_keys: HashMap::with_hasher(FastBuildHasher),
             sharing: SharingCache::new(),
             candidates: Vec::new(),
             pseudo_candidates: Vec::new(),
@@ -110,6 +113,7 @@ pub(crate) fn resolve_single_element(
             parent_key_option,
             &scratch.candidates,
             &mut scratch.context_keys,
+            &mut scratch.position_keys,
         )
     } else {
         None

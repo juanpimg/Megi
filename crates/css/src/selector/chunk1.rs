@@ -437,38 +437,17 @@ pub enum PseudoClass {
     Never,
 }
 
-impl PseudoClass {
-    /// Whether this pseudo-class's match depends only on inputs captured by the
-    /// style-sharing ancestor key: tags, attributes, interaction state,
-    /// document-wide state, or the element's own attributes.
-    ///
-    /// Positional/structural pseudo-classes, descendant/child structure and
-    /// shadow-tree context are excluded; selectors containing them are always
-    /// revalidated on both elements.
-    pub(crate) fn cross_parent_safe(&self) -> bool {
-        match self {
-            Self::FirstChild
-            | Self::LastChild
-            | Self::OnlyChild
-            | Self::Empty
-            | Self::Root
-            | Self::Scope
-            | Self::NthChild(_)
-            | Self::FirstOfType
-            | Self::LastOfType
-            | Self::OnlyOfType
-            | Self::NthOfType(_)
-            | Self::NthLastChild(_)
-            | Self::NthLastOfType(_)
-            | Self::Has(_)
-            | Self::Host(_)
-            | Self::Slotted(_)
-            | Self::Backdrop => false,
-            Self::Is(list) | Self::Where(list) | Self::Not(list) => list
-                .selectors
-                .iter()
-                .all(ComplexSelector::cross_parent_safe),
-            _ => true,
-        }
-    }
+/// What a selector reads beyond the subject's own name/attributes/state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum SharingRisk {
+    /// Ancestor tags/attributes/state and the descendant/child relation only.
+    Safe,
+    /// Also reads the subject's sibling/type position.
+    SubjectPosition,
+    /// Also reads an ancestor's sibling/type position.
+    AncestorPosition,
+    /// Reads a sibling combinator.
+    Sibling,
+    /// Reads tree structure (`:empty`, `:has`, shadow context, ...).
+    Tree,
 }

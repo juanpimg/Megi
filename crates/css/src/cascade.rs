@@ -33,7 +33,8 @@ use std::collections::HashMap;
 
 use crate::rule::{Declaration, Rule, Stylesheet, serialize_component_values};
 use crate::selector::{
-    Combinator, ComplexSelector, PseudoElement, SelectorList, Specificity, parse_selectors,
+    Combinator, ComplexSelector, PseudoElement, SelectorList, SharingRisk, Specificity,
+    parse_selectors,
 };
 use crate::shorthand::expand_declarations;
 use megi_core::{Document, NodeId};
