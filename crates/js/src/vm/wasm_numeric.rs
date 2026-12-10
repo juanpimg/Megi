@@ -2,6 +2,9 @@
 //! saturating truncations). Split from `wasm_exec` for the size cap.
 
 use super::wasm_interp::WasmValue;
+use super::wasm_types::{
+    clamp_i32, clamp_i64, clamp_u32, clamp_u64, trunc_i32, trunc_i64, trunc_u32, trunc_u64,
+};
 
 pub(super) fn pop(stack: &mut Vec<WasmValue>) -> Result<WasmValue, String> {
     stack.pop().ok_or_else(|| "wasm stack underflow".to_owned())
@@ -151,6 +154,9 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
             if b == 0 {
                 return Err("integer divide by zero".to_owned());
             }
+            if a == i32::MIN && b == -1 {
+                return Err("integer overflow".to_owned());
+            }
             stack.push(WasmValue::I32(a.wrapping_div(b)));
         }
         0x6E => {
@@ -196,6 +202,9 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
             let a = pop(stack)?.as_i64_pub();
             if b == 0 {
                 return Err("integer divide by zero".to_owned());
+            }
+            if a == i64::MIN && b == -1 {
+                return Err("integer overflow".to_owned());
             }
             stack.push(WasmValue::I64(a.wrapping_div(b)));
         }
@@ -263,8 +272,16 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
         0x93 => bin_f32!(|a: f32, b: f32| a - b),
         0x94 => bin_f32!(|a: f32, b: f32| a * b),
         0x95 => bin_f32!(|a: f32, b: f32| a / b),
-        0x96 => bin_f32!(|a: f32, b: f32| a.min(b)),
-        0x97 => bin_f32!(|a: f32, b: f32| a.max(b)),
+        0x96 => bin_f32!(|a: f32, b: f32| if a.is_nan() || b.is_nan() {
+            f32::NAN
+        } else {
+            a.min(b)
+        }),
+        0x97 => bin_f32!(|a: f32, b: f32| if a.is_nan() || b.is_nan() {
+            f32::NAN
+        } else {
+            a.max(b)
+        }),
         0x98 => bin_f32!(|a: f32, b: f32| a.copysign(b)),
         0x99 => {
             let a = pop(stack)?.as_f64_pub();
@@ -298,8 +315,16 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
         0xA1 => bin_f64!(|a: f64, b: f64| a - b),
         0xA2 => bin_f64!(|a: f64, b: f64| a * b),
         0xA3 => bin_f64!(|a: f64, b: f64| a / b),
-        0xA4 => bin_f64!(|a: f64, b: f64| a.min(b)),
-        0xA5 => bin_f64!(|a: f64, b: f64| a.max(b)),
+        0xA4 => bin_f64!(|a: f64, b: f64| if a.is_nan() || b.is_nan() {
+            f64::NAN
+        } else {
+            a.min(b)
+        }),
+        0xA5 => bin_f64!(|a: f64, b: f64| if a.is_nan() || b.is_nan() {
+            f64::NAN
+        } else {
+            a.max(b)
+        }),
         0xA6 => bin_f64!(|a: f64, b: f64| a.copysign(b)),
         0xA7 => {
             let a = pop(stack)?.as_i64_pub();
@@ -307,19 +332,19 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
         }
         0xA8 => {
             let a = pop(stack)?.as_f32_pub();
-            stack.push(WasmValue::I32(a as i32));
+            stack.push(WasmValue::I32(trunc_i32(f64::from(a))?));
         }
         0xA9 => {
             let a = pop(stack)?.as_f32_pub();
-            stack.push(WasmValue::I32(a as u32 as i32));
+            stack.push(WasmValue::I32(trunc_u32(f64::from(a))? as i32));
         }
         0xAA => {
             let a = pop(stack)?.as_f64_pub();
-            stack.push(WasmValue::I32(a as i32));
+            stack.push(WasmValue::I32(trunc_i32(a)?));
         }
         0xAB => {
             let a = pop(stack)?.as_f64_pub();
-            stack.push(WasmValue::I32(a as u32 as i32));
+            stack.push(WasmValue::I32(trunc_u32(a)? as i32));
         }
         0xAC => {
             let a = pop(stack)?.as_i32_pub();
@@ -331,19 +356,19 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
         }
         0xAE => {
             let a = pop(stack)?.as_f32_pub();
-            stack.push(WasmValue::I64(a as i64));
+            stack.push(WasmValue::I64(trunc_i64(f64::from(a))?));
         }
         0xAF => {
             let a = pop(stack)?.as_f32_pub();
-            stack.push(WasmValue::I64(a as u64 as i64));
+            stack.push(WasmValue::I64(trunc_u64(f64::from(a))? as i64));
         }
         0xB0 => {
             let a = pop(stack)?.as_f64_pub();
-            stack.push(WasmValue::I64(a as i64));
+            stack.push(WasmValue::I64(trunc_i64(a)?));
         }
         0xB1 => {
             let a = pop(stack)?.as_f64_pub();
-            stack.push(WasmValue::I64(a as u64 as i64));
+            stack.push(WasmValue::I64(trunc_u64(a)? as i64));
         }
         0xB2 => {
             let a = pop(stack)?.as_i32_pub();
@@ -408,10 +433,10 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
             stack.push(match code {
                 0x100 => WasmValue::I32(clamp_i32(f)),
                 0x101 => WasmValue::I32(clamp_u32(f) as i32),
-                0x102 => WasmValue::I64(clamp_i64(f)),
-                0x103 => WasmValue::I64(clamp_u64(f) as i64),
-                0x104 => WasmValue::I32(clamp_i32(f)),
-                0x105 => WasmValue::I32(clamp_u32(f) as i32),
+                0x102 => WasmValue::I32(clamp_i32(f)),
+                0x103 => WasmValue::I32(clamp_u32(f) as i32),
+                0x104 => WasmValue::I64(clamp_i64(f)),
+                0x105 => WasmValue::I64(clamp_u64(f) as i64),
                 0x106 => WasmValue::I64(clamp_i64(f)),
                 _ => WasmValue::I64(clamp_u64(f) as i64),
             });
@@ -419,37 +444,4 @@ pub(super) fn exec_numeric(stack: &mut Vec<WasmValue>, code: u16) -> Result<(), 
         _ => return Err(format!("unsupported wasm numeric opcode 0x{code:02x}")),
     }
     Ok(())
-}
-
-fn clamp_i32(f: f64) -> i32 {
-    if f.is_nan() {
-        0
-    } else {
-        f.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32
-    }
-}
-fn clamp_u32(f: f64) -> u32 {
-    if f.is_nan() || f <= 0.0 {
-        0
-    } else if f >= f64::from(u32::MAX) {
-        u32::MAX
-    } else {
-        f as u32
-    }
-}
-fn clamp_i64(f: f64) -> i64 {
-    if f.is_nan() {
-        0
-    } else {
-        f.clamp(i64::MIN as f64, i64::MAX as f64) as i64
-    }
-}
-fn clamp_u64(f: f64) -> u64 {
-    if f.is_nan() || f <= 0.0 {
-        0
-    } else if f >= u64::MAX as f64 {
-        u64::MAX
-    } else {
-        f as u64
-    }
 }

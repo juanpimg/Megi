@@ -241,3 +241,144 @@ pub(super) enum Op {
     F64Const(f64),
     Numeric(u16),
 }
+
+/// Trapping float->int truncations (Core §4.5.2): NaN and out-of-range
+/// results trap instead of saturating like Rust `as` casts do.
+pub(super) fn trunc_i32(f: f64) -> Result<i32, String> {
+    let t = f.trunc();
+    if f.is_nan() {
+        Err("invalid conversion to integer".to_owned())
+    } else if t < f64::from(i32::MIN) || t > f64::from(i32::MAX) {
+        Err("integer overflow".to_owned())
+    } else {
+        Ok(t as i32)
+    }
+}
+
+pub(super) fn trunc_u32(f: f64) -> Result<u32, String> {
+    let t = f.trunc();
+    if f.is_nan() {
+        Err("invalid conversion to integer".to_owned())
+    } else if t < 0.0 || t > f64::from(u32::MAX) {
+        Err("integer overflow".to_owned())
+    } else {
+        Ok(t as u32)
+    }
+}
+
+pub(super) fn trunc_i64(f: f64) -> Result<i64, String> {
+    let t = f.trunc();
+    if f.is_nan() {
+        Err("invalid conversion to integer".to_owned())
+    } else if t < -9_223_372_036_854_775_808.0 || t >= 9_223_372_036_854_775_808.0 {
+        Err("integer overflow".to_owned())
+    } else {
+        Ok(t as i64)
+    }
+}
+
+pub(super) fn trunc_u64(f: f64) -> Result<u64, String> {
+    let t = f.trunc();
+    if f.is_nan() {
+        Err("invalid conversion to integer".to_owned())
+    } else if t < 0.0 || t >= 18_446_744_073_709_551_616.0 {
+        Err("integer overflow".to_owned())
+    } else {
+        Ok(t as u64)
+    }
+}
+
+pub(super) fn clamp_i32(f: f64) -> i32 {
+    if f.is_nan() {
+        0
+    } else {
+        f.clamp(f64::from(i32::MIN), f64::from(i32::MAX)) as i32
+    }
+}
+pub(super) fn clamp_u32(f: f64) -> u32 {
+    if f.is_nan() || f <= 0.0 {
+        0
+    } else if f >= f64::from(u32::MAX) {
+        u32::MAX
+    } else {
+        f as u32
+    }
+}
+pub(super) fn clamp_i64(f: f64) -> i64 {
+    if f.is_nan() {
+        0
+    } else {
+        f.clamp(i64::MIN as f64, i64::MAX as f64) as i64
+    }
+}
+pub(super) fn clamp_u64(f: f64) -> u64 {
+    if f.is_nan() || f <= 0.0 {
+        0
+    } else if f >= u64::MAX as f64 {
+        u64::MAX
+    } else {
+        f as u64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::wasm_numeric::exec_numeric;
+    use super::WasmValue;
+
+    fn run(code: u16, values: &[WasmValue]) -> Result<Vec<WasmValue>, String> {
+        let mut stack = values.to_vec();
+        exec_numeric(&mut stack, code)?;
+        Ok(stack)
+    }
+
+    #[test]
+    fn trunc_sat_result_types_match_the_opcode_table() {
+        // 0xFC 2 = i32.trunc_sat_f64_s, 4 = i64.trunc_sat_f32_s (Core §4.5.2).
+        assert_eq!(
+            run(0x102, &[WasmValue::F64(3.7)]).expect("trunc_sat f64_s"),
+            vec![WasmValue::I32(3)]
+        );
+        assert_eq!(
+            run(0x104, &[WasmValue::F32(3.7)]).expect("trunc_sat f32_s i64"),
+            vec![WasmValue::I64(3)]
+        );
+        assert_eq!(
+            run(0x103, &[WasmValue::F64(3.7)]).expect("trunc_sat f64_u"),
+            vec![WasmValue::I32(3)]
+        );
+        assert_eq!(
+            run(0x105, &[WasmValue::F32(3.7)]).expect("trunc_sat f32_u i64"),
+            vec![WasmValue::I64(3)]
+        );
+    }
+
+    #[test]
+    fn trunc_traps_on_nan_and_overflow() {
+        assert!(run(0xAA, &[WasmValue::F64(f64::NAN)]).is_err());
+        assert!(run(0xAA, &[WasmValue::F64(3.0e9)]).is_err());
+        assert!(run(0xAB, &[WasmValue::F64(-1.0)]).is_err());
+        assert_eq!(
+            run(0xAA, &[WasmValue::F64(-3.7)]).expect("in-range trunc"),
+            vec![WasmValue::I32(-3)]
+        );
+    }
+
+    #[test]
+    fn div_s_traps_on_min_over_minus_one() {
+        assert!(run(0x6D, &[WasmValue::I32(i32::MIN), WasmValue::I32(-1)]).is_err());
+        assert!(run(0x7F, &[WasmValue::I64(i64::MIN), WasmValue::I64(-1)]).is_err());
+        assert_eq!(
+            run(0x6D, &[WasmValue::I32(7), WasmValue::I32(2)]).expect("div"),
+            vec![WasmValue::I32(3)]
+        );
+    }
+
+    #[test]
+    fn float_min_max_propagate_nan() {
+        let out = run(0x96, &[WasmValue::F32(f32::NAN), WasmValue::F32(1.0)]).expect("min");
+        assert!(matches!(out[0], WasmValue::F32(f) if f.is_nan()));
+        let out = run(0xA5, &[WasmValue::F64(1.0), WasmValue::F64(f64::NAN)]).expect("max");
+        assert!(matches!(out[0], WasmValue::F64(f) if f.is_nan()));
+    }
+}
