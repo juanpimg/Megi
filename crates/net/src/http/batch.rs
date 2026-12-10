@@ -27,6 +27,7 @@ pub type BatchResource = (u16, Vec<u8>, String);
 pub fn fetch_h2_same_origin_batch(
     urls: &[Url],
     options: &FetchOptions,
+    use_cors: bool,
 ) -> Option<Vec<Result<BatchResource, FetchError>>> {
     // This path only serves no-CORS requests, so an `Origin` value in the loader
     // options is intentionally ignored (no Origin is sent and no CORS check applies).
@@ -80,9 +81,13 @@ pub fn fetch_h2_same_origin_batch(
         common_headers.push(("Accept-Encoding".to_owned(), value.to_owned()));
     }
 
+    let origin = use_cors.then_some(options.origin.as_deref()).flatten();
     let mut requests = Vec::with_capacity(urls.len());
     for url in urls {
         let mut headers = common_headers.clone();
+        if let Some(origin) = origin {
+            headers.push(("Origin".to_owned(), origin.to_owned()));
+        }
         if let Some(referrer) = &options.referrer
             && let Some(referer) = referrer.referer_for(url)
         {
@@ -108,10 +113,13 @@ pub fn fetch_h2_same_origin_batch(
     };
     let responses = crate::h2::client::request_many_owned(&mut stream, requests, &limits).ok()?;
     let mut out = Vec::with_capacity(urls.len());
-    for response in responses {
+    for (url, response) in urls.iter().zip(responses) {
         let response = response.ok()?;
         if (300..400).contains(&response.status) {
             return None;
+        }
+        if let Some(origin) = origin {
+            crate::cors::validate_response(url, origin, &response.headers, false).ok()?;
         }
         let content_type = content_type(&response.headers);
         let body = decode_response_body(&response.headers, response.body, options).ok()?;

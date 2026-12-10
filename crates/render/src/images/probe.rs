@@ -121,7 +121,8 @@ pub(crate) fn probe_requests_with_loader(
         if unique.len() < 2 {
             continue;
         }
-        if let Some(results) = megi_net::http::fetch_h2_same_origin_batch(&unique, &options) {
+        if let Some(results) = megi_net::http::fetch_h2_same_origin_batch(&unique, &options, false)
+        {
             for (position, result) in results.into_iter().enumerate() {
                 // A failed stream falls back to the regular loader for those indices.
                 let Ok((status, bytes, content_type)) = result else {

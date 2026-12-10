@@ -17,7 +17,7 @@ use super::state::{
 };
 use super::styles::{
     StyleSummary, collect_styles_cached, document_csp, finalize_resolved_styles,
-    resolve_base_styles_with_state,
+    resolve_base_styles_with_state_parallel,
 };
 use crate::{RenderError, ScriptingMode};
 use crate::{frames, scripts, stylesheets, webfonts};
@@ -128,7 +128,7 @@ pub(crate) fn run_script_stage<'a>(
         ) {
             styles_fetch = fetch_time;
             let collection = Arc::new(collection);
-            let (base_styles, base_pseudos) = resolve_base_styles_with_state(
+            let (base_styles, base_pseudos) = resolve_base_styles_with_state_parallel(
                 &document,
                 &collection,
                 megi_css::StateContext::new(),
@@ -136,6 +136,9 @@ pub(crate) fn run_script_stage<'a>(
                     options.viewport.width as f32,
                     options.viewport.height as f32,
                 ),
+                options
+                    .execution_profile
+                    .resolved_threads(options.parallel_threads),
             );
             let base_styles_arc = Arc::new(base_styles);
             let base_pseudos_arc = Arc::new(base_pseudos);
