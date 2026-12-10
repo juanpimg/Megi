@@ -39,6 +39,9 @@ impl<'a> Parser<'a> {
         is_async: bool,
     ) -> Result<FunctionAst, VmError> {
         self.expect(TokenKind::Function)?;
+        // Generators are lowered as synchronous functions here: their body
+        // still throws/returns at call time, which is observable in Test262.
+        self.eat(TokenKind::Star)?;
         let name = if self.cur.kind == TokenKind::Ident {
             let tok = self.advance()?;
             Some(self.slice(tok.span).to_owned())
