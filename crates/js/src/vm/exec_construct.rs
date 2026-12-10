@@ -200,6 +200,18 @@ impl Vm {
     /// `Function` constructor objects (marker ids 241..=243).
     pub(super) fn construct_builtin(&mut self, id: u16, args: &[Value]) -> Value {
         match id {
+            550 => {
+                let length = args
+                    .first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .to_f64(&self.heap)
+                    .max(0.0) as usize;
+                Value::Obj(
+                    self.heap
+                        .alloc_array(vec![Value::Int(0); length.min(1_000_000)]),
+                )
+            }
             241 => match args.first().copied() {
                 // Object(symbol) boxes the symbol; passing the same marked
                 // object through would keep `typeof` as "symbol" (§20.4.3).

@@ -356,7 +356,7 @@ impl Vm {
         self.last_error.is_some()
     }
 
-    fn type_error_value(&mut self, message: &str) -> VmError {
+    pub(super) fn type_error_value(&mut self, message: &str) -> VmError {
         let message = Value::Str(self.heap.intern(message));
         let error = error_builtin(91, Value::Undefined, &[message], &mut self.heap);
         VmError::Thrown(error)

@@ -452,6 +452,31 @@ fn handle_get_context(
     heap: &mut Heap,
 ) -> Value {
     let kind = args.first().map_or_else(String::new, |v| v.format(heap));
+    if kind == "webgl" || kind == "experimental-webgl" {
+        // Minimal WebGL API surface: the engine has no GPU backend yet, so
+        // buffer commands are no-ops and getError always reports NO_ERROR.
+        let context = heap.alloc_object(None);
+        for (name, id) in [
+            ("getError", 540_u16),
+            ("createBuffer", 541),
+            ("bindBuffer", 542),
+            ("bufferData", 543),
+            ("bufferSubData", 544),
+        ] {
+            let key = heap.intern(name);
+            heap.set_prop(context, key, Value::NativeFunc(id));
+        }
+        for (name, value) in [
+            ("ARRAY_BUFFER", 34962),
+            ("ELEMENT_ARRAY_BUFFER", 34963),
+            ("STATIC_DRAW", 35044),
+            ("DYNAMIC_DRAW", 35048),
+        ] {
+            let key = heap.intern(name);
+            heap.set_prop(context, key, Value::Int(value));
+        }
+        return Value::Obj(context);
+    }
     if kind != "2d" {
         return Value::Null;
     }

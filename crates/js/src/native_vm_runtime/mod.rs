@@ -156,7 +156,7 @@ impl JsRuntime {
 
     /// Evaluates a classic script against the persistent realm and DOM document.
     pub fn eval(&mut self, script: &str, _source_name: &str) -> Result<String, JsError> {
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations;
+        self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
         self.inner.vm.budget.max_call_depth = self.budget.recursion_limit.max(64);
         match self.inner.eval(script) {
             Ok(out) => Ok(out),
@@ -196,7 +196,7 @@ impl JsRuntime {
         budget: &Budget,
     ) -> Result<ModuleOutcome, JsError> {
         self.set_budget(*budget);
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations;
+        self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
         modules::eval_module_graph(
             &mut self.inner,
             source,

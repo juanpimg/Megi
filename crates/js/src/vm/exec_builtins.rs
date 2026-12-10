@@ -28,6 +28,17 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, console_key, Value::Obj(console));
 
+        // WebGL interface namespace (ECMA-262 global bindings for the stub
+        // context installed by canvas.getContext("webgl")).
+        let float32_key = self.heap.intern("Float32Array");
+        self.heap
+            .set_prop(self.global_obj, float32_key, Value::NativeFunc(550));
+        let webgl = self.heap.alloc_object(None);
+        let no_error = self.heap.intern("NO_ERROR");
+        self.heap.set_prop(webgl, no_error, Value::Int(0));
+        let webgl_key = self.heap.intern("WebGLRenderingContext");
+        self.heap
+            .set_prop(self.global_obj, webgl_key, Value::Obj(webgl));
         let math = self.heap.alloc_object(None);
         for (name, id) in [
             ("floor", 1_u16),
@@ -733,6 +744,123 @@ impl Vm {
                         })
                         .collect();
                     return Value::Str(self.heap.intern(&text));
+                }
+                if id == 350 || id == 351 {
+                    let input = args
+                        .first()
+                        .copied()
+                        .unwrap_or(Value::Undefined)
+                        .format(&self.heap);
+                    if id == 351 {
+                        // WindowOrWorkerGlobalScope.btoa: Latin-1 code units,
+                        // not UTF-8 bytes (HTML §8.3.1).
+                        let mut bytes = Vec::with_capacity(input.len());
+                        for ch in input.chars() {
+                            let code = u32::from(ch);
+                            if code > 255 {
+                                let message = Value::Str(self.heap.intern("InvalidCharacterError"));
+                                let error = super::exec_collections::error_builtin(
+                                    90,
+                                    Value::Undefined,
+                                    &[message],
+                                    &mut self.heap,
+                                );
+                                if let Value::Obj(object) = error {
+                                    let name_key = self.heap.intern("name");
+                                    let name_id = self.heap.intern("InvalidCharacterError");
+                                    self.heap.set_prop(object, name_key, Value::Str(name_id));
+                                }
+                                self.last_error = Some(super::VmError::Thrown(error));
+                                return Value::Undefined;
+                            }
+                            bytes.push(code as u8);
+                        }
+                        const TABLE: &[u8; 64] =
+                            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+                        let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+                        for chunk in bytes.chunks(3) {
+                            let n = (u32::from(chunk[0]) << 16)
+                                | (u32::from(chunk.get(1).copied().unwrap_or(0)) << 8)
+                                | u32::from(chunk.get(2).copied().unwrap_or(0));
+                            out.push(TABLE[((n >> 18) & 63) as usize] as char);
+                            out.push(TABLE[((n >> 12) & 63) as usize] as char);
+                            out.push(if chunk.len() > 1 {
+                                TABLE[((n >> 6) & 63) as usize] as char
+                            } else {
+                                '='
+                            });
+                            out.push(if chunk.len() > 2 {
+                                TABLE[(n & 63) as usize] as char
+                            } else {
+                                '='
+                            });
+                        }
+                        return Value::Str(self.heap.intern(&out));
+                    }
+                    // atob: forgiving-base64 then map each byte to its Latin-1
+                    // code point instead of interpreting it as UTF-8.
+                    let filtered: Vec<u8> = input
+                        .bytes()
+                        .filter(|byte| !byte.is_ascii_whitespace())
+                        .collect();
+                    let value = |byte: u8| -> Option<u32> {
+                        Some(match byte {
+                            b'A'..=b'Z' => u32::from(byte - b'A'),
+                            b'a'..=b'z' => u32::from(byte - b'a' + 26),
+                            b'0'..=b'9' => u32::from(byte - b'0' + 52),
+                            b'+' => 62,
+                            b'/' => 63,
+                            b'=' => 0,
+                            _ => return None,
+                        })
+                    };
+                    if !filtered.len().is_multiple_of(4) {
+                        {
+                            self.last_error = Some(self.type_error_value("InvalidCharacterError"));
+                            return Value::Undefined;
+                        }
+                    }
+                    let mut decoded = String::new();
+                    for chunk in filtered.as_chunks::<4>().0 {
+                        let (Some(a), Some(b), Some(c), Some(d)) = (
+                            value(chunk[0]),
+                            value(chunk[1]),
+                            value(chunk[2]),
+                            value(chunk[3]),
+                        ) else {
+                            self.last_error = Some(self.type_error_value("InvalidCharacterError"));
+                            return Value::Undefined;
+                        };
+                        let n = (a << 18) | (b << 12) | (c << 6) | d;
+                        decoded.push(char::from_u32((n >> 16) & 0xff).unwrap_or('\u{fffd}'));
+                        if chunk[2] != b'=' {
+                            decoded.push(char::from_u32((n >> 8) & 0xff).unwrap_or('\u{fffd}'));
+                        }
+                        if chunk[3] != b'=' {
+                            decoded.push(char::from_u32(n & 0xff).unwrap_or('\u{fffd}'));
+                        }
+                    }
+                    return Value::Str(self.heap.intern(&decoded));
+                }
+                if id == 550 {
+                    let length = args
+                        .first()
+                        .copied()
+                        .unwrap_or(Value::Undefined)
+                        .to_f64(&self.heap)
+                        .max(0.0) as usize;
+                    let elements = vec![Value::Int(0); length.min(1_000_000)];
+                    return Value::Obj(self.heap.alloc_array(elements));
+                }
+                if (540..=544).contains(&id) {
+                    return match id {
+                        540 => Value::Int(0),
+                        541 => {
+                            let buffer = self.heap.alloc_object(None);
+                            Value::Obj(buffer)
+                        }
+                        _ => Value::Undefined,
+                    };
                 }
                 if id >= 52 {
                     let owned = args.to_vec();
