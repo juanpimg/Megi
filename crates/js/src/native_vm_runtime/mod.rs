@@ -3,6 +3,7 @@
 
 mod frames;
 mod module_dynamic;
+mod module_entry;
 mod module_rewrite;
 mod module_scan;
 pub mod modules;
@@ -10,6 +11,7 @@ mod providers;
 mod service_worker;
 pub mod types;
 mod workers;
+mod ws_poll;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -17,15 +19,15 @@ use std::time::Duration;
 
 use megi_core::{Document, NodeId};
 
-use crate::ModuleOutcome;
 use crate::ScriptSourceCache;
 use crate::error::JsError;
 use crate::host::ConsoleEntry;
 use crate::import_map::ImportMap;
 use crate::providers::{FrameLoader, ModuleLoader, ModuleResolver, WorkerLoader};
-use crate::vm::{DomRuntime, ListenerTarget, NativeHostState, UiEventFields, VmError};
+use crate::vm::{DomRuntime, ListenerTarget, NativeHostState};
 
 pub use types::*;
+use types::{map_ui_event_kind, map_vm_error};
 
 /// Boa-free JavaScript runtime backed directly by Megi's safe-Rust VM.
 pub struct JsRuntime {
@@ -199,86 +201,6 @@ impl JsRuntime {
     }
 
     /// Evaluates an ES module graph in topological order.
-    pub fn eval_module(
-        &mut self,
-        source: &str,
-        source_name: &str,
-        base_url: &str,
-        budget: &Budget,
-    ) -> Result<ModuleOutcome, JsError> {
-        self.set_budget(*budget);
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
-        // Synchronous evaluator: cycles are rejected by design (snapshot
-        // bindings), top-level await belongs to the async entry points.
-        let (outcome, _) = modules::eval_module_graph(
-            &mut self.inner,
-            source,
-            source_name,
-            base_url,
-            self.import_map.as_ref(),
-            self.module_resolver.as_ref(),
-            self.module_loader.as_ref(),
-            false,
-            false,
-            ModuleAsyncBudget::default(),
-        )?;
-        Ok(outcome)
-    }
-
-    pub fn eval_module_async(
-        &mut self,
-        source: &str,
-        source_name: &str,
-        base_url: &str,
-        budget: &Budget,
-    ) -> Result<ModuleOutcome, JsError> {
-        self.set_budget(*budget);
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
-        let (outcome, _) = modules::eval_module_graph(
-            &mut self.inner,
-            source,
-            source_name,
-            base_url,
-            self.import_map.as_ref(),
-            self.module_resolver.as_ref(),
-            self.module_loader.as_ref(),
-            true,
-            true,
-            ModuleAsyncBudget::default(),
-        )?;
-        Ok(outcome)
-    }
-
-    pub fn eval_module_async_with_budget(
-        &mut self,
-        source: &str,
-        source_name: &str,
-        base_url: &str,
-        budget: &Budget,
-        timer_budget: ModuleAsyncBudget,
-    ) -> Result<ModuleAsyncOutcome, JsError> {
-        self.set_budget(*budget);
-        self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
-        let (outcome, timer_tasks) = modules::eval_module_graph(
-            &mut self.inner,
-            source,
-            source_name,
-            base_url,
-            self.import_map.as_ref(),
-            self.module_resolver.as_ref(),
-            self.module_loader.as_ref(),
-            true,
-            true,
-            timer_budget,
-        )?;
-        Ok(ModuleAsyncOutcome {
-            outcome,
-            timer_tasks,
-            virtual_time_ms: 0,
-            limited: false,
-        })
-    }
-
     pub fn install_document(&mut self, document: Document) -> Document {
         self.inner.replace_document(document)
     }
@@ -513,61 +435,5 @@ impl JsRuntime {
                 }
             })
             .collect()
-    }
-}
-
-fn map_ui_event_kind(kind: &JsUiEventKind) -> UiEventFields {
-    match kind {
-        JsUiEventKind::Simple => UiEventFields::Simple,
-        JsUiEventKind::Keyboard {
-            key,
-            code,
-            ctrl_key,
-            shift_key,
-            alt_key,
-            meta_key,
-            repeat,
-        } => UiEventFields::Keyboard {
-            key: key.clone(),
-            code: code.clone(),
-            ctrl_key: *ctrl_key,
-            shift_key: *shift_key,
-            alt_key: *alt_key,
-            meta_key: *meta_key,
-            repeat: *repeat,
-        },
-        JsUiEventKind::Input { data, input_type } => UiEventFields::Input {
-            data: data.clone(),
-            input_type: input_type.clone(),
-        },
-        JsUiEventKind::Focus => UiEventFields::Focus,
-        JsUiEventKind::Composition { data } => UiEventFields::Composition { data: data.clone() },
-        JsUiEventKind::Animation {
-            animation_name,
-            elapsed_time,
-            pseudo_element,
-        } => UiEventFields::Animation {
-            animation_name: animation_name.clone(),
-            elapsed_time: *elapsed_time,
-            pseudo_element: pseudo_element.clone(),
-        },
-        JsUiEventKind::Transition {
-            property_name,
-            elapsed_time,
-            pseudo_element,
-        } => UiEventFields::Transition {
-            property_name: property_name.clone(),
-            elapsed_time: *elapsed_time,
-            pseudo_element: pseudo_element.clone(),
-        },
-    }
-}
-
-fn map_vm_error(err: VmError) -> JsError {
-    match err {
-        VmError::Syntax { message, .. } => JsError::Syntax(message),
-        VmError::BudgetExceeded(msg) => JsError::Budget(msg.to_owned()),
-        VmError::Reference(msg) | VmError::Type(msg) => JsError::Runtime(msg),
-        VmError::Thrown(value) => JsError::Runtime(format!("{value:?}")),
     }
 }

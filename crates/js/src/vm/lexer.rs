@@ -1,15 +1,16 @@
 //! Byte-oriented JavaScript lexer with O(n) brace-body skipping for lazy parsing.
 
+use super::lexer_helpers::{is_ident_continue, is_ident_start, is_operand_end, regex_allowed_here};
 use super::token::{Span, Token, TokenKind, VmError};
 
 /// Zero-copy JavaScript lexer operating over UTF-8 source text.
 #[derive(Clone)]
 pub struct Lexer<'a> {
-    src: &'a [u8],
-    pos: usize,
-    line_before: bool,
+    pub(super) src: &'a [u8],
+    pub(super) pos: usize,
+    pub(super) line_before: bool,
     /// Previous token kind, used to distinguish `/regex/` from division.
-    prev: Option<TokenKind>,
+    pub(super) prev: Option<TokenKind>,
 }
 
 impl<'a> Lexer<'a> {
@@ -189,7 +190,7 @@ impl<'a> Lexer<'a> {
         })
     }
 
-    fn peek_is_digit(&self, offset: usize) -> bool {
+    pub(super) fn peek_is_digit(&self, offset: usize) -> bool {
         self.src
             .get(self.pos + offset)
             .is_some_and(u8::is_ascii_digit)
@@ -293,103 +294,6 @@ impl<'a> Lexer<'a> {
             message: "unterminated template literal".to_owned(),
             offset: start,
         })
-    }
-
-    fn scan_number(&mut self) -> Result<(), VmError> {
-        if self.src[self.pos] == b'0' {
-            match self.src.get(self.pos + 1).copied() {
-                Some(b'x' | b'X') => {
-                    return self.scan_radix(2, |c| c.is_ascii_hexdigit() || c == b'_');
-                }
-                Some(b'b' | b'B') => {
-                    return self.scan_radix(2, |c| c == b'0' || c == b'1' || c == b'_');
-                }
-                Some(b'o' | b'O') => {
-                    return self.scan_radix(2, |c| (b'0'..=b'7').contains(&c) || c == b'_');
-                }
-                _ => {}
-            }
-        }
-        self.scan_digits();
-        if self.src.get(self.pos) == Some(&b'.') {
-            self.pos += 1;
-            self.scan_digits();
-        }
-        if matches!(self.src.get(self.pos), Some(b'e' | b'E')) {
-            self.pos += 1;
-            if matches!(self.src.get(self.pos), Some(b'+' | b'-')) {
-                self.pos += 1;
-            }
-            if !self.peek_is_digit(0) {
-                return Err(VmError::Syntax {
-                    message: "invalid numeric exponent".to_owned(),
-                    offset: self.pos as u32,
-                });
-            }
-            self.scan_digits();
-        }
-        // ECMA-262 §12.9: the `n` suffix makes a decimal literal a BigInt.
-        if self.src.get(self.pos) == Some(&b'n') {
-            self.pos += 1;
-        }
-        Ok(())
-    }
-
-    fn scan_radix(&mut self, prefix_len: usize, pred: impl Fn(u8) -> bool) -> Result<(), VmError> {
-        let start = self.pos as u32;
-        self.pos += prefix_len;
-        let begin = self.pos;
-        while self.src.get(self.pos).copied().is_some_and(&pred) {
-            self.pos += 1;
-        }
-        if self.pos == begin {
-            return Err(VmError::Syntax {
-                message: "empty radix number literal".to_owned(),
-                offset: start,
-            });
-        }
-        // BigInt suffix on hexadecimal/binary/octal literals.
-        if self.src.get(self.pos) == Some(&b'n') {
-            self.pos += 1;
-        }
-        Ok(())
-    }
-
-    fn scan_digits(&mut self) {
-        while let Some(&b) = self.src.get(self.pos) {
-            if b.is_ascii_digit() || b == b'_' {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-    }
-
-    /// Consumes a `\uHHHH` or `\u{HHHH...}` sequence at the cursor.
-    fn skip_unicode_escape(&mut self) -> bool {
-        if self.src.get(self.pos) != Some(&b'\\') || self.src.get(self.pos + 1) != Some(&b'u') {
-            return false;
-        }
-        let mut cursor = self.pos + 2;
-        if self.src.get(cursor) == Some(&b'{') {
-            cursor += 1;
-            while cursor < self.src.len() && self.src[cursor].is_ascii_hexdigit() {
-                cursor += 1;
-            }
-            if self.src.get(cursor) != Some(&b'}') {
-                return false;
-            }
-            cursor += 1;
-        } else {
-            for _ in 0..4 {
-                if !self.src.get(cursor).is_some_and(u8::is_ascii_hexdigit) {
-                    return false;
-                }
-                cursor += 1;
-            }
-        }
-        self.pos = cursor;
-        true
     }
 
     fn scan_ident(&mut self) -> TokenKind {
@@ -513,57 +417,4 @@ impl<'a> Lexer<'a> {
         self.pos += len;
         Ok(kind)
     }
-}
-
-fn is_operand_end(kind: TokenKind) -> bool {
-    matches!(
-        kind,
-        TokenKind::Ident
-            | TokenKind::Number
-            | TokenKind::String
-            | TokenKind::Template
-            | TokenKind::RegExp
-            | TokenKind::RParen
-            | TokenKind::RBracket
-            | TokenKind::RBrace
-            | TokenKind::True
-            | TokenKind::False
-            | TokenKind::Null
-            | TokenKind::This
-    )
-}
-
-/// Whether a `/` at this point of a skipped body opens a regex literal:
-/// true unless the previous significant token clearly ends an expression.
-fn regex_allowed_here(prev_byte: Option<u8>, prev_word: &[u8]) -> bool {
-    match prev_byte {
-        None => true,
-        Some(b) if b.is_ascii_alphanumeric() || b == b'_' || b == b'$' => matches!(
-            prev_word,
-            b"return"
-                | b"typeof"
-                | b"instanceof"
-                | b"in"
-                | b"of"
-                | b"new"
-                | b"delete"
-                | b"void"
-                | b"yield"
-                | b"await"
-                | b"case"
-                | b"throw"
-                | b"do"
-                | b"else"
-        ),
-        Some(b')' | b']' | b'"' | b'\'' | b'`') => false,
-        Some(_) => true,
-    }
-}
-
-fn is_ident_start(b: u8) -> bool {
-    b.is_ascii_alphabetic() || b == b'_' || b == b'$' || b >= 0x80
-}
-
-fn is_ident_continue(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b >= 0x80
 }
