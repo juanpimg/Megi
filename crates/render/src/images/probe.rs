@@ -62,11 +62,26 @@ pub(crate) fn probe_image_sizes(
         .iter()
         .map(|(_, url, _, use_cors)| (url, *use_cors, false))
         .collect();
+    let cache_hits_before = loader.cache_hits();
     let loaded = loader.load_many_checked(&batch);
-    for ((node_id, _url, density, _use_cors), resource) in requests.into_iter().zip(loaded) {
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "probe: requests={} cache_hits={} -> {}",
+            batch.len(),
+            cache_hits_before,
+            loader.cache_hits()
+        );
+    }
+    for ((node_id, url, density, use_cors), resource) in requests.into_iter().zip(loaded) {
         let Ok(resource) = resource else {
             continue;
         };
+        // The image stage runs moments later; hand it these bytes so a `no-cache`
+        // response does not force one serial revalidation per image. CORS consumers
+        // are excluded because the probe fetched without an `Origin`.
+        if !use_cors {
+            loader.preload_no_cors(&url, std::sync::Arc::clone(&resource));
+        }
         let decoded = match limits.max_image_dim {
             Some(max_dim) => megi_image::decode_scaled(&resource.bytes, max_dim),
             None => megi_image::decode(&resource.bytes),

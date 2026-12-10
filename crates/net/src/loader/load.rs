@@ -81,6 +81,9 @@ impl ResourceLoader {
 
     /// Loads `url` in `no-cors` mode (without sending `Origin` or enforcing CORS).
     pub fn load_no_cors(&mut self, url: &Url) -> Result<Arc<Resource>, LoadError> {
+        if let Some(resource) = self.take_preloaded_no_cors(url) {
+            return Ok(resource);
+        }
         let saved_origin = self.options.origin.take();
         let result = self.load(url);
         self.options.origin = saved_origin;
@@ -169,6 +172,7 @@ impl ResourceLoader {
             if self.push_cache.contains_key(&key)
                 || self.cache.as_ref().is_some_and(|c| c.contains_key(&key))
                 || disk_hit
+                || (!use_cors && self.has_preloaded_no_cors_key(&key))
             {
                 results[idx] = Some(if use_cors {
                     self.load(url)
@@ -308,5 +312,21 @@ mod concurrency_tests {
         assert_eq!(batch_concurrency(0), 0);
         assert_eq!(batch_concurrency(13), MAX_BATCH_CONCURRENCY);
         assert_eq!(batch_concurrency(1_000), MAX_BATCH_CONCURRENCY);
+    }
+
+    #[test]
+    fn a_preloaded_no_cors_resource_is_served_without_network() {
+        let mut loader = ResourceLoader::without_cache();
+        let url = Url::parse("http://example.test/probe.png").expect("url");
+        let resource = std::sync::Arc::new(Resource {
+            status: 200,
+            url: url.clone(),
+            bytes: b"png".to_vec(),
+            content_type: "image/png".to_owned(),
+        });
+        loader.preload_no_cors(&url, std::sync::Arc::clone(&resource));
+        let loaded = loader.load_no_cors(&url).expect("probe response");
+        assert_eq!(loaded.bytes, b"png");
+        assert!(!loader.has_preloaded_no_cors_key(&url.cache_key()));
     }
 }

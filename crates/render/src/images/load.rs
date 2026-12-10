@@ -117,6 +117,7 @@ pub fn load_images_with_context(
     } else {
         Some(super::priority::band_margin(viewport))
     };
+    let collect_started = std::time::Instant::now();
     let collected = collect_responsive_image_sources_for_viewport(
         document,
         media,
@@ -218,9 +219,22 @@ pub fn load_images_with_context(
     // Enforce the image byte cap while fetching, not after every response has been
     // buffered (#1213). Restore the caller's cap afterwards so unrelated later fetches
     // keep their original limit.
+    let collect_time = collect_started.elapsed();
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
+    let cache_hits_before = loader.cache_hits();
+    let fetch_started = std::time::Instant::now();
     let loaded_resources = loader.load_many_checked(&requests);
+    let fetch_time = fetch_started.elapsed();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "images: requests={} cache_hits={} -> {}",
+            requests.len(),
+            cache_hits_before,
+            loader.cache_hits()
+        );
+    }
     loader.set_max_response_bytes(previous_cap);
+    let process_started = std::time::Instant::now();
 
     let css_size = |raw: (f32, f32), scale_density: bool, density: f32| -> (f32, f32) {
         if scale_density && density.is_finite() && density > 0.0 {
@@ -416,7 +430,10 @@ pub fn load_images_with_context(
 
     if trace {
         eprintln!(
-            "trace: images decode {decode_count} raster in {} ms, {svg_count} svg in {} ms",
+            "trace: images collect={:?} fetch={:?} process={:?}; decode {decode_count} raster in {} ms, {svg_count} svg in {} ms",
+            collect_time,
+            fetch_time,
+            process_started.elapsed(),
             decode_time.as_millis(),
             svg_time.as_millis()
         );

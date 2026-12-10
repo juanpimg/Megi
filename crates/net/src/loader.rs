@@ -214,6 +214,13 @@ pub struct ResourceLoader {
     pushed_discarded: usize,
     /// Encoded bytes currently held in the push cache.
     pushed_bytes: usize,
+    /// Responses fetched by the pre-script image probe for this page load. They are
+    /// served only to no-CORS image consumers and bypass HTTP cache freshness, so a
+    /// probe followed by a `no-cache` image stage does not revalidate every image
+    /// serially on the calling thread.
+    preloaded_no_cors: HashMap<String, Arc<Resource>>,
+    /// Encoded bytes currently held in `preloaded_no_cors`.
+    preloaded_no_cors_bytes: usize,
     /// Per-origin idle HTTP/1.1 keep-alive connections (R185).
     h1_pool: crate::http::H1Pool,
     /// Whether `file:` URLs may be loaded (default `true`; the renderer disables it for

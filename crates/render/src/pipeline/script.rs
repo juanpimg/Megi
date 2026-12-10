@@ -183,6 +183,10 @@ pub(crate) fn run_script_stage<'a>(
         &mut warnings,
     );
     let scripting_start = Instant::now();
+    let mut script_load_time = Duration::ZERO;
+    let mut probe_time = Duration::ZERO;
+    let mut forced_layout_time = Duration::ZERO;
+    let mut execute_time = Duration::ZERO;
     let (mut script_bytes, mut scripts_skipped) = (0usize, 0usize);
     let mut scripting_execution: Option<scripts::ScriptExecution> = None;
     #[cfg(feature = "js")]
@@ -206,6 +210,7 @@ pub(crate) fn run_script_stage<'a>(
         );
     }
     if script_requested && cfg!(feature = "js") {
+        let load_started = Instant::now();
         let load_report = if script_candidates.is_empty() {
             scripts::ScriptLoadReport::default()
         } else {
@@ -219,6 +224,7 @@ pub(crate) fn run_script_stage<'a>(
                 csp.as_ref(),
             )
         };
+        script_load_time = load_started.elapsed();
         script_bytes = load_report.script_bytes;
         scripts_skipped = load_report.skipped;
         let mut host_context = scripts::ScriptingHostContext::new(
@@ -248,6 +254,7 @@ pub(crate) fn run_script_stage<'a>(
             if let Some(styles) = pre_script_styles.clone() {
                 // Same loader as the resource stage: its HTTP cache turns the later image
                 // fetch into a hit, so probing sizes here costs no second download.
+                let probe_started = Instant::now();
                 let probed = crate::images::probe_image_sizes(
                     &document,
                     &base_url,
@@ -266,10 +273,12 @@ pub(crate) fn run_script_stage<'a>(
                     csp.as_ref(),
                     options.no_network,
                 );
+                probe_time = probe_started.elapsed();
                 image_sizes
                     .lock()
                     .unwrap_or_else(|poison| poison.into_inner())
                     .extend(probed);
+                let forced_layout_started = Instant::now();
                 super::forced_layout::install(
                     &mut host_context,
                     styles,
@@ -283,6 +292,7 @@ pub(crate) fn run_script_stage<'a>(
                     ),
                     Arc::clone(&image_sizes),
                 );
+                forced_layout_time = forced_layout_started.elapsed();
             }
             host_context.sandbox_flags = frame_ctx.sandbox_flags;
         }
@@ -325,6 +335,7 @@ pub(crate) fn run_script_stage<'a>(
             host_context.performance_profile =
                 options.execution_profile == crate::ExecutionProfile::Performance;
         }
+        let execute_started = Instant::now();
         let mut execution = scripts::execute_scripts(
             document,
             &document_url,
@@ -333,6 +344,7 @@ pub(crate) fn run_script_stage<'a>(
             &host_context,
             &mut script_warnings,
         );
+        execute_time = execute_started.elapsed();
         document = std::mem::take(&mut execution.document);
         #[cfg(feature = "js")]
         {
@@ -346,6 +358,12 @@ pub(crate) fn run_script_stage<'a>(
         warnings.extend(script_warnings);
     }
     let scripting_time = scripting_start.elapsed();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "scripting phase: load={script_load_time:?} probe={probe_time:?} \
+             forced_layout={forced_layout_time:?} execute={execute_time:?} total={scripting_time:?}"
+        );
+    }
     #[cfg(feature = "js")]
     let pre_scripted_frames: frames::PreScriptedFrameMap = scripting_execution
         .as_mut()

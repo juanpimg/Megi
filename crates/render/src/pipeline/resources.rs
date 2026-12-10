@@ -213,6 +213,7 @@ pub(crate) fn run_resource_stage<'a>(
     // image pays this layout once — it is bounded by the document it was already styling, and
     // it is measured inside `timings.images` together with the wave it feeds.
     let banded_references = !options.load_offscreen_images && image_bound.total() > 0;
+    let provisional_started = Instant::now();
     let provisional_layout = if banded_references
         || image_bound.needs_geometry(options.max_images, options.max_inline_svgs)
     {
@@ -227,6 +228,8 @@ pub(crate) fn run_resource_stage<'a>(
     } else {
         None
     };
+    let provisional_time = provisional_started.elapsed();
+    let load_images_started = Instant::now();
     // The canvas blit loop (js feature) mutates this; harmless in a JS-free build.
     #[cfg_attr(not(feature = "js"), allow(unused_mut))]
     let mut loaded_images = images::load_images_with_context(
@@ -255,6 +258,14 @@ pub(crate) fn run_resource_stage<'a>(
     );
     // The provisional box tree is only needed to rank; the final layout rebuilds it.
     drop(provisional_layout);
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "images phase: provisional={provisional_time:?} load={:?} total={:?} bound={}",
+            load_images_started.elapsed(),
+            images_start.elapsed(),
+            image_bound.total()
+        );
+    }
     let images_time = images_start.elapsed();
 
     // Blit script-painted canvas surfaces into the replaced-element image store (#1545). They
