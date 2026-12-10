@@ -422,8 +422,25 @@ impl Vm {
                 Some(Value::Obj(oid)) if self.heap.array_elements(oid).is_some()
             )),
             8 => {
-                let arr = self.heap.alloc_array(Vec::new());
-                Value::Obj(arr)
+                // ECMA-262 §19.1.2.14: own enumerable string keys in order.
+                let mut keys = Vec::new();
+                if let Some(Value::Obj(id)) = args.first().copied() {
+                    let mut props: Vec<(u32, super::value::StrId)> = self
+                        .heap
+                        .object(id)
+                        .map(|object| {
+                            self.heap
+                                .shape(object.shape)
+                                .props
+                                .iter()
+                                .map(|(&key, &slot)| (slot, key))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    props.sort_unstable_by_key(|(slot, _)| *slot);
+                    keys.extend(props.into_iter().map(|(_, key)| Value::Str(key)));
+                }
+                Value::Obj(self.heap.alloc_array(keys))
             }
             9 => Value::Bool(
                 args.first()

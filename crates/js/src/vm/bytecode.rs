@@ -333,6 +333,13 @@ pub enum Op {
         dst: u16,
         src: u16,
     },
+    /// Installs a compiled function as a getter/setter on an object literal.
+    SetAccessor {
+        obj: u16,
+        key: StrId,
+        src: u16,
+        is_get: bool,
+    },
     /// Creates an iterator record for `src` (`GetIterator`, ECMA-262 §7.4.2).
     GetIterator {
         dst: u16,

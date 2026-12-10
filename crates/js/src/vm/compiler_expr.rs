@@ -129,6 +129,26 @@ impl<'a> Compiler<'a> {
                         self.chunk.emit(Op::SpreadObject { dst, src: val_reg });
                         continue;
                     }
+                    if let Some(name) = k.strip_prefix("\u{0}get:") {
+                        let key = self.heap.intern(name);
+                        self.chunk.emit(Op::SetAccessor {
+                            obj: dst,
+                            key,
+                            src: val_reg,
+                            is_get: true,
+                        });
+                        continue;
+                    }
+                    if let Some(name) = k.strip_prefix("\u{0}set:") {
+                        let key = self.heap.intern(name);
+                        self.chunk.emit(Op::SetAccessor {
+                            obj: dst,
+                            key,
+                            src: val_reg,
+                            is_get: false,
+                        });
+                        continue;
+                    }
                     let key = self.heap.intern(k);
                     let ic = self.chunk.alloc_ic();
                     self.chunk.emit(Op::SetProp {

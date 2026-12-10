@@ -404,6 +404,10 @@ impl Heap {
         self.accessors.get(id.0 as usize).copied()
     }
 
+    pub(crate) fn accessor_mut(&mut self, id: AccessorId) -> Option<&mut Accessor> {
+        self.accessors.get_mut(id.0 as usize)
+    }
+
     /// Registers a compiled bytecode chunk.
     pub fn alloc_chunk(&mut self, chunk: Chunk) -> ChunkId {
         let id = ChunkId(self.chunks.len() as u32);

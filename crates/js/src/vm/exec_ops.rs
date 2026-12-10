@@ -241,6 +241,33 @@ impl Vm {
                 let id = self.heap.alloc_object(None);
                 self.regs[base + dst as usize] = Value::Obj(id);
             }
+            Op::SetAccessor {
+                obj,
+                key,
+                src,
+                is_get,
+            } => {
+                let Value::Func(func) = self.regs[base + src as usize] else {
+                    return Err(super::VmError::Type("invalid accessor".to_owned()));
+                };
+                if let Value::Obj(id) = self.regs[base + obj as usize] {
+                    let accessor_id = match self.heap.get_prop(id, key) {
+                        Some((Value::Accessor(accessor_id), _)) => accessor_id,
+                        _ => self.heap.alloc_accessor(super::value::Accessor {
+                            get: None,
+                            set: None,
+                        }),
+                    };
+                    if let Some(accessor) = self.heap.accessor_mut(accessor_id) {
+                        if is_get {
+                            accessor.get = Some(Value::Func(func));
+                        } else {
+                            accessor.set = Some(Value::Func(func));
+                        }
+                    }
+                    self.heap.set_prop(id, key, Value::Accessor(accessor_id));
+                }
+            }
             Op::SpreadObject { dst, src } => {
                 if let Value::Obj(target) = self.regs[base + dst as usize]
                     && let Value::Obj(source) = self.regs[base + src as usize]

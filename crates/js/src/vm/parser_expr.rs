@@ -406,6 +406,40 @@ impl<'a> Parser<'a> {
                 }
                 continue;
             }
+            // ES2020 §12.2.1: accessor definitions `get x() {}` / `set x(v) {}`.
+            if self.cur.kind == TokenKind::Ident {
+                let word = self.slice(self.cur.span);
+                if word == "get" || word == "set" {
+                    let saved = self.clone();
+                    self.advance()?;
+                    if matches!(self.cur.kind, TokenKind::Ident | TokenKind::String) {
+                        let key_tok = self.advance()?;
+                        let key = self.slice(key_tok.span).to_owned();
+                        if self.cur.kind == TokenKind::LParen {
+                            let params = self.parse_param_list()?;
+                            let params = if word == "get" { Vec::new() } else { params };
+                            let body = self.parse_func_body()?;
+                            let mut tagged = String::from("\u{0}");
+                            tagged.push_str(word);
+                            tagged.push(':');
+                            tagged.push_str(&key);
+                            entries.push((
+                                tagged,
+                                Expr::Func(FunctionAst {
+                                    name: Some(key),
+                                    params,
+                                    body,
+                                }),
+                            ));
+                            if !self.eat(TokenKind::Comma)? {
+                                break;
+                            }
+                            continue;
+                        }
+                    }
+                    *self = saved;
+                }
+            }
             let (key, shorthand) = match self.cur.kind {
                 TokenKind::Ident => {
                     let tok = self.advance()?;
