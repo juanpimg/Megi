@@ -153,6 +153,11 @@ impl ResourceLoader {
         // in `load`), leaving the rest to the parallel workers. Extra requests therefore
         // keep their existing concurrency instead of queueing on a single connection.
         let mut warm_budget: HashMap<String, usize> = HashMap::new();
+        // A batch can repeat one URL (font faces sharing a file, responsive-image
+        // aliases). Do not spend a second warm connection revalidating a URL that
+        // this same batch already fetched: duplicate `max-age=0` resources would
+        // otherwise turn one transfer into N serial round trips.
+        let mut warm_done: HashMap<(bool, String), Arc<Resource>> = HashMap::new();
 
         for (idx, &(url, use_cors)) in requests.iter().enumerate() {
             if !matches!(url.scheme(), Scheme::Http | Scheme::Https) {
@@ -164,6 +169,10 @@ impl ResourceLoader {
                 continue;
             }
             let key = url.cache_key();
+            if let Some(resource) = warm_done.get(&(use_cors, key.clone())) {
+                results[idx] = Some(Ok(Arc::clone(resource)));
+                continue;
+            }
             let disk_hit = self.cache.is_some()
                 && self
                     .disk_cache
@@ -174,11 +183,15 @@ impl ResourceLoader {
                 || disk_hit
                 || (!use_cors && self.has_preloaded_no_cors_key(&key))
             {
-                results[idx] = Some(if use_cors {
+                let loaded = if use_cors {
                     self.load(url)
                 } else {
                     self.load_no_cors(url)
-                });
+                };
+                if let Ok(resource) = &loaded {
+                    warm_done.insert((use_cors, key.clone()), Arc::clone(resource));
+                }
+                results[idx] = Some(loaded);
                 continue;
             }
             let origin = crate::http::origin_key(url);
@@ -187,11 +200,15 @@ impl ResourceLoader {
                 .or_insert_with(|| self.h1_pool.idle_for_url(url));
             if *budget > 0 {
                 *budget -= 1;
-                results[idx] = Some(if use_cors {
+                let loaded = if use_cors {
                     self.load(url)
                 } else {
                     self.load_no_cors(url)
-                });
+                };
+                if let Ok(resource) = &loaded {
+                    warm_done.insert((use_cors, key), Arc::clone(resource));
+                }
+                results[idx] = Some(loaded);
                 continue;
             }
             let entry = pending_indices
@@ -202,11 +219,23 @@ impl ResourceLoader {
 
         if pending_indices.len() <= 1 {
             for (_, (url, use_cors, indices)) in pending_indices {
+                let loaded = if use_cors {
+                    self.load(&url)
+                } else {
+                    self.load_no_cors(&url)
+                };
                 for idx in indices {
-                    results[idx] = Some(if use_cors {
-                        self.load(&url)
-                    } else {
-                        self.load_no_cors(&url)
+                    results[idx] = Some(match &loaded {
+                        Ok(resource) => Ok(Arc::clone(resource)),
+                        // Errors are not `Clone`; let each duplicate retry its own
+                        // transfer only on the failure path.
+                        Err(_) => {
+                            if use_cors {
+                                self.load(&url)
+                            } else {
+                                self.load_no_cors(&url)
+                            }
+                        }
                     });
                 }
             }

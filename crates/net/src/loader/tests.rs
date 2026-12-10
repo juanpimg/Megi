@@ -286,3 +286,61 @@ fn cross_origin_push_with_set_cookie_leaves_no_cookie() {
         "Set-Cookie from a CORS-rejected push must not reach the jar"
     );
 }
+
+#[test]
+fn load_many_deduplicates_repeated_urls_in_one_batch() {
+    // Font faces often repeat the same file. A `max-age=0` resource is stale as soon
+    // as it is stored, so without deduplication every duplicate spends another warm
+    // connection revalidating the same URL (tokio.rs: six faces, two URLs, ~1 s).
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    let font_requests = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&font_requests);
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("accept");
+        stream
+            .set_read_timeout(Some(Duration::from_millis(500)))
+            .expect("timeout");
+        for _ in 0..5 {
+            let mut head = Vec::new();
+            let mut byte = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") {
+                match stream.read(&mut byte) {
+                    Ok(1) => head.push(byte[0]),
+                    _ => return,
+                }
+            }
+            if head.starts_with(b"GET /font ") {
+                counter.fetch_add(1, Ordering::SeqCst);
+            }
+            let response = b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nCache-Control: max-age=0\r\nConnection: keep-alive\r\n\r\nhello";
+            if stream.write_all(response).is_err() {
+                return;
+            }
+        }
+    });
+
+    let url = Url::parse(&format!("http://127.0.0.1:{port}/font")).expect("url");
+    let mut loader = ResourceLoader::new();
+    loader.set_cache_enabled(true);
+    let first = loader.load(&url).expect("prime");
+    assert_eq!(first.bytes, b"hello");
+    let before = font_requests.load(Ordering::SeqCst);
+    let requests = [(&url, true), (&url, true), (&url, true), (&url, true)];
+    let results = loader.load_many(&requests);
+    for result in &results {
+        assert!(result.is_ok(), "duplicate loads must share one result");
+    }
+    assert_eq!(
+        font_requests.load(Ordering::SeqCst) - before,
+        1,
+        "four duplicate URLs must revalidate once, not four times"
+    );
+    let _ = server.join();
+}
