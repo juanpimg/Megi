@@ -6,8 +6,10 @@
 use std::sync::PoisonError;
 use std::sync::{Arc, Mutex};
 
+use super::Vm;
 #[cfg_attr(not(any(feature = "js", feature = "native-vm")), allow(unused_imports))]
 use super::dom_host_state::{NativeHostState, node_from, prop_by_name};
+use super::dom_interfaces::throw_named;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -259,8 +261,9 @@ pub(super) fn get_image_data(
     this_val: Value,
     args: &[Value],
     state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
+    vm: &mut Vm,
 ) -> Value {
+    let heap = &mut vm.heap;
     let Some(nid) = node_from(this_val, heap) else {
         return Value::Null;
     };
@@ -270,17 +273,46 @@ pub(super) fn get_image_data(
     let y = number(1, heap) as i64;
     let width = number(2, heap).max(0.0) as u32;
     let height = number(3, heap).max(0.0) as u32;
-    let mut pixels: Option<Vec<u8>> = None;
+    // §4.12.5.1.3: zero size throws; areas outside the canvas are
+    // transparent black, not an error.
+    if width == 0 || height == 0 {
+        return throw_named(vm, "IndexSizeError", "The source width or height is 0.");
+    }
+    let Some(byte_len) = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|count| count.checked_mul(4))
+        .filter(|bytes| *bytes <= 1 << 29)
+    else {
+        return throw_named(vm, "IndexSizeError", "The image data is too large.");
+    };
+    // (pixels, sub-width, sub-height, offset-x, offset-y) of the overlap.
+    let mut overlap: Option<(Vec<u8>, u32, u32, usize, usize)> = None;
     #[cfg(any(feature = "js", feature = "native-vm"))]
     {
         let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
         st.canvas_store.with_surface_mut(nid, |surface| {
-            pixels = surface.get_image_data(x, y, width, height);
+            let ix0 = x.max(0);
+            let iy0 = y.max(0);
+            let ix1 = (x as i128 + width as i128).min(i64::from(surface.width) as i128) as i64;
+            let iy1 = (y as i128 + height as i128).min(i64::from(surface.height) as i128) as i64;
+            if ix1 > ix0 && iy1 > iy0 {
+                let (iw, ih) = ((ix1 - ix0) as u32, (iy1 - iy0) as u32);
+                if let Some(sub) = surface.get_image_data(ix0, iy0, iw, ih) {
+                    overlap = Some((sub, iw, ih, (ix0 - x) as usize, (iy0 - y) as usize));
+                }
+            }
         });
     }
-    let Some(pixels) = pixels else {
-        return Value::Null;
-    };
+    let heap = &mut vm.heap;
+    let mut pixels = vec![0_u8; byte_len];
+    if let Some((sub, iw, ih, ox, oy)) = overlap {
+        let row = iw as usize * 4;
+        let stride = width as usize * 4;
+        for r in 0..ih as usize {
+            let dst = (oy + r) * stride + ox * 4;
+            pixels[dst..dst + row].copy_from_slice(&sub[r * row..(r + 1) * row]);
+        }
+    }
     let data = heap.alloc_array(
         pixels
             .iter()

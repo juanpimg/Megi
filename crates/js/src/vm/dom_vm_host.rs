@@ -326,12 +326,7 @@ impl VmHost for WebDomHost {
                 vm,
             ),
             991 => super::dom_builtins::handle_builtin(id, args, vm),
-            992 => super::dom_canvas_ops::get_image_data(
-                this_val,
-                args,
-                &self.host_state,
-                &mut vm.heap,
-            ),
+            992 => super::dom_canvas_ops::get_image_data(this_val, args, &self.host_state, vm),
             340 if super::dom_host_state::node_from(this_val, &vm.heap).is_some_and(|node| {
                 self.doc
                     .lock()

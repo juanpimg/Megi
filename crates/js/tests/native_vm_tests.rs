@@ -519,6 +519,27 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn canvas_get_image_data_pads_outside_surface_and_rejects_zero_size() {
+    // WHATWG HTML §4.12.5.1.3: rectangles extending past the canvas read
+    // transparent black outside; zero width/height throws IndexSizeError.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var c = document.createElement('canvas'); c.width = 4; c.height = 4; \
+             var ctx = c.getContext('2d'); \
+             ctx.fillStyle = '#ff0000'; ctx.fillRect(1, 1, 2, 2); \
+             var oob = ctx.getImageData(-2, -2, 4, 4); \
+             var at = function (d, x, y) { var i = (y * 4 + x) * 4; return [d[i], d[i+1], d[i+2], d[i+3]].join(','); }; \
+             var err = 'none'; \
+             try { ctx.getImageData(0, 0, 0, 1); } catch (e) { err = e.name; } \
+             [oob.width, oob.height, oob.data.length, at(oob.data, 0, 0), at(oob.data, 3, 3), at(oob.data, 2, 2), err].join('|');",
+            "t",
+        )
+        .expect("canvas script");
+    assert_eq!(out, "4|4|64|0,0,0,0|255,0,0,255|0,0,0,0|IndexSizeError");
+}
+
+#[test]
 fn object_call_boxes_primitives_for_valueof_and_arithmetic() {
     // ECMA-262 §20.4.3: Object(1)/Object(Symbol) are wrappers whose
     // valueOf yields the primitive (mixing BigInt with the unwrapped
