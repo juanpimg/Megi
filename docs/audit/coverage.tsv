@@ -4868,7 +4868,7 @@ crates/js/src/vm/dom_builtins.rs	89	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_canvas_ops.rs	332	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_custom_elements.rs	480	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_event_fields.rs	71	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_events.rs	436	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_events.rs	446	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_factories.rs	139	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_fetch.rs	398	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_font_parse.rs	108	src	F2	opencode-agent	2026-12-10	covered		
@@ -4877,7 +4877,7 @@ crates/js/src/vm/dom_frame_bridge.rs	436	src	F2	opencode-agent	2026-12-10	covere
 crates/js/src/vm/dom_frame_proxies.rs	175	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_history.rs	143	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_host_state.rs	490	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_interface_api.rs	485	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_interface_api.rs	499	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_interfaces.rs	496	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_intersection.rs	84	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_intersection_poll.rs	457	src	F2	opencode-agent	2026-12-10	covered		
@@ -4889,8 +4889,8 @@ crates/js/src/vm/dom_mse_store.rs	203	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_net_canvas.rs	487	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_node_extras.rs	108	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_node_ops.rs	411	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_observers.rs	413	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_providers.rs	388	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_observers.rs	464	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_providers.rs	432	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_runtime.rs	491	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_shadow.rs	232	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_storage_sync.rs	76	src	F2	opencode-agent	2026-12-10	covered		
@@ -5060,7 +5060,7 @@ crates/js/tests/native_vm_replace_boa_tests.rs	128	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1650	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1750	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
