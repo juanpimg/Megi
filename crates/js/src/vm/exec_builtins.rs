@@ -982,7 +982,7 @@ impl Vm {
                 }
                 if (112..=115).contains(&id) {
                     let owned = args.to_vec();
-                    return string_builtin(id, this_val, &owned, &mut self.heap);
+                    return string_builtin(id, this_val, &owned, self);
                 }
                 if (108..=110).contains(&id) {
                     let owned = args.to_vec();
@@ -1132,19 +1132,20 @@ impl Vm {
                     let owned = args.to_vec();
                     return array_callback_builtin(id, this_val, owned, self);
                 }
-                let value = string_builtin(id, this_val, args, &mut self.heap);
+                let owned = args.to_vec();
+                let value = string_builtin(id, this_val, &owned, self);
                 if value != Value::Undefined {
                     return value;
                 }
-                let value = array_builtin(id, this_val, args, &mut self.heap);
+                let value = array_builtin(id, this_val, &owned, &mut self.heap);
                 if value != Value::Undefined {
                     return value;
                 }
-                let value = object_builtin(id, this_val, args, &mut self.heap);
+                let value = object_builtin(id, this_val, &owned, &mut self.heap);
                 if value != Value::Undefined {
                     return value;
                 }
-                json_builtin(id, args, &mut self.heap)
+                json_builtin(id, &owned, &mut self.heap)
             }
         }
     }

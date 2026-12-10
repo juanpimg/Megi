@@ -77,14 +77,30 @@ pub(super) fn parse_iso_ms(text: &str) -> Option<f64> {
         return None;
     }
     let (mut hour, mut min, mut sec) = (0_i64, 0_i64, 0_i64);
+    let mut millis = 0_i64;
     if let Some(time) = time_part {
         let time = time.trim_end_matches('Z');
         let mut t = time.split(':');
         hour = t.next()?.parse().ok()?;
         min = t.next().map_or(Some(0), |v| v.parse().ok())?;
-        sec = t
-            .next()
-            .map_or(Some(0), |v| v.split('.').next()?.parse().ok())?;
+        if let Some(sec_text) = t.next() {
+            // Fractional seconds (".250") contribute milliseconds; digits
+            // beyond the third are truncated (Date has ms precision).
+            let (whole, frac) = match sec_text.split_once('.') {
+                Some((whole, frac)) => (whole, frac),
+                None => (sec_text, ""),
+            };
+            sec = whole.parse().ok()?;
+            let mut digits = frac.chars().take(3).collect::<String>();
+            while digits.len() < 3 {
+                digits.push('0');
+            }
+            millis = if frac.is_empty() {
+                0
+            } else {
+                digits.parse().ok()?
+            };
+        }
     }
-    Some(make_epoch_ms(year, month - 1, day, hour, min, sec))
+    Some(make_epoch_ms(year, month - 1, day, hour, min, sec) + millis as f64)
 }

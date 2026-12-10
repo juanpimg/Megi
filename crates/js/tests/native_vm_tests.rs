@@ -519,6 +519,98 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn timer_callbacks_validate_callable_and_clear_returns_undefined() {
+    // HTML §8.1.5: clearTimeout/clearInterval return undefined; scheduling
+    // a non-callable (other than a string) throws TypeError.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        (
+            "typeof clearTimeout(setTimeout(function () {}, 100))",
+            "undefined",
+        ),
+        (
+            "typeof clearInterval(setInterval(function () {}, 100))",
+            "undefined",
+        ),
+        (
+            "(function () { try { setTimeout(42, 1); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "TypeError",
+        ),
+        (
+            "(function () { try { setInterval(null, 1); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "TypeError",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("timer script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn date_parse_keeps_fractional_seconds() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    assert_eq!(
+        runtime
+            .eval("new Date('1970-01-01T00:00:00.250Z').getTime()", "t")
+            .expect("date parse"),
+        "250"
+    );
+}
+
+#[test]
+fn math_imul_and_clz32_use_to_int32_semantics() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("Math.clz32(-1)", "0"),
+        ("Math.clz32(4294967296)", "32"),
+        ("Math.imul(4294967297, 1)", "1"),
+        ("Math.imul(-1, 3)", "-3"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("math script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn string_repeat_rejects_negative_and_infinite_counts() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("'ab'.repeat(3)", "ababab"),
+        (
+            "(function () { try { 'ab'.repeat(-1); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "RangeError",
+        ),
+        (
+            "(function () { try { 'ab'.repeat(Infinity); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "RangeError",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("repeat script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn object_number_wrapper_exposes_tofixed() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    assert_eq!(
+        runtime
+            .eval("Object(1.5).toFixed(1)", "t")
+            .expect("toFixed"),
+        "1.5"
+    );
+}
+
+#[test]
 fn style_objectfit_and_outline_accessors_roundtrip() {
     // STYLE_PROPS has 62 entries; getters/setters for the last ones
     // (objectFit, outline) must dispatch instead of falling through.

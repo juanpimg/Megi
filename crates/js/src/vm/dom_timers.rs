@@ -8,6 +8,26 @@ use super::Vm;
 use super::dom_host_state::NativeHostState;
 use super::value::Value;
 
+/// WHATWG HTML §8.1.5: a non-callable, non-string timer callback throws.
+fn callable_or_throw(vm: &mut Vm, args: &[Value]) -> Option<super::value::FuncId> {
+    match args.first().copied() {
+        Some(Value::Func(func)) => Some(func),
+        // String timers (code-eval form) stay unsupported, as before.
+        Some(Value::Str(_)) => None,
+        _ => {
+            let message = Value::Str(vm.heap.intern("Argument 1 is not callable"));
+            let error = super::exec_collections::error_builtin(
+                91,
+                Value::Undefined,
+                &[message],
+                &mut vm.heap,
+            );
+            vm.last_error = Some(super::token::VmError::Thrown(error));
+            None
+        }
+    }
+}
+
 /// Dispatches timer ids 65 (`setTimeout`), 66 (`clearTimeout`/
 /// `clearInterval`), 67 (`setInterval`), 98 (`queueMicrotask`) and 450
 /// (`window.postMessage`, HTML §9.4: queues a task for the event loop).
@@ -19,7 +39,7 @@ pub(super) fn handle_timer_api(
 ) -> Value {
     match id {
         65 => {
-            let Some(Value::Func(func)) = args.first().copied() else {
+            let Some(func) = callable_or_throw(vm, args) else {
                 return Value::Undefined;
             };
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -47,7 +67,7 @@ pub(super) fn handle_timer_api(
             Value::Undefined
         }
         67 => {
-            let Some(Value::Func(func)) = args.first().copied() else {
+            let Some(func) = callable_or_throw(vm, args) else {
                 return Value::Undefined;
             };
             let delay = args
@@ -63,14 +83,13 @@ pub(super) fn handle_timer_api(
             Value::Int(tid as i32)
         }
         66 => {
-            let Some(tid) = args.first().map(|v| v.to_i32(&vm.heap)) else {
-                return Value::Bool(false);
-            };
-            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let before = st.timers.len();
-            st.timers
-                .retain(|(existing, _, _, _)| *existing as i32 != tid);
-            Value::Bool(st.timers.len() < before)
+            // HTML §8.1.5: clearTimeout/clearInterval return undefined.
+            if let Some(tid) = args.first().map(|v| v.to_i32(&vm.heap)) {
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.timers
+                    .retain(|(existing, _, _, _)| *existing as i32 != tid);
+            }
+            Value::Undefined
         }
         98 => {
             // queueMicrotask (HTML §8.1.5): a true microtask, drained at

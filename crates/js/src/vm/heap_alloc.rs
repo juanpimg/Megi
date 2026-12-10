@@ -58,7 +58,9 @@ impl Heap {
         proto
     }
 
-    /// Removes own property `key` from `id`, rebuilding its slots cleanly.
+    /// Runs mark-and-sweep collection from `roots`, freeing unreachable
+    /// objects. Functions are never freed (their slots persist); only
+    /// objects are reclaimed and their ids recycled.
     pub fn gc_collect(&mut self, roots: &[Value]) -> usize {
         fn push_val(v: Value, objs: &mut Vec<ObjId>, funcs: &mut Vec<FuncId>, accs: &[Accessor]) {
             match v {

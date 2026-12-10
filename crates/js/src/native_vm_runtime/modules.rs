@@ -143,7 +143,9 @@ fn contains_escaped_keyword(source: &str) -> bool {
     let bytes = source.as_bytes();
     for index in 0..bytes.len().saturating_sub(5) {
         if bytes[index] == b'\\' && bytes.get(index + 1) == Some(&b'u') {
-            let hex = &source[index + 2..index + 6];
+            let Some(hex) = source.get(index + 2..index + 6) else {
+                continue;
+            };
             if let Ok(value) = u32::from_str_radix(hex, 16)
                 && let Some(ch) = char::from_u32(value)
                 && matches!(
@@ -375,4 +377,18 @@ fn read_exports_from_registry(
             Some((name.clone(), val.format(&rt.vm.heap)))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::contains_escaped_keyword;
+
+    #[test]
+    fn escaped_keyword_scan_tolerates_non_ascii_after_unicode_escape() {
+        // Regression: slicing source[index+2..index+6] panicked when the
+        // hex window landed inside a multibyte character.
+        assert!(!contains_escaped_keyword("var s = '\\u€€';"));
+        assert!(!contains_escaped_keyword("\\u00e9clair"));
+        assert!(contains_escaped_keyword("var \\u0069mport = 1;"));
+    }
 }

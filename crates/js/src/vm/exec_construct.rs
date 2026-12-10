@@ -18,6 +18,14 @@ fn wrap_primitive(heap: &mut Heap, value: Value) -> Value {
     heap.set_prop(wrapper, value_of_key, Value::NativeFunc(515));
     let to_string_key = heap.intern("toString");
     heap.set_prop(wrapper, to_string_key, Value::NativeFunc(516));
+    for (name, mid) in [
+        ("toFixed", 640_u16),
+        ("toPrecision", 641),
+        ("toExponential", 642),
+    ] {
+        let key = heap.intern(name);
+        heap.set_prop(wrapper, key, Value::NativeFunc(mid));
+    }
     Value::Obj(wrapper)
 }
 

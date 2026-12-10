@@ -4,7 +4,8 @@
 //! the arena and return new interned strings; `split` allocates one native
 //! array via the existing heap API.
 
-use super::heap::Heap;
+use super::Vm;
+use super::token::VmError;
 use super::value::Value;
 
 /// UTF-16 code units of `text` (ECMA-262 strings are unit sequences:
@@ -45,7 +46,17 @@ fn byte_index_for_unit(text: &str, unit_index: usize) -> usize {
     text.len()
 }
 
-pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
+/// ECMA-262 §22.1.3.19/§22.1.3.20: invalid repeat counts throw RangeError.
+fn throw_range(vm: &mut Vm, message: &str) -> Value {
+    let message = Value::Str(vm.heap.intern(message));
+    let error =
+        super::exec_collections::error_builtin(92, Value::Undefined, &[message], &mut vm.heap);
+    vm.last_error = Some(VmError::Thrown(error));
+    Value::Undefined
+}
+
+pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
+    let heap = &mut vm.heap;
     let Value::Str(sid) = this_val else {
         return Value::Undefined;
     };
@@ -213,8 +224,20 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
         113 => Value::Str(heap.intern(text.trim_end())),
         // String.prototype.repeat
         114 => {
-            let count = args.first().map_or(0, |v| v.to_i32(heap)).max(0) as usize;
-            Value::Str(heap.intern(&text.repeat(count)))
+            let raw = args.first().map_or(0.0, |v| v.to_f64(heap));
+            let count = if raw.is_nan() { 0.0 } else { raw.trunc() };
+            if count < 0.0 || (count.is_infinite() && !text.is_empty()) {
+                return throw_range(vm, "Invalid count value");
+            }
+            if count.is_infinite() {
+                return Value::Str(sid);
+            }
+            // Lengths are code units; cap the product so a hostile count
+            // cannot allocate without bound (RangeError past the cap).
+            if utf16_len(&text) as f64 * count > 1_000_000.0 {
+                return throw_range(vm, "Invalid string length");
+            }
+            Value::Str(heap.intern(&text.repeat(count as usize)))
         }
         // String.prototype.padEnd
         115 => {
