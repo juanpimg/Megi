@@ -15,7 +15,6 @@ use super::value::Value;
 /// 1000 + index (960..=989 is the interface-constructor range, so setters
 /// cannot live at 900 + index for a 62-entry table); `handle_style`
 /// converts the name to kebab-case for the attribute.
-pub(super) const STYLE_GET_BASE: u16 = 800;
 pub(super) const STYLE_SET_BASE: u16 = 1000;
 pub(super) const STYLE_PROPS: &[&str] = &[
     "marginTop",
