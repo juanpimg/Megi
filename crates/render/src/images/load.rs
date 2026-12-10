@@ -13,6 +13,79 @@ use crate::svg_assets;
 use super::sources::collect_responsive_image_sources_for_viewport;
 use super::types::{ImageLimits, LoadedImages};
 
+/// Content-addressed key for the per-batch image cache.
+fn payload_cache_key(content_type: &str, bytes: &[u8]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    content_type
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .hash(&mut hasher);
+    hasher.finish()
+}
+
+/// A pre-rendered SVG and the CPU time spent rendering it.
+type PreRenderedSvg = (
+    Result<svg_assets::RenderedSvg, megi_svg::SvgError>,
+    std::time::Duration,
+);
+
+/// Rasterizes the selected SVG payloads in parallel.
+///
+/// Returns a resource-index → task-slot map and the results in task order. The
+/// caller applies them sequentially, so decoded-pixel budgets, cache hits and
+/// warnings keep the exact document order of the single-threaded loop; only the
+/// rasterization itself runs concurrently.
+fn pre_render_svgs<E>(
+    resources: &[Result<Arc<megi_net::Resource>, E>],
+    fonts: Option<&megi_fonts::FontDatabase>,
+) -> (Vec<Option<usize>>, Vec<Option<PreRenderedSvg>>) {
+    let mut slots: Vec<Option<usize>> = (0..resources.len()).map(|_| None).collect();
+    let mut tasks: Vec<(usize, &[u8])> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (index, resource) in resources.iter().enumerate() {
+        if let Ok(resource) = resource
+            && svg_assets::looks_like_svg(&resource.content_type, &resource.bytes)
+            && seen.insert(payload_cache_key(&resource.content_type, &resource.bytes))
+        {
+            slots[index] = Some(tasks.len());
+            tasks.push((index, resource.bytes.as_slice()));
+        }
+    }
+    let threads = std::thread::available_parallelism()
+        .map(|count| count.get())
+        .unwrap_or(1)
+        .min(4)
+        .min(tasks.len());
+    let mut results: Vec<Option<PreRenderedSvg>> = (0..tasks.len()).map(|_| None).collect();
+    if threads <= 1 {
+        return (slots, results);
+    }
+    let started = std::time::Instant::now();
+    let chunk = tasks.len().div_ceil(threads);
+    std::thread::scope(|scope| {
+        for (task_chunk, result_chunk) in tasks.chunks(chunk).zip(results.chunks_mut(chunk)) {
+            scope.spawn(move || {
+                for ((_, bytes), result) in task_chunk.iter().zip(result_chunk.iter_mut()) {
+                    let started = std::time::Instant::now();
+                    *result = Some((svg_assets::render(bytes, fonts), started.elapsed()));
+                }
+            });
+        }
+    });
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "svg pre-render: tasks={} threads={} wall={:?}",
+            tasks.len(),
+            threads,
+            started.elapsed()
+        );
+    }
+    (slots, results)
+}
+
 /// Loads, decodes and measures every `<img>` of the document with default media context.
 ///
 /// Never fails as a whole: individual problems become warnings/placeholders. SVG payloads
@@ -235,6 +308,7 @@ pub fn load_images_with_context(
     }
     loader.set_max_response_bytes(previous_cap);
     let process_started = std::time::Instant::now();
+    let (svg_slots, mut svg_results) = pre_render_svgs(&loaded_resources, fonts);
 
     let css_size = |raw: (f32, f32), scale_density: bool, density: f32| -> (f32, f32) {
         if scale_density && density.is_finite() && density > 0.0 {
@@ -244,8 +318,8 @@ pub fn load_images_with_context(
         }
     };
 
-    for ((node_id, url, _use_cors, density), loaded_res) in
-        resolved.into_iter().zip(loaded_resources)
+    for (index, ((node_id, url, _use_cors, density), loaded_res)) in
+        resolved.into_iter().zip(loaded_resources).enumerate()
     {
         let resource = match loaded_res {
             Ok(resource) => resource,
@@ -270,18 +344,7 @@ pub fn load_images_with_context(
         }
         // Content-addressed decode cache: the media type participates in the key because
         // SVG sniffing depends on it, while two URLs with identical bytes share one bitmap.
-        let cache_key = {
-            let mut hasher = DefaultHasher::new();
-            resource.bytes.hash(&mut hasher);
-            resource
-                .content_type
-                .split(';')
-                .next()
-                .unwrap_or("")
-                .trim()
-                .hash(&mut hasher);
-            hasher.finish()
-        };
+        let cache_key = payload_cache_key(&resource.content_type, &resource.bytes);
         if let Some((cached_resource, raw_size, scale_density, bitmap)) = cache.get(&cache_key)
             && cached_resource.bytes == resource.bytes
         {
@@ -373,9 +436,18 @@ pub fn load_images_with_context(
                 }
             }
         } else if svg_assets::looks_like_svg(&resource.content_type, &resource.bytes) {
-            let svg_started = std::time::Instant::now();
-            let rendered = svg_assets::render(&resource.bytes, fonts);
-            svg_time += svg_started.elapsed();
+            let rendered = match svg_slots[index].and_then(|slot| svg_results[slot].take()) {
+                Some((rendered, elapsed)) => {
+                    svg_time += elapsed;
+                    rendered
+                }
+                None => {
+                    let svg_started = std::time::Instant::now();
+                    let rendered = svg_assets::render(&resource.bytes, fonts);
+                    svg_time += svg_started.elapsed();
+                    rendered
+                }
+            };
             svg_count += 1;
             match rendered {
                 Ok(rendered) => {
