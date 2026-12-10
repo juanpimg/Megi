@@ -132,7 +132,6 @@ pub(crate) fn resolve_single_element(
             &mut best,
         );
         let max_width_from_ua = cascaded_from_ua(&best, "max-width");
-        let cascaded = owned_declarations(best);
 
         let parent_id = doc.node(node_id).parent;
         let parent_style = parent_id.and_then(|p| {
@@ -166,8 +165,10 @@ pub(crate) fn resolve_single_element(
         } else {
             0
         };
+        // Hash the borrowed cascade winners before materializing owned declaration
+        // names, so a style-cache hit skips ~one String per property per element.
         let cache_key = if use_style_cache {
-            style_cache_key(parent_key, &cascaded, max_width_from_ua)
+            style_cache_key_matched(parent_key, &best, max_width_from_ua)
         } else {
             0
         };
@@ -175,6 +176,7 @@ pub(crate) fn resolve_single_element(
             scratch.styles.insert(node_id, cached.clone());
             scratch.style_keys.insert(node_id, cache_key);
         } else {
+            let cascaded = owned_declarations(best);
             let mut computed =
                 crate::properties::ComputedStyle::compute(&cascaded, parent_style, root_style);
             computed.max_width_from_ua = max_width_from_ua;

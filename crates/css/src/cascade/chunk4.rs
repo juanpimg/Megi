@@ -53,11 +53,41 @@ pub fn resolve_document_styles_with_viewport(
 /// the actual strings is collision-safe and keeps the key independent of allocation layout.
 /// Map iteration order is unspecified, so per-declaration 128-bit hashes are XOR-ed together
 /// (order-independent) and mixed again into the parent seed.
+#[cfg(test)]
 pub(crate) fn style_cache_key(
     parent_key: u128,
     cascaded: &HashMap<String, &Declaration>,
     max_width_from_ua: bool,
 ) -> u128 {
+    style_cache_key_with(
+        parent_key,
+        max_width_from_ua,
+        cascaded
+            .iter()
+            .map(|(name, declaration)| (name.as_str(), *declaration)),
+    )
+}
+
+/// [`style_cache_key`] straight from the cascade winners, before their names are
+/// copied into owned `String`s.
+pub(crate) fn style_cache_key_matched<'a>(
+    parent_key: u128,
+    cascaded: &HashMap<&'a str, MatchedDeclaration<'a>, FastBuildHasher>,
+    max_width_from_ua: bool,
+) -> u128 {
+    style_cache_key_with(
+        parent_key,
+        max_width_from_ua,
+        cascaded
+            .iter()
+            .map(|(name, matched)| (*name, matched.declaration)),
+    )
+}
+
+fn style_cache_key_with<'a, I>(parent_key: u128, max_width_from_ua: bool, declarations: I) -> u128
+where
+    I: IntoIterator<Item = (&'a str, &'a Declaration)>,
+{
     fn mix_u64(state: &mut u128, value: u64) {
         *state ^= u128::from(value.wrapping_mul(0x9e37_79b9_7f4a_7c15));
         *state = state
@@ -77,9 +107,9 @@ pub(crate) fn style_cache_key(
     // Seed with both halves of the parent key independently; never fold them together.
     let mut key = u128::from(parent_key as u64 ^ 0x9e37_79b9_7f4a_7c15u64)
         | (u128::from((parent_key >> 64) as u64 ^ 0xd6e8_feb8_6659_fd93u64) << 64);
-    for (name, declaration) in cascaded {
+    for (name, declaration) in declarations {
         let mut decl_hash = 0xcbf2_9ce4_8422_2325u128;
-        hash_str(&mut decl_hash, name.as_str());
+        hash_str(&mut decl_hash, name);
         hash_str(&mut decl_hash, declaration.raw_value.as_str());
         key ^= decl_hash.rotate_left(17).wrapping_mul(0x100_0000_01b3);
     }
