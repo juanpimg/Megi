@@ -83,8 +83,10 @@ fn construct_typed(kind: u8, args: &[Value], heap: &mut Heap) -> Value {
             if let Some(raw_bytes) = heap.object(oid).and_then(|o| o.bytes.clone()) {
                 // View construction `new Uint8Array(buffer, offset, length)`:
                 // slice the requested window out of the source bytes.
+                let mut byte_offset = 0_usize;
                 let src_bytes: Vec<u8> = if args.len() > 1 {
                     let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
+                    byte_offset = offset;
                     let len = args
                         .get(2)
                         .map_or(raw_bytes.len().saturating_sub(offset), |v| {
@@ -100,7 +102,9 @@ fn construct_typed(kind: u8, args: &[Value], heap: &mut Heap) -> Value {
                 let src_kind = heap.object(oid).map_or(KIND_ARRAY_BUFFER, |o| o.bytes_kind);
                 if src_kind == KIND_ARRAY_BUFFER {
                     let aligned = (src_bytes.len() / stride) * stride;
-                    return Value::Obj(heap.alloc_bytes(src_bytes[..aligned].to_vec(), kind));
+                    let view = heap.alloc_bytes(src_bytes[..aligned].to_vec(), kind);
+                    heap.views.push((view, oid, byte_offset, aligned));
+                    return Value::Obj(view);
                 }
                 let src_len = src_bytes.len() / elem_size(src_kind);
                 let mut dst = heap.alloc_bytes(vec![0_u8; src_len * stride], kind);

@@ -52,6 +52,7 @@ mod dom_upgrade;
 mod dom_vm_host;
 mod dom_web_apis;
 mod dom_webgpu;
+mod dom_webgpu_queue;
 mod dom_xhr_ws;
 pub mod exec;
 mod exec_array;

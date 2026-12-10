@@ -61,6 +61,10 @@ pub struct Heap {
     pub(super) accessors: Vec<Accessor>,
     /// Own properties explicitly marked non-enumerable by defineProperty.
     pub(super) non_enumerable: HashSet<(ObjId, StrId)>,
+    /// Typed-array views over ArrayBuffers: (view, buffer, byte offset,
+    /// byte length). Views copy bytes at construction (no shared storage),
+    /// so this registry lets owners (e.g. WebGPU unmap) sync writes back.
+    pub(super) views: Vec<(ObjId, ObjId, usize, usize)>,
 }
 
 impl Heap {

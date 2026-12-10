@@ -15,6 +15,10 @@ pub(super) struct GpuBufferData {
     pub bytes: Vec<u8>,
     pub mapped: bool,
     pub destroyed: bool,
+    /// Live getMappedRange views: (ArrayBuffer object, byte offset, byte
+    /// size). Writes land in the buffer on unmap (copy-back, since VM
+    /// typed arrays do not share storage with the GPU buffer).
+    pub mapped_views: Vec<(ObjId, usize, usize)>,
 }
 
 impl BufferBytes for GpuBufferData {
@@ -77,6 +81,7 @@ impl WebGpuStore {
             bytes: vec![0u8; size],
             mapped: mapped_at_creation,
             destroyed: false,
+            mapped_views: Vec::new(),
         });
         Ok(id)
     }

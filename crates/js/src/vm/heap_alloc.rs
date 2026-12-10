@@ -77,6 +77,13 @@ impl Heap {
             }
         }
         let (mut worklist, mut func_worklist) = (Vec::new(), Vec::new());
+        // Views keep their buffers alive and vice versa.
+        let mut view_edges: std::collections::HashMap<ObjId, Vec<ObjId>> =
+            std::collections::HashMap::new();
+        for &(view, buffer, _, _) in &self.views {
+            view_edges.entry(buffer).or_default().push(view);
+            view_edges.entry(view).or_default().push(buffer);
+        }
         let mut marked_funcs = vec![false; self.functions.len()];
         for &val in roots {
             push_val(val, &mut worklist, &mut func_worklist, &self.accessors);
@@ -103,6 +110,9 @@ impl Heap {
                 }
                 obj.marked = true;
                 worklist.extend(obj.proto);
+                if let Some(peers) = view_edges.get(&id) {
+                    worklist.extend(peers.iter().copied());
+                }
                 for &val in obj.slots.iter().chain(obj.array_elements.iter().flatten()) {
                     push_val(val, &mut worklist, &mut func_worklist, &self.accessors);
                 }
@@ -120,6 +130,16 @@ impl Heap {
                 reclaimed += 1;
             }
         }
+        // Drop view links whose objects were reclaimed (ids get reused).
+        self.views.retain(|&(view, buffer, _, _)| {
+            self.objects
+                .get(view.0 as usize)
+                .is_some_and(Option::is_some)
+                && self
+                    .objects
+                    .get(buffer.0 as usize)
+                    .is_some_and(Option::is_some)
+        });
         reclaimed
     }
 }

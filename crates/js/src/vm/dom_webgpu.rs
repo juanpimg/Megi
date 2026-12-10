@@ -11,7 +11,7 @@ use super::heap::Heap;
 use super::value::Value;
 use super::webgpu_store::{RecordedCommand, make_device, set_method, set_num};
 
-fn handle_of(value: Value, prop: &str, heap: &Heap) -> Option<usize> {
+pub(super) fn handle_of(value: Value, prop: &str, heap: &Heap) -> Option<usize> {
     let Value::Obj(object) = value else {
         return None;
     };
@@ -23,11 +23,11 @@ fn handle_of(value: Value, prop: &str, heap: &Heap) -> Option<usize> {
     }
 }
 
-fn fulfilled(value: Value, vm: &mut Vm) -> Value {
+pub(super) fn fulfilled(value: Value, vm: &mut Vm) -> Value {
     super::exec_promise::fulfilled(value, vm)
 }
 
-fn buffer_bytes_of(value: Value, heap: &Heap) -> Option<Vec<u8>> {
+pub(super) fn buffer_bytes_of(value: Value, heap: &Heap) -> Option<Vec<u8>> {
     let Value::Obj(id) = value else {
         return None;
     };
@@ -106,92 +106,10 @@ pub(super) fn handle_webgpu_api(
                 Err(message) => throw_named(vm, "RangeError", &message),
             }
         }
-        709 => {
-            let Some(buf_id) = args
-                .first()
-                .and_then(|v| handle_of(*v, "__gpu_buf", &vm.heap))
-            else {
-                throw_named(vm, "TypeError", "expected GPUBuffer");
-                return Value::Undefined;
-            };
-            let dst_offset = arg_u32(1, &vm.heap) as usize;
-            let Some(bytes) = args.get(2).and_then(|v| buffer_bytes_of(*v, &vm.heap)) else {
-                throw_named(vm, "TypeError", "expected BufferSource");
-                return Value::Undefined;
-            };
-            let result = {
-                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-                st.webgpu.write_buffer(buf_id, dst_offset, &bytes)
-            };
-            match result {
-                Ok(()) => Value::Undefined,
-                Err(message) => throw_named(vm, "RangeError", &message),
-            }
-        }
-        717 => {
-            match handle_of(this_val, "__gpu_buf", &vm.heap) {
-                Some(buf_id) => {
-                    let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-                    if let Some(buf) = st.webgpu.buffers.get_mut(buf_id) {
-                        buf.mapped = true;
-                    }
-                }
-                None => {
-                    throw_named(vm, "TypeError", "invalid GPUBuffer");
-                    return Value::Undefined;
-                }
-            }
-            fulfilled(Value::Undefined, vm)
-        }
-        718 => {
-            let Some(buf_id) = handle_of(this_val, "__gpu_buf", &vm.heap) else {
-                throw_named(vm, "TypeError", "invalid GPUBuffer");
-                return Value::Undefined;
-            };
-            let offset = arg_u32(0, &vm.heap) as usize;
-            let size_opt = args
-                .get(1)
-                .filter(|v| !matches!(v, Value::Undefined))
-                .map(|v| v.to_i32(&vm.heap).max(0));
-            let slice = {
-                let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-                let Some(buf) = st.webgpu.buffers.get(buf_id) else {
-                    throw_named(vm, "RangeError", "invalid buffer");
-                    return Value::Undefined;
-                };
-                if !buf.mapped {
-                    throw_named(vm, "TypeError", "buffer is not mapped");
-                    return Value::Undefined;
-                }
-                let size =
-                    size_opt.map_or_else(|| buf.bytes.len().saturating_sub(offset), |s| s as usize);
-                match buf.bytes.get(offset..offset.saturating_add(size)) {
-                    Some(slice) => slice.to_vec(),
-                    None => {
-                        throw_named(vm, "RangeError", "mapped range out of bounds");
-                        return Value::Undefined;
-                    }
-                }
-            };
-            let ab = vm
-                .heap
-                .alloc_bytes(slice, super::typed_data::KIND_ARRAY_BUFFER);
-            Value::Obj(ab)
-        }
-        719 | 720 => {
-            if let Some(buf_id) = handle_of(this_val, "__gpu_buf", &vm.heap) {
-                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-                if let Some(buf) = st.webgpu.buffers.get_mut(buf_id) {
-                    if id == 719 {
-                        buf.mapped = false;
-                    } else {
-                        buf.destroyed = true;
-                        buf.bytes.clear();
-                    }
-                }
-            }
-            Value::Undefined
-        }
+        709 => super::dom_webgpu_queue::handle_write_buffer(vm, state, args),
+        717 => super::dom_webgpu_queue::handle_map_async(vm, state, this_val),
+        718 => super::dom_webgpu_queue::handle_get_mapped_range(vm, state, this_val, args),
+        719 | 720 => super::dom_webgpu_queue::handle_unmap_destroy(vm, state, this_val, id),
         714 => {
             let Some(desc) = arg_obj(0) else {
                 throw_named(vm, "TypeError", "shader descriptor required");
