@@ -329,15 +329,67 @@ sujeto y ancestros) y `sharing/revalidate.rs` (revalidación), y el shim queda e
 Tokio mantiene `ab8c68e2…`; IANA queda en 5,1–5,3 s de pared con `styles`
 0,86–0,88 s (las pasadas con carga alta llegan a 6,2 s, sobre todo por red).
 
+### Ronda 13: riesgo precomputado, posición exacta y contexto reutilizado
+
+El perfil del sharing (IANA) daba 391 ms: **revalidación 230 ms**, construcción de
+contexto 70 ms y ~90 ms de escaneo/hashes. Las 116.629 evaluaciones restantes
+incluían 65.520 de `:root`, que la clave de ancestros ya determina.
+
+Cambios:
+
+- `SharingRisk` se calcula **una vez al construir el índice**
+  (`Safe`/`SubjectPosition`/`AncestorPosition`/`Sibling`/`Tree`) y viaja en
+  `Candidate`; la revalidación ya no recorre el árbol de selectores por
+  comparación.
+- `:root` pasa a ser seguro: el elemento raíz no puede compartir entre padres
+  (su padre es el nodo Document, sin clave de estilo) y cualquier otro elemento
+  no lo casa. Se eliminan 65.520 evaluaciones.
+- Clave de **posición exacta del sujeto** `(índice, desde el final, índice de
+  tipo, desde el final de tipo)`, cacheada por nodo y calculada solo cuando hay
+  un selector posicional del sujeto. Si coincide, el selector se omite:
+  116.629 → **78.298** evaluaciones.
+- Si la lista de candidatos del nodo compartido tiene el mismo hash que la de su
+  origen, los resultados de contexto se mueven tal cual en vez de reconstruirse
+  (`build` 70 → 23 ms).
+
+| IANA | Ronda 12 | Ronda 13 |
+|---|---:|---:|
+| sharing | 379–391 ms | **312–317 ms** |
+| revalidación | 230 ms | **152–154 ms** |
+| construcción de contexto | 70 ms | **23 ms** |
+| evaluaciones | 116.629 | **78.298** |
+| `resolve` pre-script | 748–776 ms | **665 ms** |
+| `styles` pre-script | 853–871 ms | **780 ms** |
+| `styles` (A/B alterno, sin traza) | 868–896 ms | **792–796 ms** |
+| `styles` (binario final, 2 pasadas) | — | **794–812 ms** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots** (A/B con los dos binarios seguidos, 0/100 md5 distintos):
+
+| Métrica | Ronda 12 | Ronda 13 | Baseline |
+|---|---:|---:|---:|
+| total mediana | 208,4 ms | **197,8 ms** | 349,0 ms |
+| total suma | 29.796,0 ms | **28.747,6 ms** | 48.155,7 ms |
+| `styles` suma | 3.754,4 ms | **3.688,7 ms** | 6.169,5 ms |
+| `images` suma | 9.212,2 ms | **8.662,4 ms** | 15.795,2 ms |
+
+La mediana absoluta depende de la carga (la mejor pasada previa fue 186,9 ms);
+la comparación alterna es la evidencia limpia de esta ronda. El binario final,
+tras dividir el índice, da **190,1 ms de mediana y 27.957,7 ms de suma**
+(1,84× / 1,72×), también con 0/100 md5. Tokio mantiene `ab8c68e2…` (4,61 s de
+pared en la última pasada). Quedan ~19.000 evaluaciones de posición de ancestros y ~41.000 de
+contextos con ancestros distintos; la siguiente palanca es una clave que
+incluya posiciones de ancestros y solo los atributos que los selectores leen.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa ~0,86 s en `styles` (matching 44 ms,
-  **sharing 350 ms**); tokio usa 0,4–0,6 s en `scripting` y 0,5–0,6 s en
-  `images`. Las siguientes palancas son claves de posición para los selectores
-  estructurales que aún se revalidan, el intérprete JS y la red de documentos
-  principales. La comparación con Chrome/Firefox es de pared y no controla
-  perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa ~0,79–0,81 s en `styles` (matching
+  44 ms, **sharing 312 ms**); tokio usa 0,4–0,6 s en `scripting` y 0,5–0,6 s en
+  `images`. Las siguientes palancas son una clave de contexto que incluya
+  posiciones de ancestros y solo los atributos que leen los selectores, el
+  intérprete JS y la red de documentos principales. La comparación con
+  Chrome/Firefox es de pared y no controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
