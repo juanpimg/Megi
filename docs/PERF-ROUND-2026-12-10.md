@@ -238,6 +238,26 @@ el `SharingCache` de la pasada.
 El matching (388 ms) sigue siendo el mayor coste single-thread; la caché de
 revalidación no lo toca.
 
+### Ronda 10: memoización del matching por fila (medida y descartada)
+
+El perfil fino de IANA (27.976 elementos) da: índice de candidatos 105 ms,
+**matching 388 ms**, sharing 90 ms, pseudos 105 ms, compute 12 ms, con 502.064
+candidatos y 91.982 reglas casadas.
+
+Se implementó una caché de `rule.matches_selector` por
+`(regla, selector, padre, firma del sujeto)` para reutilizar el resultado entre
+hermanos. Resultado: **matching 388 → 585 ms** y `resolve` 0,95 → 1,14 s; el
+hashing de la firma y de la clave costaba más que las evaluaciones ahorradas.
+También se probó una variante limitada a sujeto `*` por padre: sin cambio
+(406–412 ms frente a 388–410). Ambas se revirtieron; el árbol queda limpio y el
+md5 sigue siendo `455245…`.
+
+La razón es que el style sharing ya resuelve una celda por fila y las demás
+reutilizan el registro; el matching restante es **una vez por fila**, no por
+celda. Para bajarlo hace falta memoizar entre filas con contexto equivalente
+(paridad/módulo de `:nth-child`) o reducir el índice de candidatos, no una caché
+por padre.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
