@@ -271,7 +271,7 @@ impl DomRuntime {
     pub fn run_timers(&mut self) {
         self.vm.run_timers();
         // Deferred (AbortSignal) fetches settle at this checkpoint too.
-        if super::dom_net_canvas::drain_pending_fetches(&mut self.vm, &self.host_state) > 0 {
+        if super::dom_fetch::drain_pending_fetches(&mut self.vm, &self.host_state) > 0 {
             self.vm.run_microtasks();
         }
         // Playing media clocks advance to the virtual now here.
@@ -289,8 +289,7 @@ impl DomRuntime {
     pub fn run_microtasks(&mut self) {
         for _ in 0..100 {
             self.vm.run_microtasks();
-            let fetched =
-                super::dom_net_canvas::drain_pending_fetches(&mut self.vm, &self.host_state);
+            let fetched = super::dom_fetch::drain_pending_fetches(&mut self.vm, &self.host_state);
             let observed =
                 super::dom_observers::poll_and_queue(&mut self.vm, &self.doc, &self.host_state);
             let reacted =
