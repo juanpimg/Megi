@@ -159,14 +159,36 @@ queda por detrás de Chrome en tokio y es más rápido que ambos en IANA en esta
 máquina. No es un benchmark riguroso: Chrome headless varía mucho (6,3–29 s en
 tokio) y el perfil/caché no se controla entre navegadores.
 
+### Ronda 6: HTTP/2 también para scripts
+
+`prefetch_external_scripts` agrupa los scripts por origen y modo CORS y usa la
+misma sesión HTTP/2 del sondeo (una por grupo). El bucle ordenado consume el
+mapa prefetcheado antes del loader, así SRI/CSP/límites/charset siguen en un solo
+sitio; si el grupo no cumple (cookies, proxy, CORS inválido, 3xx) se usa el
+loader normal.
+
+| tokio.rs | Ronda 5 | Ronda 6 |
+|---|---:|---:|
+| `scripting` | ~2,8 s | **0,55 s** (load 0,42 / probe 0,53 solapados) |
+| total | 5,7–7,4 s | **4,83 s** |
+| PNG md5 | `ab8c68e2…` | `ab8c68e2…` |
+
+IANA: **6,0–6,35 s**, `scripting` 0,35 s, md5 `455245…`. Acumulado tokio:
+26,6 s → **4,83 s (5,5×)**.
+
+La cascada de IANA sigue en ~1,28 s. Se probó el perfil `performance` con el
+resolver paralelo también en la pasada pre-script: **sin cambio** (1,28 s en
+ambos perfiles), porque el documento es un único contenedor grande y el
+paralelismo actual no lo divide. Queda como límite conocido.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles`; tokio usa ~2,8 s en
-  `scripting` (carga de scripts) y 0,5 s en `images`. Las siguientes palancas son
-  extender el batch HTTP/2 a scripts/loader principal, el intérprete JS y el
-  resto de la cascada. La comparación con Chrome/Firefox es de pared y no
-  controla perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa 1,28 s en `styles`; tokio usa 0,55 s
+  en `scripting` y 0,6 s en `images`. Las siguientes palancas son el matching
+  intra-contenedor de la cascada, el intérprete JS y la red de documentos
+  principales. La comparación con Chrome/Firefox es de pared y no controla
+  perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (193 tests) pasa.
