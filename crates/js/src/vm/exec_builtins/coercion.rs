@@ -255,19 +255,19 @@ impl Vm {
             matches!(a, Value::Obj(_)),
             matches!(b, Value::Obj(_)),
         ) {
-                let other = if date_text(a).is_some() { b } else { a };
-                let other_text = if let Value::Obj(other_id) = other
-                    && self.heap.find_prop_name(other_id, "__megiDate").is_some()
-                {
-                    date_text(other).unwrap_or_default()
-                } else {
-                    "[object Object]".to_owned()
-                };
-                let joined = if date_text(a).is_some() {
-                    format!("{text}{other_text}")
-                } else {
-                    format!("{other_text}{text}")
-                };
+            let other = if date_text(a).is_some() { b } else { a };
+            let other_text = if let Value::Obj(other_id) = other
+                && self.heap.find_prop_name(other_id, "__megiDate").is_some()
+            {
+                date_text(other).unwrap_or_default()
+            } else {
+                "[object Object]".to_owned()
+            };
+            let joined = if date_text(a).is_some() {
+                format!("{text}{other_text}")
+            } else {
+                format!("{other_text}{text}")
+            };
             return Ok(Value::Str(self.heap.intern(&joined)));
         }
         let a = self.primitive_of(a)?;
