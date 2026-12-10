@@ -27,7 +27,7 @@ pub(super) fn handle_net_canvas_api(
         410 => create_websocket(args, state, vm),
         411 | 412 => handle_ws_method(id, this_val, args, state, &mut vm.heap),
         413 => handle_get_context(this_val, args, state, doc, &mut vm.heap),
-        414..=417 | 427..=430 => {
+        414..=417 | 427..=430 | 581..=601 => {
             super::dom_canvas_ops::handle_canvas_op(id, this_val, args, state, &mut vm.heap)
         }
         418 => {
@@ -487,7 +487,19 @@ fn handle_get_context(
         let (w, h) = {
             let d = doc.lock().unwrap_or_else(PoisonError::into_inner);
             let el = d.try_node(nid).and_then(|n| n.as_element());
+            // HTMLCanvasElement width/height reflect the content attributes,
+            // but scripts commonly assign the JS properties before calling
+            // getContext (`stamp.width = 8`); the reflected property wins
+            // when present, matching the Boa binding's behaviour.
             let parse_dim = |attr: &str, def: u32| {
+                if let Value::Obj(wrapper) = this_val
+                    && let Some(v) = prop_by_name(wrapper, attr, heap)
+                {
+                    let n = v.to_f64(heap);
+                    if n > 0.0 && n.is_finite() {
+                        return n as u32;
+                    }
+                }
                 el.and_then(|e| e.get_attribute(attr))
                     .and_then(|v| v.trim().parse::<u32>().ok())
                     .filter(|&n| n > 0)

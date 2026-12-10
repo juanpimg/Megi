@@ -207,14 +207,16 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 &mut vm.heap,
             ),
-            id @ (401..=419 | 427..=430) => super::dom_net_canvas::handle_net_canvas_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &self.doc,
-                vm,
-            ),
+            id @ (401..=419 | 427..=430 | 581..=601) => {
+                super::dom_net_canvas::handle_net_canvas_api(
+                    id,
+                    this_val,
+                    args,
+                    &self.host_state,
+                    &self.doc,
+                    vm,
+                )
+            }
             420 => Value::Bool(
                 self.host_state
                     .lock()
