@@ -604,6 +604,20 @@ impl Vm {
                 (14, "EPSILON") => Value::from_f64(f64::EPSILON),
                 (101, "resolve") => Value::NativeFunc(99),
                 (101, "all") => Value::NativeFunc(111),
+                (id, "name") => {
+                    let name = match id {
+                        90 => "Error",
+                        91 => "TypeError",
+                        92 => "RangeError",
+                        261 => "ReferenceError",
+                        _ => "",
+                    };
+                    if name.is_empty() {
+                        Value::Undefined
+                    } else {
+                        Value::Str(self.heap.intern(name))
+                    }
+                }
                 _ => Value::Undefined,
             },
             Value::Str(sid) => match self.heap.get_str(key) {

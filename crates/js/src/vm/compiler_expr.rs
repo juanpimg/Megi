@@ -22,7 +22,7 @@ impl<'a> Compiler<'a> {
     fn compile_expr_inner(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
         let saved = self.next_temp;
         match expr {
-            Expr::Spread(inner) => self.compile_expr_into(inner, dst)?,
+            Expr::Spread(inner) => self.compile_strict_ref(inner, dst)?,
             Expr::OptionalMember { object, prop } => {
                 let obj = self.alloc_temp();
                 self.compile_expr_into(object, obj)?;
@@ -162,7 +162,7 @@ impl<'a> Compiler<'a> {
                             }
                         }
                         let source = self.alloc_temp();
-                        self.compile_expr_into(inner, source)?;
+                        self.compile_strict_ref(inner, source)?;
                         if !started {
                             self.chunk.emit(Op::NewArray {
                                 dst,
