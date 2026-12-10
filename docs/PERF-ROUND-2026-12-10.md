@@ -123,11 +123,11 @@ execute 0,11). Acumulado tokio: 26,6 s → 9,3–12,4 s (**2,1–2,9×**).
 
 | Métrica | Baseline | Final | Ratio |
 |---|---:|---:|---:|
-| total mediana | 349,0 ms | **202,8–218,7 ms** | **1,60–1,72×** |
-| total suma | 48.155,7 ms | **29.624,7–30.384,0 ms** | 1,58–1,63× |
-| `fonts` suma | 5.484,7 ms | **1.892,6–2.084,8 ms** | 2,63–2,90× |
-| `styles` suma | 6.169,5 ms | **3.641,3–3.674,5 ms** | 1,68–1,69× |
-| `images` suma | 15.795,2 ms | **8.759,6–9.003,1 ms** | 1,75–1,80× |
+| total mediana | 349,0 ms | **203,9–218,7 ms** | **1,60–1,71×** |
+| total suma | 48.155,7 ms | **29.840,0–30.384,0 ms** | 1,58–1,61× |
+| `fonts` suma | 5.484,7 ms | **1.892,6–1.924,6 ms** | 2,85–2,90× |
+| `styles` suma | 6.169,5 ms | **3.558,0–3.641,3 ms** | 1,69–1,73× |
+| `images` suma | 15.795,2 ms | **8.686,0–9.003,1 ms** | 1,75–1,82× |
 
 **0/100 PNG con md5 distinto** respecto a la baseline original.
 
@@ -150,14 +150,14 @@ el perfil de Chrome es nuevo y la red varía):
 
 | Sitio | Chrome | Firefox | Megi |
 |---|---:|---:|---:|
-| example.com | 5,17 s | 6,08 s | **0,32 s** |
-| tokio.rs | 7,98–29,0 s | 9,76–9,76 s | **4,45–5,33 s** |
-| iana.org/domains/root/db | 20,3–40,2 s | 19,9–21,9 s | **5,67–6,07 s** |
+| example.com | 5,30 s | 5,59 s | **0,27 s** |
+| tokio.rs | 7,03–29,0 s | 6,98–9,76 s | **4,27–5,33 s** |
+| iana.org/domains/root/db | 20,1–40,2 s | 20,4–21,9 s | **5,98–6,07 s** |
 
-En las dos últimas pasadas Megi queda por delante de ambos navegadores en pared
-total (incluido el arranque de cada uno); el suelo de arranque medido fue 5,6–6,0 s
+En las tres últimas pasadas Megi queda por delante de ambos navegadores en pared
+total (incluido el arranque de cada uno); el suelo de arranque medido fue 5,2–6,0 s
 Chrome y 4,5–5,6 s Firefox bajo carga ~2,8. No es un benchmark riguroso: Chrome
-headless varía mucho (8–29 s en tokio) y el perfil/caché no se controla entre
+headless varía mucho (7–29 s en tokio) y el perfil/caché no se controla entre
 navegadores.
 
 ### Ronda 6: HTTP/2 también para scripts
@@ -215,14 +215,37 @@ y mismo orden XOR) y un test de la suite CSS cubre el camino.
 | `styles` fase | 1,28–1,36 s | **1,03–1,24 s** |
 | PNG md5 | `455245…` | `455245…` |
 
+### Ronda 9: perfil del matching y caché de revalidación
+
+`MEGI_TRACE_PHASES=1` desglosa ahora la cascada en índice de candidatos, matching,
+sharing, cómputo y pseudos. En IANA (27.976 elementos, 502.064 candidatos,
+91.982 reglas casadas): índice 105 ms, **matching 388 ms**, sharing 158 ms,
+pseudos 105 ms, compute 12 ms.
+
+La revalidación de style sharing evaluaba cada selector de contexto dos veces
+(nodo y candidato). Para selectores sin combinadores de hermanos ni pseudos
+posicionales en el sujeto, todos los hermanos con los mismos atributos ven el
+mismo contexto: se evalúa una vez por `(regla, selector, padre)` y se cachea en
+el `SharingCache` de la pasada.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| sharing | 158 ms | **90 ms** (−43 %) |
+| `resolve` pre-script | 0,95–1,02 s | **0,91–0,94 s** |
+| fase `styles` | 1,03–1,24 s | **1,03–1,05 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+El matching (388 ms) sigue siendo el mayor coste single-thread; la caché de
+revalidación no lo toca.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa ~1,0–1,2 s en `styles`; tokio usa
-  0,4–0,6 s en `scripting` y 0,5–0,6 s en `images`. Las siguientes palancas son
-  el matching single-thread dentro de una fila, el intérprete JS y la red de
-  documentos principales. La comparación con Chrome/Firefox es de pared y no
-  controla perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa ~1,0 s en `styles` (matching 388 ms);
+  tokio usa 0,4–0,6 s en `scripting` y 0,5–0,6 s en `images`. Las siguientes
+  palancas son memoizar el matching de reglas por contexto de fila, el
+  intérprete JS y la red de documentos principales. La comparación con
+  Chrome/Firefox es de pared y no controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
