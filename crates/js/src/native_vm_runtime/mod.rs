@@ -2,6 +2,7 @@
 //! `--no-default-features --features native-vm`.
 
 mod frames;
+mod module_scan;
 pub mod modules;
 mod providers;
 mod service_worker;
