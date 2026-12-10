@@ -337,18 +337,6 @@ impl<'a> Compiler<'a> {
         self.compile_indexed_loop(var_name, is_decl, list_reg, body)
     }
 
-    fn compile_for_of(
-        &mut self,
-        var_name: &str,
-        is_decl: bool,
-        iterable: &Expr,
-        body: &Stmt,
-    ) -> Result<(), VmError> {
-        let list_reg = self.alloc_temp();
-        self.compile_expr_into(iterable, list_reg)?;
-        self.compile_indexed_loop(var_name, is_decl, list_reg, body)
-    }
-
     fn compile_indexed_loop(
         &mut self,
         var_name: &str,

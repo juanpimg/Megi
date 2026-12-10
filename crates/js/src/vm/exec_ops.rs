@@ -248,6 +248,9 @@ impl Vm {
                     debug_assert!(self.heap.copy_props(target, source));
                 }
             }
+            Op::GetIterator { .. } | Op::IteratorNext { .. } | Op::IteratorClose { .. } => {
+                self.exec_iter_op(base, op)?;
+            }
             Op::LoadFrameArguments { dst } => {
                 self.regs[base + dst as usize] =
                     frame.arguments.map_or(Value::Undefined, Value::Obj);

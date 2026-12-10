@@ -333,6 +333,22 @@ pub enum Op {
         dst: u16,
         src: u16,
     },
+    /// Creates an iterator record for `src` (`GetIterator`, ECMA-262 §7.4.2).
+    GetIterator {
+        dst: u16,
+        src: u16,
+    },
+    /// Advances an iterator record (§7.4.4): writes the step value and a
+    /// boolean `done` flag.
+    IteratorNext {
+        value: u16,
+        done: u16,
+        iter: u16,
+    },
+    /// Calls the iterator's `return` method on early exit (§7.4.6).
+    IteratorClose {
+        iter: u16,
+    },
 
     GetProp {
         dst: u16,
