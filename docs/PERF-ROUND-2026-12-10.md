@@ -1,0 +1,70 @@
+# Ronda de rendimiento 2026-12-10
+
+Cifras **conseguidas** en esta máquina (2 vCPU, 3.8 GiB), build `--release`,
+HEAD `bf7151f1`. No sustituyen la baseline r36; son un A/B local intercalado.
+
+## Cambios
+
+1. **Fragmentos HTML sin clonar el documento** (`megi-html`).
+   `parse_fragment_into` parsea el fragmento en una arena temporal y lo importa;
+   antes clonaba el documento completo en cada `innerHTML`/`outerHTML`/`document.write`.
+2. **Relleno y composición SVG** (`megi-svg`).
+   Lista de aristas activas y rango vertical por forma (byte-idéntico), camino
+   rápido para píxeles interiores de un span, y salida directa para alpha opaco.
+3. **Dibujo de imágenes 1:1** (`megi-raster`).
+   Copia directa cuando el rect es entero y del tamaño intrínseco; el muestreo
+   bilineal evita `pixel()`/`round()` por canal.
+4. **Precarga y fuentes** (`megi-render`).
+   Las imágenes ya no se precargan antes de parsear (bloqueaban el arranque);
+   se elimina el `eprintln!` de depuración del preload; el barrido de codepoints
+   de webfonts se omite si no hay `@font-face`, y el sondeo de tamaños de imagen
+   usa un lote concurrente en vez de una petición por imagen.
+
+## Resultados
+
+### Corpus de 100 snapshots, `--no-network --no-scripting` (1 pasada)
+
+| Métrica | Antes | Ahora | Ratio |
+|---|---:|---:|---:|
+| total, mediana | 349,0 ms | 258,4 ms | **1,35×** |
+| total, suma | 48.155,7 ms | 37.264,9 ms | **1,29×** |
+| `images`, suma | 15.795,2 ms | 10.162,3 ms | **1,55×** |
+| `raster`, suma | 2.241,0 ms | 1.927,3 ms | 1,16× |
+
+**0/100 PNG con md5 distinto**. Mayores mejoras: `sqlite_create_tbl` 2,05×,
+`sqlite_expr` 1,79×, `wiki_tls` 1,75×, `rust_async` 2,64×.
+
+### SVG aislado (63 KiB, 259 paths; 5 pasadas)
+
+| Caso | Antes | Ahora |
+|---|---:|---:|
+| SVG trivial 800×600 (directo) | 289,8 ms | **81,2 ms** |
+| mayor SVG de SQLite (directo) | 410,0 ms | **360,7 ms** |
+| página con el SVG trivial | 140,8 ms | **74,6 ms** |
+
+### `innerHTML` sobre un DOM de 8.000 nodos (300 escrituras)
+
+| Métrica | Antes | Ahora | Ratio |
+|---|---:|---:|---:|
+| total | 1.984 ms | 711 ms | **2,8×** |
+| `scripting` | 1.331 ms | 37 ms | **36×** |
+
+Mismos 8.001 display items y 0 errores de consola.
+
+### Live (release, 1024×768, una pasada)
+
+| Sitio | Precarga imágenes ON | OFF | `decode_parse` |
+|---|---:|---:|---:|
+| tokio.rs | 26,59 s | **18,13 s** | 5,30 s → 0,68 s |
+| iana.org/domains/root/db | 7,81 s | **7,39 s** | 0,82 s → 0,53 s |
+
+## Límites
+
+- Las cifras live dependen de red/CDN; las de snapshots son deterministas.
+- Sigue lejos del objetivo 100×: IANA usa 2,4 s en `styles` y tokio 8,3 s en
+  `scripting` y 6,5 s en `images`. Las siguientes palancas son el intérprete JS,
+  el pool/multiplexación de conexiones y una cascada parcial para el estilo de
+  los SVG inline.
+- `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
+  (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
+  (193 tests) pasa.
