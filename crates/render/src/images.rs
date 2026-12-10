@@ -38,6 +38,7 @@
 //! (`layout_document_with_measurer_and_replaced_sizes`), respectively.
 
 mod load;
+mod load_sprite;
 mod priority;
 #[cfg(feature = "js")]
 mod probe;
