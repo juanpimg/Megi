@@ -462,14 +462,51 @@ El **layout provisional** de IANA sigue siendo el mayor coste de imágenes
 imágenes sin tamaño. La siguiente palanca sería reutilizar tamaños del probe o
 evitar ese layout, no el rasterizado.
 
+### Ronda 16: límite del layout provisional de imágenes
+
+El desglose mostró que el layout provisional de IANA (~1,0 s) es **121 ms de
+árbol + 878 ms de flujo de bloques** con 4.817 placeholders 300×150; el layout
+final con tamaños reales cuesta 425 ms de flujo. El probe pre-script no tenía
+tamaños (`probe sizes=0`) porque descartaba los SVG al fallar `decode`; ahora
+registra su tamaño intrínseco con el mismo parseo que usa la etapa de imágenes,
+lo que además da a los scripts el `naturalWidth/Height` correcto de un SVG.
+
+Pasar esos 512 tamaños al layout provisional **no** reduce el coste (siguen
+4.305 placeholders), y paralelizar el flujo de bloques tampoco (955 ms frente a
+878). Las dos variantes se descartaron.
+
+La solución es un límite defensivo: por encima de
+`MAX_PROVISIONAL_IMAGE_REFERENCES = 4096` referencias se omite el layout
+provisional y se usa el fallback que ya existe cuando no hay geometría (orden
+de documento, tope de `max_images`). Por debajo se mantiene la geometría exacta
+para la banda. Así una página con miles de imágenes no puede gastar segundos
+antes de la primera petición, y las páginas normales conservan el ranking.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| `images` | 1,28 s | **0,19 s** |
+| `layout` final | 0,53 s | **1,02 s** (frío) |
+| `total` (A/B alterno) | 4,65–4,70 s | **4,22–4,34 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots:** 0/100 md5; total mediana **198,1 ms** (1,76×) y suma
+**28.662,8 ms** (1,67×). Los tres fixtures que cambiaban al saltar siempre el
+provisional (`tokio_rs`, `debian_org`, `nixos_wiki`; 40, 16 y 37 referencias)
+conservan el layout provisional y vuelven a coincidir. Tokio mantiene
+`ab8c68e2…`.
+
+El límite cambia el ranking solo en páginas patológicas (>4096 referencias),
+donde el coste del layout de placeholders es desproporcionado; queda documentado
+como fallback de latencia acotada, no como geometría exacta.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
 - Sigue lejos del objetivo 100×: IANA usa ~0,79–0,80 s en `styles` (matching
-  44 ms, **sharing 292 ms**) y ~1,0–1,6 s en el layout provisional de imágenes;
-  el corpus queda en ~1,7–1,8×. Tokio ya baja a ~0,5 s en `images`. Las
-  siguientes palancas son el layout provisional, el intérprete JS y la red. La
-  comparación con Chrome/Firefox es de pared y no controla perfiles ni caché.
+  44 ms, **sharing 292 ms**) y el corpus queda en ~1,7–1,8×; tokio usa ~0,5 s en
+  `images`. El layout provisional ya está acotado; las siguientes palancas son
+  el intérprete JS, la red y el coste de `styles`/sharing. La comparación con
+  Chrome/Firefox es de pared y no controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
