@@ -8,6 +8,7 @@ use super::token::{Span, TokenKind, VmError};
 impl<'a> Parser<'a> {
     pub(super) fn parse_class(&mut self) -> Result<Stmt, VmError> {
         self.advance()?;
+        let class_start = self.cur.span.start as usize;
         let name_tok = self.expect(TokenKind::Ident)?;
         let name = self.slice(name_tok.span).to_owned();
         let super_class = if self.eat(TokenKind::Extends)? {
@@ -59,6 +60,15 @@ impl<'a> Parser<'a> {
             }
         }
         self.expect(TokenKind::RBrace)?;
+        if super_class.is_none() {
+            let body = &self.source[class_start..self.cur.span.start as usize];
+            if body.contains("super(") {
+                return Err(VmError::Syntax {
+                    message: "super() requires a derived class".to_owned(),
+                    offset: class_start as u32,
+                });
+            }
+        }
         Ok(Stmt::ClassDecl {
             name,
             super_class,
