@@ -4866,7 +4866,7 @@ crates/js/src/vm/date_calc.rs	106	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_browser_apis.rs	398	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_builtins.rs	89	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_canvas_ops.rs	332	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_custom_elements.rs	483	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_custom_elements.rs	480	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_events.rs	432	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_factories.rs	139	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_fetch.rs	398	src	F2	opencode-agent	2026-12-10	covered		
@@ -5059,7 +5059,7 @@ crates/js/tests/native_vm_replace_boa_tests.rs	128	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1451	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1452	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
