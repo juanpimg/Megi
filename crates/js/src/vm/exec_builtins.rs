@@ -356,10 +356,8 @@ impl Vm {
             let Value::Obj(object) = this_val else {
                 return Value::Bool(false);
             };
-            let name = args
-                .first()
-                .map_or_else(String::new, |value| value.format(&self.heap));
-            let key = self.heap.intern(&name);
+            let key_value = args.first().copied().unwrap_or(Value::Undefined);
+            let key = self.heap.index_key(key_value);
             return Value::Bool(
                 self.heap
                     .object(object)
@@ -505,7 +503,10 @@ impl Vm {
                     keys.extend(
                         props
                             .into_iter()
-                            .filter(|(_, key)| self.heap.is_enumerable(id, *key))
+                            .filter(|(_, key)| {
+                                self.heap.is_enumerable(id, *key)
+                                    && !self.heap.get_str(*key).starts_with("\u{0}symbol:")
+                            })
                             .map(|(_, key)| Value::Str(key)),
                     );
                 }

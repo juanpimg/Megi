@@ -317,6 +317,12 @@ impl Heap {
         {
             return self.intern("__megiIterator");
         }
+        if let Value::Obj(symbol) = idx
+            && self.find_prop_name(symbol, "__megiSymbol").is_some()
+        {
+            // ES2020 §6.1.5: symbol keys are never string enumerable keys.
+            return self.intern(&format!("\u{0}symbol:{}", symbol.0));
+        }
         let text = idx.format(self);
         self.intern(&text)
     }
