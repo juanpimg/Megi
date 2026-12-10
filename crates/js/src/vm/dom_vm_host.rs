@@ -360,6 +360,12 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 vm,
             ),
+            672 => Value::from_f64(
+                self.host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .now_ms as f64,
+            ),
             id @ (680..=695) => super::dom_media_api::handle_media_api(
                 id,
                 this_val,

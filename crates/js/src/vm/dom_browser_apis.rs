@@ -61,6 +61,16 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
     let fk = heap.intern("fonts");
     heap.set_prop(doc_obj, fk, Value::Obj(fonts));
 
+    // performance.now() over the virtual clock (User Timing): the handler
+    // (id 672) reads the host state's mirrored virtual time.
+    let perf = heap.alloc_object(None);
+    let now_key = heap.intern("now");
+    heap.set_prop(perf, now_key, Value::NativeFunc(672));
+    let origin_key = heap.intern("timeOrigin");
+    heap.set_prop(perf, origin_key, Value::from_f64(0.0));
+    let perf_key = heap.intern("performance");
+    heap.set_prop(global_obj, perf_key, Value::Obj(perf));
+
     install_accessor(heap, doc_obj, "activeElement", Some(442), None);
     install_accessor(heap, doc_obj, "currentScript", Some(443), None);
 }
