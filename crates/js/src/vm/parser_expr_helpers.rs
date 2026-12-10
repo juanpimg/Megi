@@ -1,0 +1,207 @@
+//! Literal decoders and infix/assignment target helpers for the Pratt
+//! expression parser. Split from `parser_expr` for the per-file size cap.
+
+use super::ast::{AssignOp, AssignTarget, BinOp, Expr, LogicalOp};
+use super::token::{TokenKind, VmError};
+
+pub(super) fn expr_to_target(expr: Expr, offset: u32) -> Result<AssignTarget, VmError> {
+    match expr {
+        Expr::Ident(name) => Ok(AssignTarget::Ident(name)),
+        Expr::Member { object, prop } => Ok(AssignTarget::Member { object, prop }),
+        Expr::Index { object, index } => Ok(AssignTarget::Index { object, index }),
+        _ => Err(VmError::Syntax {
+            message: "invalid assignment target".to_owned(),
+            offset,
+        }),
+    }
+}
+
+pub(super) fn token_to_assign_op(kind: TokenKind) -> Option<AssignOp> {
+    match kind {
+        TokenKind::Eq => Some(AssignOp::Assign),
+        TokenKind::PlusEq => Some(AssignOp::AddAssign),
+        TokenKind::MinusEq => Some(AssignOp::SubAssign),
+        TokenKind::StarEq => Some(AssignOp::MulAssign),
+        TokenKind::SlashEq => Some(AssignOp::DivAssign),
+        TokenKind::PercentEq => Some(AssignOp::ModAssign),
+        TokenKind::PipeEq => Some(AssignOp::BitOrAssign),
+        TokenKind::AmpEq => Some(AssignOp::BitAndAssign),
+        TokenKind::CaretEq => Some(AssignOp::BitXorAssign),
+        _ => None,
+    }
+}
+
+pub(super) fn infix_bp(kind: TokenKind) -> Option<(u8, u8)> {
+    Some(match kind {
+        TokenKind::PipePipe | TokenKind::QuestionQuestion => (3, 4),
+        TokenKind::AmpAmp => (5, 6),
+        TokenKind::Pipe => (7, 8),
+        TokenKind::Caret => (9, 10),
+        TokenKind::Amp => (11, 12),
+        TokenKind::EqEq | TokenKind::BangEq | TokenKind::EqEqEq | TokenKind::BangEqEq => (13, 14),
+        TokenKind::Lt
+        | TokenKind::Le
+        | TokenKind::Gt
+        | TokenKind::Ge
+        | TokenKind::In
+        | TokenKind::InstanceOf => (15, 16),
+        TokenKind::Shl | TokenKind::Shr | TokenKind::Ushr => (17, 18),
+        TokenKind::Plus | TokenKind::Minus => (19, 20),
+        TokenKind::Star | TokenKind::Slash | TokenKind::Percent => (21, 22),
+        TokenKind::StarStar => (24, 23),
+        _ => return None,
+    })
+}
+
+pub(super) fn build_infix(kind: TokenKind, lhs: Expr, rhs: Expr) -> Expr {
+    if let Some(op) = match kind {
+        TokenKind::AmpAmp => Some(LogicalOp::And),
+        TokenKind::PipePipe => Some(LogicalOp::Or),
+        TokenKind::QuestionQuestion => Some(LogicalOp::Nullish),
+        _ => None,
+    } {
+        return Expr::Logical {
+            op,
+            lhs: Box::new(lhs),
+            rhs: Box::new(rhs),
+        };
+    }
+    let op = match kind {
+        TokenKind::Plus => BinOp::Add,
+        TokenKind::Minus => BinOp::Sub,
+        TokenKind::Star => BinOp::Mul,
+        TokenKind::Slash => BinOp::Div,
+        TokenKind::Percent => BinOp::Mod,
+        TokenKind::StarStar => BinOp::Pow,
+        TokenKind::Amp => BinOp::BitAnd,
+        TokenKind::Pipe => BinOp::BitOr,
+        TokenKind::Caret => BinOp::BitXor,
+        TokenKind::Shl => BinOp::Shl,
+        TokenKind::Shr => BinOp::Shr,
+        TokenKind::Ushr => BinOp::Ushr,
+        TokenKind::EqEq => BinOp::Eq,
+        TokenKind::EqEqEq => BinOp::StrictEq,
+        TokenKind::BangEq => BinOp::Ne,
+        TokenKind::BangEqEq => BinOp::StrictNe,
+        TokenKind::Lt => BinOp::Lt,
+        TokenKind::Le => BinOp::Le,
+        TokenKind::Gt => BinOp::Gt,
+        TokenKind::Ge => BinOp::Ge,
+        TokenKind::In => BinOp::In,
+        TokenKind::InstanceOf => BinOp::InstanceOf,
+        _ => unreachable!("guarded by infix_bp"),
+    };
+    Expr::Binary {
+        op,
+        lhs: Box::new(lhs),
+        rhs: Box::new(rhs),
+    }
+}
+
+pub(super) fn unescape_string(raw: &str) -> String {
+    let inner = raw.get(1..raw.len().saturating_sub(1)).unwrap_or(raw);
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some('t') => out.push('\t'),
+            Some('0') => out.push('\0'),
+            Some('\\') => out.push('\\'),
+            Some('\'') => out.push('\''),
+            Some('"') => out.push('"'),
+            Some('x') => {
+                if let (Some(a), Some(b)) = (chars.next(), chars.next())
+                    && let Ok(v) = u8::from_str_radix(&format!("{a}{b}"), 16)
+                {
+                    out.push(v as char);
+                }
+            }
+            // ECMA-262 §11.8.4: `\uHHHH` is one code point, including control
+            // characters such as the tab/vertical-tab used by Test262.
+            Some('u') => {
+                let mut hex = String::with_capacity(4);
+                for _ in 0..4 {
+                    if let Some(digit) = chars.next() {
+                        hex.push(digit);
+                    }
+                }
+                if let Ok(value) = u32::from_str_radix(&hex, 16)
+                    && let Some(character) = char::from_u32(value)
+                {
+                    out.push(character);
+                }
+            }
+            Some(other) => out.push(other),
+            None => break,
+        }
+    }
+    out
+}
+
+/// Decodes `\uHHHH` / `\u{HHHH...}` escapes in an IdentifierName (§11.1).
+pub(super) fn decode_identifier(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = String::with_capacity(raw.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' && bytes.get(index + 1) == Some(&b'u') {
+            let mut cursor = index + 2;
+            let digits = if bytes.get(cursor) == Some(&b'{') {
+                cursor += 1;
+                let begin = cursor;
+                while cursor < bytes.len() && bytes[cursor].is_ascii_hexdigit() {
+                    cursor += 1;
+                }
+                let digits = &raw[begin..cursor];
+                if bytes.get(cursor) == Some(&b'}') {
+                    cursor += 1;
+                }
+                digits
+            } else {
+                let begin = cursor;
+                cursor = (cursor + 4).min(bytes.len());
+                &raw[begin..cursor]
+            };
+            if let Ok(value) = u32::from_str_radix(digits, 16)
+                && let Some(ch) = char::from_u32(value)
+            {
+                out.push(ch);
+            }
+            index = cursor;
+        } else {
+            let ch = raw[index..].chars().next().expect("non-empty identifier");
+            out.push(ch);
+            index += ch.len_utf8();
+        }
+    }
+    out
+}
+
+pub(super) fn parse_number(raw: &str) -> Option<f64> {
+    let cleaned: String = raw.chars().filter(|&c| c != '_').collect();
+    if let Some(hex) = cleaned
+        .strip_prefix("0x")
+        .or_else(|| cleaned.strip_prefix("0X"))
+    {
+        return u128::from_str_radix(hex, 16).ok().map(|v| v as f64);
+    }
+    if let Some(bin) = cleaned
+        .strip_prefix("0b")
+        .or_else(|| cleaned.strip_prefix("0B"))
+    {
+        return u128::from_str_radix(bin, 2).ok().map(|v| v as f64);
+    }
+    if let Some(oct) = cleaned
+        .strip_prefix("0o")
+        .or_else(|| cleaned.strip_prefix("0O"))
+    {
+        return u128::from_str_radix(oct, 8).ok().map(|v| v as f64);
+    }
+    cleaned.parse::<f64>().ok()
+}
