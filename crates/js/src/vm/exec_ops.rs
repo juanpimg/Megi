@@ -353,6 +353,21 @@ impl Vm {
                     self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?;
                 }
             }
+            Op::AppendArray { dst, src } => {
+                let source = self.regs[base + src as usize];
+                let elements: Vec<Value> = match source {
+                    Value::Obj(id) => self
+                        .heap
+                        .array_elements(id)
+                        .map_or_else(Vec::new, |values| values.to_vec()),
+                    _ => Vec::new(),
+                };
+                if let Value::Obj(id) = self.regs[base + dst as usize]
+                    && let Some(array) = self.heap.array_elements_mut(id)
+                {
+                    array.extend(elements);
+                }
+            }
             Op::SpreadIter { dst, src } => {
                 self.exec_spread_iter(base, dst, src)?;
             }

@@ -132,23 +132,79 @@ impl<'a> Compiler<'a> {
                 });
             }
             Expr::Array(items) => {
-                let plain: Vec<&Expr> = items
-                    .iter()
-                    .filter(|item| !matches!(item, Expr::Spread(_)))
-                    .collect();
-                let count = plain.len() as u16;
-                let start = self.alloc_consecutive(count);
-                for (i, item) in plain.into_iter().enumerate() {
-                    self.compile_expr_into(item, start + i as u16)?;
+                // ES2020 §12.2.1: elements are evaluated in source order, with
+                // each spread expanded where it appears.
+                let mut segment: Vec<&Expr> = Vec::new();
+                let mut started = false;
+                for item in items {
+                    if let Expr::Spread(inner) = item {
+                        if !segment.is_empty() {
+                            let count = segment.len() as u16;
+                            let first = self.alloc_consecutive(count);
+                            for (index, element) in segment.drain(..).enumerate() {
+                                self.compile_expr_into(element, first + index as u16)?;
+                            }
+                            if started {
+                                let temp = self.alloc_temp();
+                                self.chunk.emit(Op::NewArray {
+                                    dst: temp,
+                                    start: first,
+                                    count,
+                                });
+                                self.chunk.emit(Op::AppendArray { dst, src: temp });
+                            } else {
+                                self.chunk.emit(Op::NewArray {
+                                    dst,
+                                    start: first,
+                                    count,
+                                });
+                                started = true;
+                            }
+                        }
+                        let source = self.alloc_temp();
+                        self.compile_expr_into(inner, source)?;
+                        if !started {
+                            self.chunk.emit(Op::NewArray {
+                                dst,
+                                start: source,
+                                count: 0,
+                            });
+                            started = true;
+                        }
+                        self.chunk.emit(Op::SpreadIter { dst, src: source });
+                    } else {
+                        segment.push(item);
+                    }
                 }
-                self.chunk.emit(Op::NewArray { dst, start, count });
-                for item in items.iter().filter(|item| matches!(item, Expr::Spread(_))) {
-                    let Expr::Spread(inner) = item else {
-                        unreachable!()
-                    };
-                    let source = self.alloc_temp();
-                    self.compile_expr_into(inner, source)?;
-                    self.chunk.emit(Op::SpreadIter { dst, src: source });
+                if !segment.is_empty() {
+                    let count = segment.len() as u16;
+                    let first = self.alloc_consecutive(count);
+                    for (index, element) in segment.drain(..).enumerate() {
+                        self.compile_expr_into(element, first + index as u16)?;
+                    }
+                    if started {
+                        let temp = self.alloc_temp();
+                        self.chunk.emit(Op::NewArray {
+                            dst: temp,
+                            start: first,
+                            count,
+                        });
+                        self.chunk.emit(Op::AppendArray { dst, src: temp });
+                    } else {
+                        self.chunk.emit(Op::NewArray {
+                            dst,
+                            start: first,
+                            count,
+                        });
+                        started = true;
+                    }
+                }
+                if !started {
+                    self.chunk.emit(Op::NewArray {
+                        dst,
+                        start: 0,
+                        count: 0,
+                    });
                 }
             }
             Expr::Object(entries) => {
