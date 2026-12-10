@@ -114,6 +114,9 @@ pub(super) struct Compiler<'a> {
     pub(super) max_regs: u16,
     pub(super) loops: Vec<LoopCtx>,
     pub(super) lazy_skipped: u64,
+    /// Register holding "current optional chain aborted".
+    pub(super) chain_guard: Option<u16>,
+    pub(super) expr_depth: usize,
 }
 
 impl<'a> Compiler<'a> {
@@ -130,7 +133,23 @@ impl<'a> Compiler<'a> {
             max_regs: 0,
             loops: Vec::new(),
             lazy_skipped: 0,
+            chain_guard: None,
+            expr_depth: 0,
         }
+    }
+
+    /// Allocates the chain-abort register on first use in a statement.
+    pub(super) fn chain_guard_reg(&mut self) -> u16 {
+        if let Some(register) = self.chain_guard {
+            return register;
+        }
+        let register = self.alloc_temp();
+        self.chunk.emit(Op::LoadBool {
+            dst: register,
+            val: false,
+        });
+        self.chain_guard = Some(register);
+        register
     }
 
     pub(super) fn alloc_temp(&mut self) -> u16 {

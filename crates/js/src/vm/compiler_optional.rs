@@ -45,21 +45,25 @@ impl<'a> Compiler<'a> {
                 self.compile_expr_into(object, this_reg)?;
                 let key = self.heap.intern(prop);
                 let ic = self.chunk.alloc_ic();
+                let guard = Some(self.chain_guard_reg());
                 self.chunk.emit(Op::OptionalGetProp {
                     dst: callee_reg,
                     obj: this_reg,
                     key,
                     ic,
+                    guard,
                 });
             }
             Expr::OptionalIndex { object, index } => {
                 let idx_reg = self.alloc_temp();
                 self.compile_expr_into(object, this_reg)?;
                 self.compile_expr_into(index, idx_reg)?;
+                let guard = Some(self.chain_guard_reg());
                 self.chunk.emit(Op::OptionalGetIndex {
                     dst: callee_reg,
                     obj: this_reg,
                     idx: idx_reg,
+                    guard,
                 });
             }
             Expr::SuperMember { prop } => {
@@ -75,16 +79,25 @@ impl<'a> Compiler<'a> {
                 self.compile_expr_into(callee, callee_reg)?;
             }
         }
+        // ES2020 §13.3.6: arguments are not evaluated when the callee is nullish.
+        let skip = self.chunk.emit(Op::JumpIfNullish {
+            cond: callee_reg,
+            target: 0,
+        });
         let arg_start = self.alloc_consecutive(args.len() as u16);
         for (i, arg) in args.iter().enumerate() {
             self.compile_expr_into(arg, arg_start + i as u16)?;
         }
+        let end = self.chunk.code.len() as u32;
+        self.chunk.patch_jump(skip, end);
+        let guard = Some(self.chain_guard_reg());
         self.chunk.emit(Op::OptionalCall {
             dst,
             callee: callee_reg,
             this_reg,
             arg_start,
             arg_count: args.len() as u8,
+            guard,
         });
         Ok(())
     }

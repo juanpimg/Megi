@@ -310,11 +310,14 @@ pub enum Op {
         obj: u16,
         key: StrId,
         ic: u16,
+        /// Set to true when an enclosing optional chain short-circuits.
+        guard: Option<u16>,
     },
     OptionalGetIndex {
         dst: u16,
         obj: u16,
         idx: u16,
+        guard: Option<u16>,
     },
     OptionalCall {
         dst: u16,
@@ -323,6 +326,16 @@ pub enum Op {
         this_reg: u16,
         arg_start: u16,
         arg_count: u8,
+        guard: Option<u16>,
+    },
+    /// A regular call inside an optional chain: skipped once the chain aborts.
+    GuardedCall {
+        dst: u16,
+        callee: u16,
+        this_reg: u16,
+        arg_start: u16,
+        arg_count: u8,
+        guard: u16,
     },
     /// Materialises the current frame's `arguments` object (§10.4.4).
     LoadFrameArguments {

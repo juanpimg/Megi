@@ -282,22 +282,39 @@ impl Vm {
                 self.regs[base + dst as usize] =
                     frame.arguments.map_or(Value::Undefined, Value::Obj);
             }
-            Op::OptionalGetProp { dst, obj, key, ic } => {
+            Op::OptionalGetProp {
+                dst,
+                obj,
+                key,
+                ic,
+                guard,
+            } => {
                 if matches!(
                     self.regs[base + obj as usize],
                     Value::Null | Value::Undefined
                 ) {
                     self.regs[base + dst as usize] = Value::Undefined;
+                    if let Some(guard) = guard {
+                        self.regs[base + guard as usize] = Value::Bool(true);
+                    }
                 } else {
                     self.exec_get_prop(frame, dst, obj, key, ic);
                 }
             }
-            Op::OptionalGetIndex { dst, obj, idx } => {
+            Op::OptionalGetIndex {
+                dst,
+                obj,
+                idx,
+                guard,
+            } => {
                 if matches!(
                     self.regs[base + obj as usize],
                     Value::Null | Value::Undefined
                 ) {
                     self.regs[base + dst as usize] = Value::Undefined;
+                    if let Some(guard) = guard {
+                        self.regs[base + guard as usize] = Value::Bool(true);
+                    }
                 } else {
                     self.exec_get_index(base, dst, obj, idx);
                 }
@@ -308,11 +325,29 @@ impl Vm {
                 this_reg,
                 arg_start,
                 arg_count,
+                guard,
             } => {
                 if matches!(
                     self.regs[base + callee as usize],
                     Value::Null | Value::Undefined
                 ) {
+                    self.regs[base + dst as usize] = Value::Undefined;
+                    if let Some(guard) = guard {
+                        self.regs[base + guard as usize] = Value::Bool(true);
+                    }
+                } else {
+                    self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?;
+                }
+            }
+            Op::GuardedCall {
+                dst,
+                callee,
+                this_reg,
+                arg_start,
+                arg_count,
+                guard,
+            } => {
+                if matches!(self.regs[base + guard as usize], Value::Bool(true)) {
                     self.regs[base + dst as usize] = Value::Undefined;
                 } else {
                     self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?;

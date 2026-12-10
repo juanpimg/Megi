@@ -9,6 +9,17 @@ use super::value::Value;
 
 impl<'a> Compiler<'a> {
     pub(super) fn compile_expr_into(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
+        let root = self.expr_depth == 0;
+        self.expr_depth += 1;
+        if root {
+            self.chain_guard = None;
+        }
+        let result = self.compile_expr_inner(expr, dst);
+        self.expr_depth -= 1;
+        result
+    }
+
+    fn compile_expr_inner(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
         let saved = self.next_temp;
         match expr {
             Expr::Spread(inner) => self.compile_expr_into(inner, dst)?,
@@ -17,14 +28,34 @@ impl<'a> Compiler<'a> {
                 self.compile_expr_into(object, obj)?;
                 let key = self.heap.intern(prop);
                 let ic = self.chunk.alloc_ic();
-                self.chunk.emit(Op::OptionalGetProp { dst, obj, key, ic });
+                let guard = Some(self.chain_guard_reg());
+                self.chunk.emit(Op::OptionalGetProp {
+                    dst,
+                    obj,
+                    key,
+                    ic,
+                    guard,
+                });
             }
             Expr::OptionalIndex { object, index } => {
                 let obj = self.alloc_temp();
-                let idx = self.alloc_temp();
                 self.compile_expr_into(object, obj)?;
+                // ES2020 §13.3.2: skip the index expression when the base is nullish.
+                let skip = self.chunk.emit(Op::JumpIfNullish {
+                    cond: obj,
+                    target: 0,
+                });
+                let idx = self.alloc_temp();
                 self.compile_expr_into(index, idx)?;
-                self.chunk.emit(Op::OptionalGetIndex { dst, obj, idx });
+                let end = self.chunk.code.len() as u32;
+                self.chunk.patch_jump(skip, end);
+                let guard = Some(self.chain_guard_reg());
+                self.chunk.emit(Op::OptionalGetIndex {
+                    dst,
+                    obj,
+                    idx,
+                    guard,
+                });
             }
             Expr::OptionalCall { callee, args } => {
                 self.compile_optional_call(callee, args, dst)?;
@@ -531,20 +562,24 @@ impl<'a> Compiler<'a> {
             self.compile_expr_into(object, this_reg)?;
             let key = self.heap.intern(prop);
             let ic = self.chunk.alloc_ic();
+            let guard = Some(self.chain_guard_reg());
             self.chunk.emit(Op::OptionalGetProp {
                 dst: callee_reg,
                 obj: this_reg,
                 key,
                 ic,
+                guard,
             });
         } else if let Expr::OptionalIndex { object, index } = callee {
             let idx_reg = self.alloc_temp();
             self.compile_expr_into(object, this_reg)?;
             self.compile_expr_into(index, idx_reg)?;
+            let guard = Some(self.chain_guard_reg());
             self.chunk.emit(Op::OptionalGetIndex {
                 dst: callee_reg,
                 obj: this_reg,
                 idx: idx_reg,
+                guard,
             });
         } else if let Expr::SuperMember { prop } = callee {
             self.chunk.emit(Op::LoadThis(this_reg));
@@ -559,16 +594,38 @@ impl<'a> Compiler<'a> {
         }
         let arg_count = args.len() as u16;
         let arg_start = self.alloc_consecutive(arg_count);
+        // ES2020 §13.3.9: once an optional chain aborts, the rest of the
+        // chain -- including argument evaluation -- is skipped.
+        let skip = self.chain_guard.map(|guard| {
+            self.chunk.emit(Op::JumpIfTrue {
+                cond: guard,
+                target: 0,
+            })
+        });
         for (i, arg) in args.iter().enumerate() {
             self.compile_expr_into(arg, arg_start + i as u16)?;
         }
-        self.chunk.emit(Op::Call {
-            dst,
-            callee: callee_reg,
-            this_reg,
-            arg_start,
-            arg_count: arg_count as u8,
-        });
+        let call_pc = if let Some(guard) = self.chain_guard {
+            self.chunk.emit(Op::GuardedCall {
+                dst,
+                callee: callee_reg,
+                this_reg,
+                arg_start,
+                arg_count: arg_count as u8,
+                guard,
+            })
+        } else {
+            self.chunk.emit(Op::Call {
+                dst,
+                callee: callee_reg,
+                this_reg,
+                arg_start,
+                arg_count: arg_count as u8,
+            })
+        };
+        if let Some(skip) = skip {
+            self.chunk.patch_jump(skip, call_pc);
+        }
         Ok(())
     }
     /// Member bases resolve strictly; bare `typeof x` stays lenient (§12.5.6).
