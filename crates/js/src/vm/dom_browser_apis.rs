@@ -20,6 +20,7 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
         ("FormData", 626),
         ("IntersectionObserver", 634),
         ("__megiDynamicImport", 645),
+        ("__megi_fetch_native", 664),
     ] {
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));

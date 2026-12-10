@@ -94,6 +94,17 @@ fn insertion_roots(doc: &Document, cid: NodeId) -> Vec<NodeId> {
     }
 }
 
+/// Queues a `toggle`/`close` notification for a dialog method call; the
+/// microtask checkpoint turns these into listener calls (this layer has no
+/// `Vm` handle to queue callbacks directly).
+fn queue_dialog_event(host_state: &Arc<Mutex<NativeHostState>>, nid: NodeId, ty: &'static str) {
+    host_state
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .pending_dialog_events
+        .push((nid, ty));
+}
+
 /// True when `descendant` is `ancestor` or one of its descendants.
 fn is_inclusive_ancestor(doc: &Document, ancestor: NodeId, descendant: NodeId) -> bool {
     let mut current = Some(descendant);
@@ -405,6 +416,48 @@ pub(super) fn call_extended(
             Value::Undefined
         }
         633 => Value::Bool(super::dom_upgrade::is_connected(&lock(), nid)),
+        666 | 667 => {
+            // HTMLDialogElement.show()/showModal() (HTML §4.14.4): reveal by
+            // setting `open`; showModal additionally records modal state so
+            // the render pipeline paints ::backdrop and top-layer order.
+            {
+                let mut guard = lock();
+                if let Some(element) = guard.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                    element.set_attribute(Attribute::new("open", ""), true);
+                    if id == 667 {
+                        element.set_attribute(Attribute::new("data-megi-modal", ""), true);
+                    }
+                }
+            }
+            queue_dialog_event(host_state, nid, "toggle");
+            Value::Undefined
+        }
+        668 => {
+            // HTMLDialogElement.close(returnValue)
+            let return_value = args.first().map_or_else(String::new, |v| v.format(heap));
+            {
+                let mut guard = lock();
+                if let Some(element) = guard.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                    element.remove_attribute("open");
+                    element.remove_attribute("data-megi-modal");
+                    element.set_attribute(
+                        Attribute::new("data-megi-return-value", &return_value),
+                        true,
+                    );
+                }
+            }
+            queue_dialog_event(host_state, nid, "close");
+            Value::Undefined
+        }
+        669 => {
+            let value = lock()
+                .try_node(nid)
+                .and_then(|n| n.as_element())
+                .and_then(|e| e.get_attribute("data-megi-return-value"))
+                .unwrap_or_default()
+                .to_owned();
+            Value::Str(heap.intern(&value))
+        }
         377 | 378 | 379 | 460 | 461 => {
             // WHATWG DOM §4.4: sibling/parent accessors, with the element-only
             // variants skipping text and comment nodes.

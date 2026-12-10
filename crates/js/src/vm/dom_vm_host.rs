@@ -234,7 +234,7 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 &mut vm.heap,
             ),
-            id @ (401..=419 | 427..=430 | 581..=601 | 621..=632 | 645) => {
+            id @ (401..=419 | 427..=430 | 581..=601 | 621..=632 | 645 | 663..=665) => {
                 super::dom_net_canvas::handle_net_canvas_api(
                     id,
                     this_val,

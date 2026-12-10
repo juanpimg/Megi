@@ -120,6 +120,10 @@ pub struct NativeHostState {
     pub opaque_origin: bool,
     /// Child-to-parent inbox shared with the parent realm's frame entry.
     pub(crate) parent_inbox: Arc<Mutex<Vec<(String, String)>>>,
+    /// AbortSignal `abort` listeners by signal object (native fallback path).
+    pub(super) signal_listeners: HashMap<ObjId, Vec<FuncId>>,
+    /// Queued dialog toggle/close events for the microtask checkpoint.
+    pub(super) pending_dialog_events: Vec<(NodeId, &'static str)>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
     pub timer_task_limit: usize,
@@ -226,6 +230,8 @@ impl NativeHostState {
             frame_node_proxies: HashMap::new(),
             opaque_origin: false,
             parent_inbox: Arc::new(Mutex::new(Vec::new())),
+            signal_listeners: HashMap::new(),
+            pending_dialog_events: Vec::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]
             intersection_configs: HashMap::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]

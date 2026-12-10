@@ -15,6 +15,11 @@ use super::heap::Heap;
 use super::value::{ObjId, Value};
 use super::{Vm, VmError};
 
+/// Gap APIs prelude halves (URL, streams, fetch, Intl subsets), shared
+/// verbatim with the former Boa realm install path.
+const GAP_PRELUDE_A: &str = include_str!("../runtime/gap_apis/prelude_a.js");
+const GAP_PRELUDE_B: &str = include_str!("../runtime/gap_apis/prelude_b.js");
+
 /// Self-contained, `boa_engine`-free JS runtime bound to a `megi_core::Document`.
 pub struct DomRuntime {
     pub vm: Vm,
@@ -73,6 +78,61 @@ impl DomRuntime {
             Arc::clone(&host_state),
             web_apis,
         )));
+        // Gap-API prelude (URL, fetch/Response, streams, Intl subsets):
+        // pure-JS surface the Boa realm installed at startup, now evaluated
+        // into every VM realm (guarded per file so one bad section cannot
+        // starve the defines that follow it).
+        {
+            // Snapshot native globals: the prelude's define() calls replace
+            // some interface constructors (Node, FocusEvent, ...) with JS
+            // stubs that would break instanceof/prototype behaviour the
+            // native dispatch relies on. New globals from the prelude
+            // (URL, ReadableStream, Response, ...) are kept.
+            let native_globals: Vec<(String, Value)> = {
+                let mut saved = Vec::new();
+                if let Some(global) = vm.heap.object(vm.global_obj) {
+                    let shape = vm.heap.shape(global.shape);
+                    for (&key, &slot) in &shape.props {
+                        if let Some(value) = global.slots.get(slot as usize).copied() {
+                            saved.push((vm.heap.get_str(key).to_owned(), value));
+                        }
+                    }
+                }
+                saved
+            };
+            // prelude_a ends mid-IIFE and prelude_b continues it: the two
+            // halves are one compilation unit and must eval together.
+            let wrapped = format!("try {{\n{GAP_PRELUDE_A}{GAP_PRELUDE_B}\n}} catch (e) {{}}");
+            let _ = vm.eval(&wrapped);
+            for (name, value) in native_globals {
+                let key = vm.heap.intern(&name);
+                let unchanged = vm
+                    .heap
+                    .get_prop(vm.global_obj, key)
+                    .is_some_and(|(current, _)| current == value);
+                if !unchanged {
+                    vm.heap.set_prop(vm.global_obj, key, value);
+                }
+            }
+        }
+        // The native FormData (multipart boundary shared with the fetch
+        // bridge) wins over the prelude class: the bridge serializes it.
+        let form_data_key = vm.heap.intern("FormData");
+        vm.heap
+            .set_prop(vm.global_obj, form_data_key, Value::NativeFunc(626));
+        // The prelude fetch wrapper depends on its URL parser resolving
+        // against location.href in every realm shape; the native fetch
+        // (provider-backed, with AbortSignal deferral) is strictly more
+        // robust in the VM, so it wins back the global.
+        let fetch_key = vm.heap.intern("fetch");
+        vm.heap
+            .set_prop(vm.global_obj, fetch_key, Value::NativeFunc(401));
+        // The prelude base64 helpers throw via a DOMException global the VM
+        // does not install; the native Latin-1 atob/btoa are correct here.
+        for (name, mid) in [("atob", 350_u16), ("btoa", 351)] {
+            let key = vm.heap.intern(name);
+            vm.heap.set_prop(vm.global_obj, key, Value::NativeFunc(mid));
+        }
         Self {
             vm,
             doc,
@@ -191,7 +251,9 @@ impl DomRuntime {
                 &self.doc,
                 &self.host_state,
             );
-            if fetched == 0 && observed == 0 && reacted == 0 && intersected == 0 {
+            let dialogued =
+                super::dom_events::drain_dialog_events(&mut self.vm, &self.doc, &self.host_state);
+            if fetched == 0 && observed == 0 && reacted == 0 && intersected == 0 && dialogued == 0 {
                 break;
             }
         }
@@ -279,6 +341,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("value", Some(471_u16), Some(472)),
         ("textContent", Some(312_u16), Some(313_u16)),
         ("isConnected", Some(633_u16), None),
+        ("returnValue", Some(669_u16), None),
         ("contentDocument", Some(646_u16), None),
         ("contentWindow", Some(647_u16), None),
         ("innerHTML", Some(314), Some(315)),
@@ -327,6 +390,9 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("getElementsByTagName", 349),
         ("getElementsByClassName", 464),
         ("assign", 458),
+        ("show", 666),
+        ("showModal", 667),
+        ("close", 668),
         ("insertAdjacentHTML", 602),
         ("prepend", 603),
         ("append", 604),

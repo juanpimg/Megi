@@ -711,8 +711,18 @@ impl Vm {
                     72 => "[error] ",
                     _ => "",
                 };
-                self.console_log
-                    .push(format!("{prefix}{}", parts.join(" ")));
+                // Bound page-controlled console text at the source
+                // (host MAX_CONSOLE_MESSAGE_BYTES/ENTRIES parity): one huge
+                // message must not balloon entries, warnings, or stats.
+                let joined = parts.join(" ");
+                let mut end = joined.len().min(8192);
+                while end > 0 && !joined.is_char_boundary(end) {
+                    end -= 1;
+                }
+                if self.console_log.len() >= 4096 {
+                    self.console_log.remove(0);
+                }
+                self.console_log.push(format!("{prefix}{}", &joined[..end]));
                 Value::Undefined
             }
             1 => Value::from_f64(

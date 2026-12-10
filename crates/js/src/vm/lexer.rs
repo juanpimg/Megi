@@ -101,12 +101,20 @@ impl<'a> Lexer<'a> {
         }
         self.pos += 1;
         let mut depth: u32 = 1;
+        // Regex-vs-division heuristic (mirrors module_scan): a `/` opens a
+        // regex literal when the previous significant token cannot end an
+        // expression. Without this, quantifier braces inside regexes
+        // (`/{2,3}/`, `/[.{}]/`) corrupt the depth count.
+        let mut prev_byte: Option<u8> = None;
+        let mut prev_word: Vec<u8> = Vec::new();
 
         while let Some(&b) = self.src.get(self.pos) {
             match b {
                 b'{' => {
                     depth += 1;
                     self.pos += 1;
+                    prev_byte = Some(b'{');
+                    prev_word.clear();
                 }
                 b'}' => {
                     depth -= 1;
@@ -114,12 +122,64 @@ impl<'a> Lexer<'a> {
                     if depth == 0 {
                         return Ok(Span::new(start, self.pos as u32));
                     }
+                    prev_byte = Some(b'}');
+                    prev_word.clear();
                 }
-                b'\'' | b'"' => self.scan_string(b)?,
-                b'`' => self.scan_template_raw()?,
+                b'\'' | b'"' => {
+                    self.scan_string(b)?;
+                    prev_byte = Some(b'"');
+                    prev_word.clear();
+                }
+                b'`' => {
+                    self.scan_template_raw()?;
+                    prev_byte = Some(b'`');
+                    prev_word.clear();
+                }
                 b'/' if self.src.get(self.pos + 1) == Some(&b'/') => self.skip_line_comment(),
-                b'/' if self.src.get(self.pos + 1) == Some(&b'*') => self.skip_block_comment()?,
-                _ => self.pos += 1,
+                b'/' if self.src.get(self.pos + 1) == Some(&b'*') => {
+                    self.skip_block_comment()?;
+                }
+                b'/' if regex_allowed_here(prev_byte, &prev_word) => {
+                    self.scan_regex_literal()?;
+                    prev_byte = Some(b'/');
+                    prev_word.clear();
+                }
+                b'/' => {
+                    self.pos += 1;
+                    prev_byte = Some(b'/');
+                    prev_word.clear();
+                }
+                b'A'..=b'Z' | b'a'..=b'z' | b'_' | b'$' => {
+                    prev_word.clear();
+                    while let Some(&c) = self.src.get(self.pos) {
+                        if c.is_ascii_alphanumeric() || c == b'_' || c == b'$' {
+                            prev_word.push(c);
+                            prev_byte = Some(c);
+                            self.pos += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                b'0'..=b'9' => {
+                    while let Some(&c) = self.src.get(self.pos) {
+                        if c.is_ascii_alphanumeric() || c == b'.' || c == b'_' {
+                            prev_byte = Some(c);
+                            self.pos += 1;
+                        } else {
+                            break;
+                        }
+                    }
+                    prev_word.clear();
+                }
+                b' ' | b'\t' | b'\n' | b'\r' | 0x0B | 0x0C => {
+                    self.pos += 1;
+                }
+                _ => {
+                    prev_byte = Some(b);
+                    prev_word.clear();
+                    self.pos += 1;
+                }
             }
         }
 
@@ -471,6 +531,33 @@ fn is_operand_end(kind: TokenKind) -> bool {
             | TokenKind::Null
             | TokenKind::This
     )
+}
+
+/// Whether a `/` at this point of a skipped body opens a regex literal:
+/// true unless the previous significant token clearly ends an expression.
+fn regex_allowed_here(prev_byte: Option<u8>, prev_word: &[u8]) -> bool {
+    match prev_byte {
+        None => true,
+        Some(b) if b.is_ascii_alphanumeric() || b == b'_' || b == b'$' => matches!(
+            prev_word,
+            b"return"
+                | b"typeof"
+                | b"instanceof"
+                | b"in"
+                | b"of"
+                | b"new"
+                | b"delete"
+                | b"void"
+                | b"yield"
+                | b"await"
+                | b"case"
+                | b"throw"
+                | b"do"
+                | b"else"
+        ),
+        Some(b')' | b']' | b'"' | b'\'' | b'`') => false,
+        Some(_) => true,
+    }
 }
 
 fn is_ident_start(b: u8) -> bool {

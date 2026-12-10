@@ -51,6 +51,10 @@ pub(super) fn handle_net_canvas_api(
             let signal = vm.heap.alloc_object(None);
             let aborted_key = vm.heap.intern("aborted");
             vm.heap.set_prop(signal, aborted_key, Value::Bool(false));
+            for (name, mid) in [("addEventListener", 663_u16), ("removeEventListener", 665)] {
+                let key = vm.heap.intern(name);
+                vm.heap.set_prop(signal, key, Value::NativeFunc(mid));
+            }
             let controller = vm.heap.alloc_object(None);
             let signal_key = vm.heap.intern("signal");
             vm.heap.set_prop(controller, signal_key, Value::Obj(signal));
@@ -65,9 +69,56 @@ pub(super) fn handle_net_canvas_api(
             {
                 let aborted_key = vm.heap.intern("aborted");
                 vm.heap.set_prop(signal, aborted_key, Value::Bool(true));
+                let listeners = state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .signal_listeners
+                    .get(&signal)
+                    .cloned()
+                    .unwrap_or_default();
+                if !listeners.is_empty() {
+                    let ev = vm.heap.alloc_object(None);
+                    let type_key = vm.heap.intern("type");
+                    let type_id = vm.heap.intern("abort");
+                    vm.heap.set_prop(ev, type_key, Value::Str(type_id));
+                    for func in listeners {
+                        vm.queue_callback(func, Value::Obj(signal), vec![Value::Obj(ev)]);
+                    }
+                }
             }
             Value::Undefined
         }
+        663 => {
+            // AbortSignal.addEventListener("abort", fn) (native fallback;
+            // the prelude AbortSignal normally replaces this).
+            if let (Value::Obj(signal), Some(Value::Func(func))) = (this_val, args.get(1).copied())
+            {
+                let ty = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                if ty == "abort" {
+                    state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .signal_listeners
+                        .entry(signal)
+                        .or_default()
+                        .push(func);
+                }
+            }
+            Value::Undefined
+        }
+        665 => {
+            if let (Value::Obj(signal), Some(Value::Func(func))) = (this_val, args.get(1).copied())
+            {
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                if let Some(list) = st.signal_listeners.get_mut(&signal) {
+                    list.retain(|f| *f != func);
+                }
+            }
+            Value::Undefined
+        }
+        664 => handle_fetch_native_bridge(args, state, vm),
         623 => {
             // ReadableStream.getReader(): reader over the buffered bytes.
             let Value::Obj(stream) = this_val else {
@@ -180,6 +231,142 @@ fn read_prop_str(obj: ObjId, key: &str, heap: &Heap) -> Option<String> {
 /// WHATWG URL §5: resolve a same-origin path against the document URL. The
 /// JS crate has no `net` dependency (DAG §3), so only the base origin is needed
 /// here; the embedder's provider parses and validates the full URL.
+/// `__megi_fetch_native(url, method, headersText, body, redirect, isBinary,
+/// credentials)` bridge for the JS fetch wrapper in the gap prelude:
+/// runs the provider synchronously and returns a raw response map, or
+/// throws a TypeError the wrapper converts into a rejection.
+fn handle_fetch_native_bridge(
+    args: &[Value],
+    state: &Arc<Mutex<NativeHostState>>,
+    vm: &mut Vm,
+) -> Value {
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    {
+        let arg_str = |i: usize| args.get(i).map_or_else(String::new, |v| v.format(&vm.heap));
+        let raw_url = arg_str(0);
+        let method = {
+            let m = arg_str(1);
+            if m.is_empty() { "GET".to_owned() } else { m }
+        };
+        let url = {
+            let base = state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .url
+                .clone();
+            crate::host::resolve_url_against(&base, &raw_url)
+        };
+        let mut headers: Vec<(String, String)> = arg_str(2)
+            .lines()
+            .filter_map(|line| {
+                let (k, v) = line.split_once(':')?;
+                Some((k.trim().to_owned(), v.trim().to_owned()))
+            })
+            .collect();
+        let is_binary = args.get(5).is_some_and(|v| v.to_bool(&vm.heap));
+        let body: Option<Vec<u8>> = match args.get(3).copied() {
+            Some(Value::Obj(body_obj))
+                if prop_by_name(body_obj, "__megiFormData", &vm.heap)
+                    .is_some_and(|v| v.to_bool(&vm.heap)) =>
+            {
+                if !headers
+                    .iter()
+                    .any(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+                {
+                    headers.push((
+                        "content-type".to_owned(),
+                        "multipart/form-data; boundary=----megiformboundary".to_owned(),
+                    ));
+                }
+                Some(serialize_form_data(body_obj, &vm.heap))
+            }
+            Some(v @ (Value::Obj(_) | Value::Str(_) | Value::Int(_) | Value::Num(_))) => {
+                let text = v.format(&vm.heap);
+                if is_binary {
+                    Some(text.chars().map(|c| (c as u32) as u8).collect())
+                } else {
+                    Some(text.into_bytes())
+                }
+            }
+            _ => None,
+        };
+        let credentials = match args.get(6).copied() {
+            Some(Value::Str(_)) => Some(arg_str(6)),
+            _ => None,
+        };
+        let provider = state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .fetch
+            .clone();
+        let Some(provider) = provider else {
+            super::dom_interfaces::throw_named(
+                vm,
+                "TypeError",
+                "fetch failed: no network provider installed",
+            );
+            return Value::Undefined;
+        };
+        let req = crate::host::FetchRequest {
+            url,
+            method,
+            headers,
+            body,
+            redirect: None,
+            credentials,
+        };
+        match provider(req) {
+            Ok(res) => {
+                let raw = vm.heap.alloc_object(None);
+                let set = |heap: &mut Heap, obj: ObjId, name: &str, value: Value| {
+                    let key = heap.intern(name);
+                    heap.set_prop(obj, key, value);
+                };
+                let status_text = vm.heap.intern(&res.status_text);
+                set(
+                    &mut vm.heap,
+                    raw,
+                    "status",
+                    Value::Int(i32::from(res.status)),
+                );
+                set(&mut vm.heap, raw, "statusText", Value::Str(status_text));
+                let url_text = vm.heap.intern(&res.url);
+                set(&mut vm.heap, raw, "url", Value::Str(url_text));
+                let body_text = String::from_utf8_lossy(&res.body).into_owned();
+                let body_id = vm.heap.intern(&body_text);
+                set(&mut vm.heap, raw, "bodyText", Value::Str(body_id));
+                let byte_values: Vec<Value> =
+                    res.body.iter().map(|b| Value::Int(i32::from(*b))).collect();
+                let bytes_array = vm.heap.alloc_array(byte_values);
+                set(&mut vm.heap, raw, "bodyBytes", Value::Obj(bytes_array));
+                let mut header_rows = Vec::with_capacity(res.headers.len());
+                for (hk, hv) in &res.headers {
+                    let k = vm.heap.intern(hk);
+                    let v = vm.heap.intern(hv);
+                    let row = vm.heap.alloc_array(vec![Value::Str(k), Value::Str(v)]);
+                    header_rows.push(Value::Obj(row));
+                }
+                let headers_array = vm.heap.alloc_array(header_rows);
+                set(&mut vm.heap, raw, "headers", Value::Obj(headers_array));
+                Value::Obj(raw)
+            }
+            Err(error) => {
+                super::dom_interfaces::throw_named(
+                    vm,
+                    "TypeError",
+                    &format!("fetch failed: {error}"),
+                );
+                Value::Undefined
+            }
+        }
+    }
+    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    {
+        let _ = (args, state, vm);
+        Value::Undefined
+    }
+}
+
 fn handle_fetch(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm) -> Value {
     let raw_url = args
         .first()

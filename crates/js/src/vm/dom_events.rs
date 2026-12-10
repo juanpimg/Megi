@@ -302,3 +302,57 @@ fn set_bool(vm: &mut Vm, obj: ObjId, key: &str, val: bool) {
     let k = vm.heap.intern(key);
     vm.heap.set_prop(obj, k, Value::Bool(val));
 }
+
+/// Drains queued dialog `toggle`/`close` events (recorded by the dialog
+/// methods, which run below the VM layer) into listener callbacks.
+/// Returns how many callbacks were queued.
+pub(super) fn drain_dialog_events(
+    vm: &mut Vm,
+    doc: &Arc<Mutex<Document>>,
+    state: &Arc<Mutex<NativeHostState>>,
+) -> usize {
+    let events = {
+        let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+        std::mem::take(&mut st.pending_dialog_events)
+    };
+    if events.is_empty() {
+        return 0;
+    }
+    let (node_proto, doc_obj) = {
+        let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+        (st.node_proto, st.doc_obj)
+    };
+    let _ = doc_obj;
+    let mut queued = 0_usize;
+    for (nid, ty) in events {
+        let wrapper = {
+            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+            wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
+        };
+        let mut funcs = state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .listeners
+            .get(&(ListenerTarget::Node(nid), ty.to_owned()))
+            .cloned()
+            .unwrap_or_default();
+        if let Value::Obj(object) = wrapper
+            && let Some(Value::Func(handler)) =
+                super::dom_host_state::prop_by_name(object, &format!("on{ty}"), &vm.heap)
+        {
+            funcs.push(handler);
+        }
+        if funcs.is_empty() {
+            continue;
+        }
+        let ev = vm.heap.alloc_object(None);
+        let type_key = vm.heap.intern("type");
+        let type_id = vm.heap.intern(ty);
+        vm.heap.set_prop(ev, type_key, Value::Str(type_id));
+        for func in funcs {
+            vm.queue_callback(func, wrapper, vec![Value::Obj(ev)]);
+            queued += 1;
+        }
+    }
+    queued
+}
