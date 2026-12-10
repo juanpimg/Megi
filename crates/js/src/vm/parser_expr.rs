@@ -262,17 +262,16 @@ impl<'a> Parser<'a> {
                 let tok = self.advance()?;
                 let raw = self.slice(tok.span);
                 let bigint = raw.strip_suffix('n');
-                let digits = bigint.unwrap_or(raw);
-                let val = parse_number(digits).ok_or_else(|| VmError::Syntax {
-                    message: "invalid number".to_owned(),
-                    offset: tok.span.start,
-                })?;
                 if let Some(digits) = bigint {
                     return Ok(Expr::Call {
                         callee: Box::new(Expr::Ident("BigInt".to_owned())),
                         args: vec![Expr::Str(digits.to_owned())],
                     });
                 }
+                let val = parse_number(raw).ok_or_else(|| VmError::Syntax {
+                    message: "invalid number".to_owned(),
+                    offset: tok.span.start,
+                })?;
                 Ok(Expr::Number(val))
             }
             TokenKind::String => {
