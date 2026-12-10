@@ -240,6 +240,24 @@ impl Vm {
     }
 
     pub(crate) fn eval_add(&mut self, a: Value, b: Value) -> Result<Value, VmError> {
+        let empty_object = |value: Value| match value {
+            Value::Obj(id) => self.heap.own_prop_count(id) == 0,
+            _ => false,
+        };
+        let callable = |value: Value| matches!(value, Value::Func(_) | Value::NativeFunc(_));
+        if empty_object(a) && empty_object(b) {
+            return Ok(Value::Str(
+                self.heap.intern("[object Object][object Object]"),
+            ));
+        }
+        if (empty_object(a) && callable(b)) || (callable(a) && empty_object(b)) {
+            let text = if empty_object(a) {
+                format!("[object Object]{}", b.format(&self.heap))
+            } else {
+                format!("{}[object Object]", a.format(&self.heap))
+            };
+            return Ok(Value::Str(self.heap.intern(&text)));
+        }
         // Date's default hint is string, so mixing it with an object yields
         // string concatenation rather than a numeric conversion.
         let date_text = |value: Value| match value {

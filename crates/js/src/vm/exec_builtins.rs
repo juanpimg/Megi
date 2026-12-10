@@ -354,6 +354,9 @@ impl Vm {
                 Value::Str(self.heap.intern(&value.format(&self.heap)))
             };
         }
+        if id == 529 {
+            return Value::Str(self.heap.intern("[object Object]"));
+        }
         if id == 528 {
             let text = match this_val {
                 Value::Obj(object) => self

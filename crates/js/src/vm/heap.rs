@@ -186,6 +186,12 @@ impl Heap {
     }
 
     #[must_use]
+    pub(crate) fn own_prop_count(&self, id: ObjId) -> usize {
+        self.object(id)
+            .map_or(0, |object| self.shape(object.shape).props.len())
+    }
+
+    #[must_use]
     pub(crate) fn is_enumerable(&self, id: ObjId, key: StrId) -> bool {
         !self.non_enumerable.contains(&(id, key))
     }
