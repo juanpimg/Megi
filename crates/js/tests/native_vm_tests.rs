@@ -616,6 +616,49 @@ fn intersection_observer_rejects_invalid_root_margin() {
 }
 
 #[test]
+fn legacy_octal_literals_and_split_empty_separator() {
+    // Annex B legacy octal (sloppy): 0123 = 83; 08/09 stay decimal.
+    // String split("") splits into UTF-16 code units.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("0123", "83"),
+        ("08", "8"),
+        ("0o123", "83"),
+        ("'😀x'.split('').length", "3"),
+        ("'abc'.split('').join('-')", "a-b-c"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("literal script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn uint32_array_reads_back_large_values() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("new Uint32Array([4294967295])[0]", "4294967295"),
+        ("new Uint32Array([-1])[0]", "4294967295"),
+        (
+            "(function () { var a = new Uint32Array(1); a[0] = 3000000000; return a[0]; })()",
+            "3000000000",
+        ),
+        (
+            "(function () { var a = new Uint8ClampedArray([0.5, 1.5, 2.5]); return [a[0], a[1], a[2]].join(','); })()",
+            "0,2,2",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("typed array script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn event_dispatch_runs_capture_target_bubble_phases() {
     // WHATWG DOM §2.9: capture (window→parent), at-target (both kinds in
     // registration order), bubble (parent→window, bubbling events only),

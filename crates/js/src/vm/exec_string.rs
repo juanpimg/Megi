@@ -113,9 +113,11 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
         27 => {
             let separator = args.first().map_or_else(String::new, |v| v.format(heap));
             let parts: Vec<Value> = if separator.is_empty() {
-                let mut buffer = [0_u8; 4];
-                text.chars()
-                    .map(|ch| Value::Str(heap.intern(ch.encode_utf8(&mut buffer))))
+                // ECMA-262 §22.1.3.20: empty separator splits into code
+                // units (lone surrogate halves materialize as U+FFFD).
+                utf16_units(&text)
+                    .iter()
+                    .map(|&unit| Value::Str(heap.intern(&String::from_utf16_lossy(&[unit]))))
                     .collect()
             } else {
                 text.split(separator.as_str())

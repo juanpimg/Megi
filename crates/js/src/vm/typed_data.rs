@@ -74,8 +74,10 @@ pub(super) fn typed_get(bytes: &[u8], kind: u8, idx: usize) -> Option<TypedElem>
             Some(TypedElem::Int(i32::from(i16::from_le_bytes(arr))))
         }
         KIND_UINT32 => {
+            // Above i32::MAX the value needs the Float carrier: Int(i32)
+            // would sign-extend values >= 2^31 to negatives.
             let arr: [u8; 4] = slice.try_into().unwrap_or([0; 4]);
-            Some(TypedElem::Int(u32::from_le_bytes(arr) as i32))
+            Some(TypedElem::Float(f64::from(u32::from_le_bytes(arr))))
         }
         KIND_INT32 => {
             let arr: [u8; 4] = slice.try_into().unwrap_or([0; 4]);
@@ -99,10 +101,11 @@ pub(super) fn typed_set(bytes: &mut [u8], kind: u8, idx: usize, num: f64) {
     match kind {
         KIND_UINT8 => slice[0] = (num as i64) as u8,
         KIND_UINT8_CLAMPED => {
+            // ECMA-262 §22.2.1: round half to even, then clamp.
             slice[0] = if num.is_nan() {
                 0
             } else {
-                num.round().clamp(0.0, 255.0) as u8
+                num.round_ties_even().clamp(0.0, 255.0) as u8
             };
         }
         KIND_INT32 => {

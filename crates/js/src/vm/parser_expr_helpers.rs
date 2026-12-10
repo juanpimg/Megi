@@ -215,5 +215,13 @@ pub(super) fn parse_number(raw: &str) -> Option<f64> {
     {
         return u128::from_str_radix(oct, 8).ok().map(|v| v as f64);
     }
+    // Annex B legacy octal (sloppy mode): 0 followed only by octal digits
+    // is octal; containing 8/9 it stays a NonOctalDecimal (decimal).
+    if cleaned.len() > 1
+        && cleaned.starts_with('0')
+        && cleaned[1..].chars().all(|c| ('0'..='7').contains(&c))
+    {
+        return u128::from_str_radix(&cleaned, 8).ok().map(|v| v as f64);
+    }
     cleaned.parse::<f64>().ok()
 }
