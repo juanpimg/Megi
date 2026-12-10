@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::SwNavigationResponse;
 use crate::providers::WorkerLoader;
-use crate::vm::Value;
+use crate::vm::{Value, Vm};
 
 use super::service_worker::{SwCaches, SwState, eval_sw, extract_response};
 
@@ -16,10 +16,29 @@ pub(super) fn try_navigation(
     loader: Option<&WorkerLoader>,
     target_url: &str,
     caches: &SwCaches,
+    realms: &mut super::service_worker::SwRealms,
 ) -> Option<SwNavigationResponse> {
-    let source = loader?(sw_url).ok()?;
-    let shared = Arc::new(Mutex::new(SwState::default()));
-    let mut vm = eval_sw(&source, &shared, caches)?;
+    // Reuse the realm created at register/install time when present so
+    // top-level worker state persists across navigations.
+    let (mut vm, shared) = match realms.remove(sw_url) {
+        Some(pair) => pair,
+        None => {
+            let source = loader?(sw_url).ok()?;
+            let shared = Arc::new(Mutex::new(SwState::default()));
+            let vm = eval_sw(&source, &shared, caches)?;
+            (vm, shared)
+        }
+    };
+    let result = try_navigation_inner(&mut vm, &shared, target_url);
+    realms.insert(sw_url.to_owned(), (vm, shared));
+    result
+}
+
+fn try_navigation_inner(
+    vm: &mut Vm,
+    shared: &Arc<Mutex<SwState>>,
+    target_url: &str,
+) -> Option<SwNavigationResponse> {
     let handler = shared
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -83,7 +102,7 @@ pub(super) fn try_navigation(
         }
         other => other,
     };
-    Some(extract_response(value, &vm))
+    Some(extract_response(value, vm))
 }
 
 #[cfg(test)]
@@ -124,7 +143,12 @@ mod tests {
                e.waitUntil(Promise.reject(new Error('boom')));\
              });",
         );
-        drain_registrations(&mut inner, Some(&loader), &new_sw_caches());
+        drain_registrations(
+            &mut inner,
+            Some(&loader),
+            &new_sw_caches(),
+            &mut std::collections::HashMap::new(),
+        );
         assert_eq!(
             crate::vm::exec_promise::promise_state(&inner.vm.heap, promise).map(|(_, r)| r),
             Some(true),
@@ -144,8 +168,42 @@ mod tests {
             Some(&loader),
             "https://x.test/page",
             &new_sw_caches(),
+            &mut std::collections::HashMap::new(),
         )
         .expect("response");
         assert_eq!(resp.body, b"async-ok");
+    }
+
+    #[test]
+    fn service_worker_realm_persists_across_navigations() {
+        // The worker realm is created once per script URL and reused:
+        // top-level state survives across fetch events.
+        let loader = loader_for(
+            "globalThis.__n = 0; \
+             self.addEventListener('fetch', function (e) { \
+               globalThis.__n += 1; \
+               e.respondWith(new Response('n=' + globalThis.__n)); \
+             });",
+        );
+        let caches = new_sw_caches();
+        let mut realms = std::collections::HashMap::new();
+        let first = try_navigation(
+            "sw.js",
+            Some(&loader),
+            "https://x.test/a",
+            &caches,
+            &mut realms,
+        )
+        .expect("first navigation");
+        let second = try_navigation(
+            "sw.js",
+            Some(&loader),
+            "https://x.test/b",
+            &caches,
+            &mut realms,
+        )
+        .expect("second navigation");
+        assert_eq!(first.body, b"n=1");
+        assert_eq!(second.body, b"n=2");
     }
 }

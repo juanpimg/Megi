@@ -39,6 +39,7 @@ pub struct JsRuntime {
     module_resolver: Option<ModuleResolver>,
     module_loader: Option<ModuleLoader>,
     sw_caches: service_worker::SwCaches,
+    sw_realms: service_worker::SwRealms,
     virtual_now_ms: u64,
     last_error: Option<String>,
     last_event_error: Option<String>,
@@ -98,6 +99,7 @@ impl JsRuntime {
             frame_loader: None,
             worker_loader: None,
             sw_caches: service_worker::new_sw_caches(),
+            sw_realms: HashMap::new(),
             workers: HashMap::new(),
             sandbox_flags: crate::host::SandboxFlags::default(),
             opaque_origin: false,
@@ -294,6 +296,7 @@ impl JsRuntime {
                 &mut self.inner,
                 self.worker_loader.as_ref(),
                 &self.sw_caches,
+                &mut self.sw_realms,
             );
             if drained == 0 && sw_drained == 0 {
                 break;

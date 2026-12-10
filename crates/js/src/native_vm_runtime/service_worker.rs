@@ -16,6 +16,11 @@ use crate::vm::value::FuncId;
 use crate::vm::{DomRuntime, Value, Vm, VmHost};
 
 /// Shared cache store: cache name -> request URL -> stored response.
+/// Live service-worker realms by script URL: (Vm, shared handler state).
+/// Created on first evaluation and reused across install/fetch events so
+/// top-level worker state persists (Service Workers §4).
+pub(super) type SwRealms = HashMap<String, (Vm, Arc<Mutex<SwState>>)>;
+
 pub(super) type SwCaches = Arc<Mutex<HashMap<String, HashMap<String, SwNavigationResponse>>>>;
 
 pub(super) fn new_sw_caches() -> SwCaches {
@@ -399,6 +404,7 @@ pub(super) fn drain_registrations(
     inner: &mut DomRuntime,
     loader: Option<&WorkerLoader>,
     caches: &SwCaches,
+    realms: &mut SwRealms,
 ) -> usize {
     let jobs = {
         let state = inner.host_state();
@@ -411,11 +417,20 @@ pub(super) fn drain_registrations(
     let count = jobs.len();
     for job in jobs {
         let outcome: Result<crate::vm::value::ObjId, String> = (|| {
-            let load = loader.ok_or_else(|| "no worker loader installed".to_owned())?;
-            let source = load(&job.url).map_err(|e| e.to_string())?;
-            let shared = Arc::new(Mutex::new(SwState::default()));
-            let mut vm = eval_sw(&source, &shared, caches)
-                .ok_or_else(|| "service worker script failed to evaluate".to_owned())?;
+            // Reuse the realm for this script URL when one exists (a
+            // re-registration); otherwise evaluate it once and keep it
+            // for later fetch events.
+            let (mut vm, shared) = match realms.remove(&job.url) {
+                Some(pair) => pair,
+                None => {
+                    let load = loader.ok_or_else(|| "no worker loader installed".to_owned())?;
+                    let source = load(&job.url).map_err(|e| e.to_string())?;
+                    let shared = Arc::new(Mutex::new(SwState::default()));
+                    let vm = eval_sw(&source, &shared, caches)
+                        .ok_or_else(|| "service worker script failed to evaluate".to_owned())?;
+                    (vm, shared)
+                }
+            };
             let install_handler = shared
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -428,6 +443,7 @@ pub(super) fn drain_registrations(
                 }
                 drain_wait_until(&mut vm, &shared)?;
             }
+            realms.insert(job.url.clone(), (vm, shared));
             let reg = inner.vm.heap.alloc_object(None);
             let sk = inner.vm.heap.intern("state");
             let sv = inner.vm.heap.intern("activated");

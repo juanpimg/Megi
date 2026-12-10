@@ -39,44 +39,8 @@ impl VmHost for WebDomHost {
             65 | 66 | 67 | 98 | 450 => {
                 return super::dom_timers::handle_timer_api(id, args, &self.host_state, vm);
             }
-            332 => {
-                let Some(Value::Func(func)) = args.get(1).copied() else {
-                    return Value::Undefined;
-                };
-                let ty = args
-                    .first()
-                    .map_or_else(String::new, |v| v.format(&vm.heap));
-                let capture = listener_capture(args.get(2), &vm.heap);
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let target = resolve_listener_target(this_val, &st, &vm.heap);
-                let entries = st.listeners.entry((target, ty)).or_default();
-                // DOM §2.5: duplicate (type, callback, capture) is ignored.
-                if !entries.iter().any(|(f, c)| *f == func && *c == capture) {
-                    entries.push((func, capture));
-                }
-                Value::Undefined
-            }
-            334 => {
-                // removeEventListener(type, callback, options)
-                let ty = args
-                    .first()
-                    .map_or_else(String::new, |v| v.format(&vm.heap));
-                if let Some(Value::Func(func)) = args.get(1).copied() {
-                    let capture = listener_capture(args.get(2), &vm.heap);
-                    let mut st = self
-                        .host_state
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner);
-                    let target = resolve_listener_target(this_val, &st, &vm.heap);
-                    if let Some(entries) = st.listeners.get_mut(&(target, ty)) {
-                        entries.retain(|(f, c)| !(*f == func && *c == capture));
-                    }
-                }
-                Value::Undefined
-            }
+            332 => super::dom_event_fields::add_listener(vm, &self.host_state, this_val, args),
+            334 => super::dom_event_fields::remove_listener(vm, &self.host_state, this_val, args),
             333 => {
                 // dispatchEvent(event): phased dispatch with capture, at
                 // target, and bubble listeners (DOM §2.9).
@@ -478,16 +442,5 @@ impl VmHost for WebDomHost {
                 st.raf_timers.push((id, func));
             }
         }
-    }
-}
-
-/// `options` capture flag for add/removeEventListener: a boolean, or an
-/// options object with a truthy `capture` member (DOM §2.5).
-fn listener_capture(option: Option<&Value>, heap: &super::heap::Heap) -> bool {
-    match option {
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Obj(obj)) => super::dom_host_state::prop_by_name(*obj, "capture", heap)
-            .is_some_and(|v| v.to_bool(heap)),
-        _ => false,
     }
 }

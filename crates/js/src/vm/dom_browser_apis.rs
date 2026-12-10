@@ -237,7 +237,12 @@ fn create_worker(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &mut
 
     let wk = heap.intern("__wid");
     heap.set_prop(obj, wk, Value::Int(wid as i32));
-    for (m, id) in [("postMessage", 436_u16), ("terminate", 437)] {
+    for (m, id) in [
+        ("postMessage", 436_u16),
+        ("terminate", 437),
+        ("addEventListener", 332),
+        ("removeEventListener", 334),
+    ] {
         let mk = heap.intern(m);
         heap.set_prop(obj, mk, Value::NativeFunc(id));
     }

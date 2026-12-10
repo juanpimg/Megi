@@ -219,11 +219,35 @@ pub(super) fn run_worker_tasks(
                 remaining.push(msg);
                 continue;
             }
-            if let Some(Value::Func(cb)) = prop_by_name(w.main_obj, "onmessage", &main_rt.vm.heap) {
-                let ev = main_rt.vm.heap.alloc_object(None);
-                let dk = main_rt.vm.heap.intern("data");
-                let dv = parse_message(&mut main_rt.vm, &msg);
-                main_rt.vm.heap.set_prop(ev, dk, dv);
+            let onmessage = prop_by_name(w.main_obj, "onmessage", &main_rt.vm.heap);
+            let listener_funcs: Vec<FuncId> = {
+                let state = main_rt.host_state();
+                let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.worker_listeners
+                    .get(&w.main_obj)
+                    .map_or_else(Vec::new, |entries| {
+                        entries
+                            .iter()
+                            .filter(|(ty, _)| ty == "message")
+                            .map(|(_, f)| *f)
+                            .collect()
+                    })
+            };
+            if onmessage.is_none() && listener_funcs.is_empty() {
+                continue;
+            }
+            let ev = main_rt.vm.heap.alloc_object(None);
+            let dk = main_rt.vm.heap.intern("data");
+            let dv = parse_message(&mut main_rt.vm, &msg);
+            main_rt.vm.heap.set_prop(ev, dk, dv);
+            let mut cbs: Vec<FuncId> = listener_funcs;
+            if let Some(Value::Func(cb)) = onmessage {
+                cbs.push(cb);
+            }
+            for cb in cbs {
+                if delivered >= max_steps {
+                    break;
+                }
                 main_rt.vm.call_callback_with_this(
                     cb,
                     Value::Obj(w.main_obj),
@@ -369,6 +393,40 @@ mod tests {
                 .expect("listener got")
                 .format(&w.vm.heap),
             "42"
+        );
+    }
+}
+
+#[cfg(test)]
+mod listener_tests {
+    use super::*;
+    use crate::vm::DomRuntime;
+
+    #[test]
+    fn worker_messages_reach_main_thread_add_event_listeners() {
+        let doc = megi_html::parse_document("<html><body></body></html>", false);
+        let mut main_rt = DomRuntime::new(doc, "https://x.test/");
+        main_rt
+            .vm
+            .eval(
+                "globalThis.__mainGot = ''; \
+                 var w = new Worker('w.js'); \
+                 w.addEventListener('message', function (e) { globalThis.__mainGot = e.data; }); \
+                 w.postMessage(41); w;",
+            )
+            .expect("worker setup");
+        let loader: WorkerLoader = Arc::new(|_url| {
+            Ok("self.onmessage = function (e) { postMessage('back:' + e.data); };".to_owned())
+        });
+        let mut workers: HashMap<u32, WorkerInstance> = HashMap::new();
+        run_worker_tasks(&mut main_rt, Some(&loader), &mut workers, 10).expect("pump");
+        assert_eq!(
+            main_rt
+                .vm
+                .eval("globalThis.__mainGot")
+                .expect("main got")
+                .format(&main_rt.vm.heap),
+            "back:41"
         );
     }
 }

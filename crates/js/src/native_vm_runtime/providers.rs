@@ -334,6 +334,7 @@ impl JsRuntime {
             self.worker_loader.as_ref(),
             url,
             &self.sw_caches,
+            &mut self.sw_realms,
         )
     }
 

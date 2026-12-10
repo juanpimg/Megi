@@ -83,6 +83,9 @@ pub struct NativeHostState {
     pub session_loaded: bool,
     /// (callback, capture) per (target, type); registration order kept.
     pub listeners: HashMap<(ListenerTarget, String), Vec<(FuncId, bool)>>,
+    /// Main-thread `Worker` object listeners: worker object -> (type, callback).
+    /// Worker objects are not DOM nodes, so they cannot key `listeners`.
+    pub worker_listeners: HashMap<ObjId, Vec<(String, FuncId)>>,
     /// Last observed slot distribution: slot node -> assigned nodes.
     pub slot_snapshot: Vec<(NodeId, Vec<NodeId>)>,
     /// Custom element definitions in definition order (WHATWG HTML §4.13).
@@ -234,6 +237,7 @@ impl NativeHostState {
             local_loaded: false,
             session_loaded: false,
             listeners: HashMap::new(),
+            worker_listeners: HashMap::new(),
             slot_snapshot: Vec::new(),
             custom_elements: Vec::new(),
             custom_element_definition_running: false,
@@ -463,6 +467,9 @@ pub(super) fn listener_gc_roots(st: &NativeHostState, roots: &mut Vec<Value>) {
     }
     for funcs in st.listeners.values() {
         roots.extend(funcs.iter().map(|(func, _)| Value::Func(*func)));
+    }
+    for funcs in st.worker_listeners.values() {
+        roots.extend(funcs.iter().map(|(_, func)| Value::Func(*func)));
     }
     for &(_, _, _, func) in &st.timers {
         roots.push(Value::Func(func));
