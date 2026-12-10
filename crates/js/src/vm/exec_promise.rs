@@ -133,7 +133,7 @@ pub(crate) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
 }
 
 /// True for a promise this VM created that has not settled yet.
-pub(super) fn is_pending_our_promise(heap: &Heap, id: ObjId) -> bool {
+pub(crate) fn is_pending_our_promise(heap: &Heap, id: ObjId) -> bool {
     property(Value::Obj(id), "__value", heap).is_none()
         && matches!(
             property(Value::Obj(id), "then", heap),

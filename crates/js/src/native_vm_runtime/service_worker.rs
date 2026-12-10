@@ -28,6 +28,8 @@ struct SwState {
     install_handler: Option<FuncId>,
     respond_arg: Option<Value>,
     caches: Option<SwCaches>,
+    /// Promises passed to `waitUntil()` on install/fetch events.
+    wait_until: Vec<Value>,
 }
 
 struct SwVmHost {
@@ -222,7 +224,16 @@ impl VmHost for SwVmHost {
                     .map_or(Value::Undefined, |stored| stored_response_obj(vm, stored));
                 crate::vm::exec_promise::fulfilled(value, vm)
             }
-            676 => Value::Undefined,
+            676 => {
+                if let Some(promise) = args.first().copied() {
+                    self.shared
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .wait_until
+                        .push(promise);
+                }
+                Value::Undefined
+            }
             _ => Value::Undefined,
         }
     }
@@ -350,6 +361,37 @@ fn extendable_event(vm: &mut Vm, ty: &str) -> Value {
     Value::Obj(ev)
 }
 
+/// Runs microtasks until every recorded `waitUntil()` promise settles
+/// (bounded rounds); a rejection fails the install (Service Workers §5.2).
+fn drain_wait_until(vm: &mut Vm, shared: &Arc<Mutex<SwState>>) -> Result<(), String> {
+    let mut seen: Vec<Value> = Vec::new();
+    for _ in 0..100 {
+        vm.run_microtasks();
+        {
+            let mut st = shared.lock().unwrap_or_else(PoisonError::into_inner);
+            seen.append(&mut st.wait_until);
+        }
+        let mut pending = false;
+        for value in &seen {
+            if let Value::Obj(id) = value {
+                match crate::vm::exec_promise::promise_state(&vm.heap, *id) {
+                    Some((_, true)) => {
+                        return Err("service worker waitUntil promise rejected".to_owned());
+                    }
+                    Some(_) => {}
+                    None => {
+                        pending = crate::vm::exec_promise::is_pending_our_promise(&vm.heap, *id);
+                    }
+                }
+            }
+        }
+        if !pending {
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
 /// Evaluates the latest registered Service Worker script and dispatches a `fetch` event.
 pub(super) fn try_navigation(
     sw_url: &str,
@@ -385,22 +427,42 @@ pub(super) fn try_navigation(
     };
 
     vm.call_callback_with_this(handler, Value::Obj(vm.global_obj), vec![ev]);
-    vm.run_microtasks();
+    // Drain until the respondWith promise (and any waitUntil promises)
+    // settle, bounded; unsettled-after-budget falls through to network.
+    for _ in 0..100 {
+        vm.run_microtasks();
+        {
+            let mut st = shared.lock().unwrap_or_else(PoisonError::into_inner);
+            st.wait_until.clear();
+        }
+        let pending = {
+            let st = shared.lock().unwrap_or_else(PoisonError::into_inner);
+            matches!(&st.respond_arg, Some(Value::Obj(id)) if crate::vm::exec_promise::is_pending_our_promise(&vm.heap, *id))
+        };
+        if !pending {
+            break;
+        }
+    }
     let respond_arg = shared
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .respond_arg
         .take()?;
     let value = match respond_arg {
-        Value::Obj(id) => match crate::vm::exec_promise::promise_state(&vm.heap, id) {
-            Some((value, rejected)) => {
-                if rejected {
-                    return None;
-                }
-                value
+        Value::Obj(id) => {
+            if crate::vm::exec_promise::is_pending_our_promise(&vm.heap, id) {
+                return None;
             }
-            None => respond_arg,
-        },
+            match crate::vm::exec_promise::promise_state(&vm.heap, id) {
+                Some((value, rejected)) => {
+                    if rejected {
+                        return None;
+                    }
+                    value
+                }
+                None => respond_arg,
+            }
+        }
         other => other,
     };
     Some(extract_response(value, &vm))
@@ -437,10 +499,10 @@ pub(super) fn drain_registrations(
             if let Some(handler) = install_handler {
                 let ev = extendable_event(&mut vm, "install");
                 vm.call_callback_with_this(handler, Value::Obj(vm.global_obj), vec![ev]);
-                vm.run_microtasks();
                 if let Some(error) = vm.take_last_error() {
                     return Err(error.to_string());
                 }
+                drain_wait_until(&mut vm, &shared)?;
             }
             let reg = inner.vm.heap.alloc_object(None);
             let sk = inner.vm.heap.intern("state");
@@ -472,4 +534,63 @@ pub(super) fn drain_registrations(
         }
     }
     count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::providers::WorkerLoader;
+    use crate::vm::dom_host_state::SwPendingRegistration;
+
+    fn loader_for(source: &str) -> WorkerLoader {
+        let source = source.to_owned();
+        Arc::new(move |_url| Ok(source.clone()))
+    }
+
+    #[test]
+    fn install_wait_until_rejection_rejects_registration() {
+        let doc = megi_html::parse_document("<html><body></body></html>", false);
+        let mut inner = DomRuntime::new(doc, "https://x.test/");
+        let promise = match inner.vm.eval("new Promise(function () {})") {
+            Ok(Value::Obj(id)) => id,
+            other => panic!("pending promise: {other:?}"),
+        };
+        {
+            let state = inner.host_state();
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.sw_pending_registrations.push(SwPendingRegistration {
+                promise,
+                url: "sw.js".to_owned(),
+                scope: "/".to_owned(),
+            });
+        }
+        let loader = loader_for(
+            "self.addEventListener('install', function (e) {\
+               e.waitUntil(Promise.reject(new Error('boom')));\
+             });",
+        );
+        drain_registrations(&mut inner, Some(&loader), &new_sw_caches());
+        assert_eq!(
+            crate::vm::exec_promise::promise_state(&inner.vm.heap, promise).map(|(_, r)| r),
+            Some(true),
+            "registration promise must reject when install waitUntil rejects"
+        );
+    }
+
+    #[test]
+    fn respond_with_async_chain_yields_response_body() {
+        let loader = loader_for(
+            "self.addEventListener('fetch', function (e) {\
+               e.respondWith(Promise.resolve().then(function () { return new Response('async-ok'); }));\
+             });",
+        );
+        let resp = try_navigation(
+            "sw.js",
+            Some(&loader),
+            "https://x.test/page",
+            &new_sw_caches(),
+        )
+        .expect("response");
+        assert_eq!(resp.body, b"async-ok");
+    }
 }
