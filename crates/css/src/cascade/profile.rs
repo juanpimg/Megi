@@ -47,6 +47,11 @@ pub(crate) static SHARE_UNSAFE_TREE: AtomicU64 = AtomicU64::new(0);
 pub(crate) static SHARE_UNSAFE_OTHER: AtomicU64 = AtomicU64::new(0);
 pub(crate) static SHARE_REVAL_NS: AtomicU64 = AtomicU64::new(0);
 pub(crate) static SHARE_BUILD_NS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_DIFF_TAG: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_DIFF_CLASS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_DIFF_ID: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_DIFF_ATTR: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_DIFF_LEN: AtomicU64 = AtomicU64::new(0);
 
 #[inline]
 pub(crate) fn bump(counter: &AtomicU64, amount: u64) {
@@ -162,6 +167,11 @@ pub(crate) fn start() {
             &SHARE_UNSAFE_OTHER,
             &SHARE_REVAL_NS,
             &SHARE_BUILD_NS,
+            &SHARE_DIFF_TAG,
+            &SHARE_DIFF_CLASS,
+            &SHARE_DIFF_ID,
+            &SHARE_DIFF_ATTR,
+            &SHARE_DIFF_LEN,
         ] {
             counter.store(0, Ordering::Relaxed);
         }
@@ -223,7 +233,7 @@ pub(crate) fn report(label: &str) {
         ATTR_RULES.load(Ordering::Relaxed),
     );
     eprintln!(
-        "css sharing {label}: probes={} strong={} cross={} evals={} ctx={} cand={} skip={} unsafe={} diff={} sib={} subpos={} ancpos={} tree={} other={} reval={:.1}ms build={:.1}ms",
+        "css sharing {label}: probes={} strong={} cross={} evals={} ctx={} cand={} skip={} unsafe={} diff={} sib={} subpos={} ancpos={} tree={} other={} reval={:.1}ms build={:.1}ms difftag={} diffclass={} diffid={} diffattr={} difflen={}",
         SHARE_PROBES.load(Ordering::Relaxed),
         SHARE_STRONG.load(Ordering::Relaxed),
         SHARE_CROSS.load(Ordering::Relaxed),
@@ -240,6 +250,11 @@ pub(crate) fn report(label: &str) {
         SHARE_UNSAFE_OTHER.load(Ordering::Relaxed),
         ms(&SHARE_REVAL_NS),
         ms(&SHARE_BUILD_NS),
+        SHARE_DIFF_TAG.load(Ordering::Relaxed),
+        SHARE_DIFF_CLASS.load(Ordering::Relaxed),
+        SHARE_DIFF_ID.load(Ordering::Relaxed),
+        SHARE_DIFF_ATTR.load(Ordering::Relaxed),
+        SHARE_DIFF_LEN.load(Ordering::Relaxed),
     );
 
     ENABLED.store(false, Ordering::Relaxed);

@@ -1,7 +1,7 @@
 //! Per-lookup sharing checks: subject equality plus context/position proof.
 
 use super::*;
-use key::{context_key, position_key};
+use key::{ancestor_position_key, context_key, position_key};
 use revalidate::revalidate;
 
 /// Per-lookup inputs: subject hash plus the lazily computed ancestor-chain key.
@@ -10,18 +10,23 @@ pub(super) struct Lookup<'a> {
     pub(super) subject: u128,
     pub(super) state: u8,
     pub(super) parent_key: Option<u128>,
+    projection: &'a ContextProjection,
     pub(super) context: Option<u128>,
     context_cache: &'a mut HashMap<NodeId, u128, FastBuildHasher>,
+    ancestor_position_cache: &'a mut HashMap<NodeId, u128, FastBuildHasher>,
     position_cache: &'a mut HashMap<NodeId, Option<u128>, FastBuildHasher>,
 }
 
 impl<'a> Lookup<'a> {
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn new(
         node: NodeId,
         subject: u128,
         state: u8,
         parent_key: Option<u128>,
+        projection: &'a ContextProjection,
         context_cache: &'a mut HashMap<NodeId, u128, FastBuildHasher>,
+        ancestor_position_cache: &'a mut HashMap<NodeId, u128, FastBuildHasher>,
         position_cache: &'a mut HashMap<NodeId, Option<u128>, FastBuildHasher>,
     ) -> Self {
         Self {
@@ -29,8 +34,10 @@ impl<'a> Lookup<'a> {
             subject,
             state,
             parent_key,
+            projection,
             context: None,
             context_cache,
+            ancestor_position_cache,
             position_cache,
         }
     }
@@ -41,7 +48,14 @@ impl Lookup<'_> {
     fn context(&mut self, doc: &Document) -> u128 {
         *self
             .context
-            .get_or_insert_with(|| context_key(doc, self.node, self.context_cache))
+            .get_or_insert_with(|| context_key(doc, self.node, self.projection, self.context_cache))
+    }
+
+    /// Cached ancestor-position key of `node`; computed on first ancestor-positional compare.
+    fn ancestor_positions(&mut self, doc: &Document, node: NodeId) -> u128 {
+        *self.ancestor_position_cache.entry(node).or_insert_with(|| {
+            ancestor_position_key(doc, node, self.context_cache, self.position_cache)
+        })
     }
 
     /// Cached exact position of `node`; computed on first subject-positional compare.
@@ -131,10 +145,25 @@ pub(super) fn can_share(
     } else {
         match entry.context_key {
             Some(key) => key,
-            None => context_key(doc, candidate, lookup.context_cache),
+            None => context_key(doc, candidate, lookup.projection, lookup.context_cache),
         }
     };
     let same_ancestors = !same_parent && entry_context == node_context;
+    let needs_ancestor_positions = !same_parent
+        && (candidates
+            .iter()
+            .any(|candidate| candidate.risk == SharingRisk::AncestorPosition)
+            || entry
+                .context
+                .iter()
+                .any(|&(_, _, _, risk)| risk == SharingRisk::AncestorPosition));
+    let same_ancestor_positions = if same_ancestors && needs_ancestor_positions {
+        let node_positions = lookup.ancestor_positions(doc, lookup.node);
+        let entry_positions = lookup.ancestor_positions(doc, candidate);
+        node_positions == entry_positions
+    } else {
+        false
+    };
     let same_position = if same_ancestors
         && candidates
             .iter()
@@ -160,6 +189,7 @@ pub(super) fn can_share(
         node_context,
         entry_context,
         same_position,
+        same_ancestor_positions,
         context_matches,
     );
     if let Some(started) = reval_started {

@@ -194,6 +194,34 @@ fn equal_ancestor_chains_reuse_descendant_selector_results() {
 }
 
 #[test]
+fn subject_language_revalidation_uses_ancestor_lang() {
+    // Same parent style, same subject attributes, but different ancestor `lang`:
+    // a subject `:lang(en)` selector must not reuse the other row's record.
+    let (doc, rows) = document_with_rows(&[
+        (vec![Attribute::new("lang", "en")], 2),
+        (vec![Attribute::new("lang", "fr")], 2),
+    ]);
+    let collection = collection_with(
+        "span.item:lang(en) { color: rgb(7, 0, 0); } \
+         span.item { color: rgb(0, 7, 0); }",
+    );
+
+    crate::cascade::reset_sharing_hits();
+    let warm = resolve_full(&doc, &collection, true);
+    let cold = resolve_full(&doc, &collection, false);
+
+    assert_eq!(warm, cold, "ancestor lang must be revalidated");
+    assert_eq!(
+        warm.0.get(&rows[0][0]).expect("en cell").color,
+        Color::new(7, 0, 0, 255)
+    );
+    assert_eq!(
+        warm.0.get(&rows[1][0]).expect("fr cell").color,
+        Color::new(0, 7, 0, 255)
+    );
+}
+
+#[test]
 fn different_parent_styles_block_cross_parent_sharing() {
     let (doc, rows) = document_with_rows(&[
         (vec![Attribute::new("class", "a")], 2),

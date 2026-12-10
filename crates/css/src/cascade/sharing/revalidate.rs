@@ -67,6 +67,7 @@ pub(super) fn revalidate(
     node_context: u128,
     entry_context: u128,
     same_position: bool,
+    same_ancestor_positions: bool,
     context_matches: &mut std::collections::HashSet<(u32, u32, NodeId)>,
 ) -> bool {
     let _match_scope = crate::selector::match_scope();
@@ -92,6 +93,7 @@ pub(super) fn revalidate(
             node_context,
             entry_context,
             same_position,
+            same_ancestor_positions,
         );
     }
     let parent = doc.node(node).parent.unwrap_or(node);
@@ -132,18 +134,68 @@ pub(super) fn revalidate(
     true
 }
 
+/// Counts the first ancestor difference between two contexts (trace only).
+fn count_context_diff(doc: &Document, node: NodeId, candidate: NodeId) {
+    let mut left = doc.node(node).parent;
+    let mut right = doc.node(candidate).parent;
+    loop {
+        match (left, right) {
+            (Some(a), Some(b)) => {
+                let (Some(ea), Some(eb)) = (doc.node(a).as_element(), doc.node(b).as_element())
+                else {
+                    crate::cascade::profile::bump(&crate::cascade::profile::SHARE_DIFF_TAG, 1);
+                    return;
+                };
+                if ea.local_name != eb.local_name || ea.namespace != eb.namespace {
+                    crate::cascade::profile::bump(&crate::cascade::profile::SHARE_DIFF_TAG, 1);
+                    return;
+                }
+                let class_a = ea.get_attribute("class");
+                let class_b = eb.get_attribute("class");
+                if class_a != class_b {
+                    crate::cascade::profile::bump(&crate::cascade::profile::SHARE_DIFF_CLASS, 1);
+                    return;
+                }
+                let id_a = ea.get_attribute("id");
+                let id_b = eb.get_attribute("id");
+                if id_a != id_b {
+                    crate::cascade::profile::bump(&crate::cascade::profile::SHARE_DIFF_ID, 1);
+                    return;
+                }
+                if ea.attributes != eb.attributes {
+                    crate::cascade::profile::bump(&crate::cascade::profile::SHARE_DIFF_ATTR, 1);
+                    return;
+                }
+                left = doc.node(a).parent;
+                right = doc.node(b).parent;
+            }
+            (None, None) => return,
+            _ => {
+                crate::cascade::profile::bump(&crate::cascade::profile::SHARE_DIFF_LEN, 1);
+                return;
+            }
+        }
+    }
+}
+
 /// Whether the proven equality of the two elements makes this selector's result
 /// equal without evaluating it.
 ///
 /// Safe selectors only read ancestor tags/attributes/state plus the subject's
 /// own attributes/state. Subject-positional selectors additionally read the
-/// subject's exact sibling/type position. Ancestor-positional selectors need the
-/// ancestor positions too, so they are still evaluated.
-fn skip_for_equivalence(risk: SharingRisk, same_ancestors: bool, same_position: bool) -> bool {
+/// subject's exact sibling/type position; ancestor-positional selectors read
+/// every ancestor's position. Sibling and tree selectors are always evaluated.
+fn skip_for_equivalence(
+    risk: SharingRisk,
+    same_ancestors: bool,
+    same_position: bool,
+    same_ancestor_positions: bool,
+) -> bool {
     match risk {
         SharingRisk::Safe => same_ancestors,
         SharingRisk::SubjectPosition => same_ancestors && same_position,
-        SharingRisk::AncestorPosition | SharingRisk::Sibling | SharingRisk::Tree => false,
+        SharingRisk::AncestorPosition => same_ancestors && same_ancestor_positions,
+        SharingRisk::Sibling | SharingRisk::Tree => false,
     }
 }
 
@@ -177,9 +229,13 @@ fn revalidate_cross_parent(
     node_context: u128,
     entry_context: u128,
     same_position: bool,
+    same_ancestor_positions: bool,
 ) -> bool {
     let trace = crate::cascade::profile::enabled();
     let same_ancestors = entry_context == node_context;
+    if trace && !same_ancestors {
+        count_context_diff(doc, node, entry.node);
+    }
     for candidate in candidates {
         let pair = (candidate.rule, candidate.selector);
         // Pairs present in both lists are compared by the loop below.
@@ -196,7 +252,12 @@ fn revalidate_cross_parent(
         if !selector.depends_on_context() {
             continue;
         }
-        if skip_for_equivalence(candidate.risk, same_ancestors, same_position) {
+        if skip_for_equivalence(
+            candidate.risk,
+            same_ancestors,
+            same_position,
+            same_ancestor_positions,
+        ) {
             if trace {
                 crate::cascade::profile::bump(&crate::cascade::profile::SHARE_SKIP, 1);
             }
@@ -226,7 +287,7 @@ fn revalidate_cross_parent(
             let Some(selector) = selector_at(collection, pair) else {
                 continue;
             };
-            if skip_for_equivalence(risk, same_ancestors, same_position) {
+            if skip_for_equivalence(risk, same_ancestors, same_position, same_ancestor_positions) {
                 if trace {
                     crate::cascade::profile::bump(&crate::cascade::profile::SHARE_SKIP, 1);
                 }

@@ -24,6 +24,7 @@ mod key;
 mod lookup;
 mod revalidate;
 
+pub(crate) use key::ContextProjection;
 use key::{state_mask, subject_key};
 use lookup::{Lookup, can_share};
 use revalidate::build_context;
@@ -103,8 +104,10 @@ impl SharingCache {
         collection: &StyleCollection,
         node: NodeId,
         parent_key: Option<u128>,
+        projection: &ContextProjection,
         candidates: &[Candidate],
         context_cache: &mut HashMap<NodeId, u128, FastBuildHasher>,
+        ancestor_position_cache: &mut HashMap<NodeId, u128, FastBuildHasher>,
         position_cache: &mut HashMap<NodeId, Option<u128>, FastBuildHasher>,
     ) -> Option<NodeId> {
         let state = state_mask(doc, node);
@@ -114,7 +117,9 @@ impl SharingCache {
             subject,
             state,
             parent_key,
+            projection,
             context_cache,
+            ancestor_position_cache,
             position_cache,
         );
         let context_matches = &mut self.context_matches;

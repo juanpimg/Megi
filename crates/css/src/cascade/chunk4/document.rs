@@ -10,8 +10,13 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) style_cache: HashMap<u128, crate::properties::ComputedStyle, FastBuildHasher>,
     pub(crate) style_seen: HashMap<u128, u8, FastBuildHasher>,
     pub(crate) style_keys: HashMap<NodeId, u128, FastBuildHasher>,
+    /// Selector-read ancestor features for the sharing context projection.
+    pub(crate) projection: Option<crate::cascade::sharing::ContextProjection>,
     /// Ancestor-chain sharing keys, cached per node (see `sharing::context_key`).
     pub(crate) context_keys: HashMap<NodeId, u128, FastBuildHasher>,
+    /// Ancestor-position chain keys, computed only when ancestor-positional
+    /// selectors are compared.
+    pub(crate) ancestor_position_keys: HashMap<NodeId, u128, FastBuildHasher>,
     /// Exact sibling/type positions, computed only for subject-positional comparisons.
     pub(crate) position_keys: HashMap<NodeId, Option<u128>, FastBuildHasher>,
     /// Sibling candidates whose computed record may be reused (style sharing).
@@ -29,7 +34,9 @@ impl StyleResolutionScratch {
             style_cache: HashMap::with_hasher(FastBuildHasher),
             style_seen: HashMap::with_hasher(FastBuildHasher),
             style_keys: HashMap::with_hasher(FastBuildHasher),
+            projection: None,
             context_keys: HashMap::with_hasher(FastBuildHasher),
+            ancestor_position_keys: HashMap::with_hasher(FastBuildHasher),
             position_keys: HashMap::with_hasher(FastBuildHasher),
             sharing: SharingCache::new(),
             candidates: Vec::new(),
@@ -105,14 +112,19 @@ pub(crate) fn resolve_single_element(
         None
     };
     let sharing_started = trace.then(std::time::Instant::now);
+    let projection = scratch.projection.get_or_insert_with(|| {
+        crate::cascade::sharing::ContextProjection::from_collection(collection)
+    });
     let shared = if use_style_cache && collection.container_rules.is_empty() {
         scratch.sharing.lookup(
             doc,
             collection,
             node_id,
             parent_key_option,
+            projection,
             &scratch.candidates,
             &mut scratch.context_keys,
+            &mut scratch.ancestor_position_keys,
             &mut scratch.position_keys,
         )
     } else {
