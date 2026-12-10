@@ -64,6 +64,8 @@ mod slotchange;
 pub mod token;
 mod typed_data;
 pub mod value;
+pub(super) mod wasm_exec;
+pub(super) mod wasm_interp;
 
 pub use dom_events::UiEventFields;
 pub use dom_host_state::{ListenerTarget, NativeHostState, prop_by_name};

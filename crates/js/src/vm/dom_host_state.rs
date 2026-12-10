@@ -124,6 +124,8 @@ pub struct NativeHostState {
     pub(super) signal_listeners: HashMap<ObjId, Vec<FuncId>>,
     /// Queued dialog toggle/close events for the microtask checkpoint.
     pub(super) pending_dialog_events: Vec<(NodeId, &'static str)>,
+    /// Live WebAssembly instances keyed by their wrapper object id.
+    pub(super) wasm_instances: HashMap<ObjId, super::wasm_interp::WasmInstance>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
     pub timer_task_limit: usize,
@@ -232,6 +234,7 @@ impl NativeHostState {
             parent_inbox: Arc::new(Mutex::new(Vec::new())),
             signal_listeners: HashMap::new(),
             pending_dialog_events: Vec::new(),
+            wasm_instances: HashMap::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]
             intersection_configs: HashMap::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]

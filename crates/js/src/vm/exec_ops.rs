@@ -860,7 +860,32 @@ impl Vm {
                 let call_args = self.regs[args_begin..args_begin + argc].to_vec();
                 self.push_func_frame(base, dst, func_id, this_val, &call_args)
             }
-            Value::Obj(_) => {
+            Value::Obj(callee_obj) => {
+                // WebAssembly exported functions are callable objects
+                // carrying their instance and function index.
+                let wasm_index = self
+                    .heap
+                    .find_prop_name(callee_obj, "__wasmFuncIndex")
+                    .map(|v| v.to_i32(&self.heap));
+                let wasm_instance = self
+                    .heap
+                    .find_prop_name(callee_obj, "__wasmInstance")
+                    .and_then(|v| match v {
+                        Value::Obj(id) => Some(id),
+                        _ => None,
+                    });
+                if let (Some(func_idx), Some(instance_id)) = (wasm_index, wasm_instance) {
+                    let call_args: Vec<super::wasm_interp::WasmValue> = self.regs
+                        [args_begin..args_begin + argc]
+                        .iter()
+                        .map(|v| super::wasm_interp::WasmValue::from_js(*v, &self.heap))
+                        .collect();
+                    let result = self.call_wasm_exported(instance_id, func_idx as u32, call_args);
+                    let value = result?;
+                    self.set_reg(base + dst as usize, value);
+                    self.drain_pending_callbacks();
+                    return Ok(());
+                }
                 let owned = self.regs[args_begin..args_begin + argc].to_vec();
                 if let Some(marker) = self.marked_constructor(callee) {
                     let result = if marker == 245 {

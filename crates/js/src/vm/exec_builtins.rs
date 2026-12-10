@@ -173,6 +173,15 @@ impl Vm {
         let webgl_key = self.heap.intern("WebGLRenderingContext");
         self.heap
             .set_prop(self.global_obj, webgl_key, Value::Obj(webgl));
+        // WebAssembly namespace (JS API §1): instantiate() is native id 670.
+        let wasm_obj = self.heap.alloc_object(None);
+        let instantiate_key = self.heap.intern("instantiate");
+        self.heap
+            .set_prop(wasm_obj, instantiate_key, Value::NativeFunc(670));
+        let wasm_key = self.heap.intern("WebAssembly");
+        self.heap
+            .set_prop(self.global_obj, wasm_key, Value::Obj(wasm_obj));
+
         let math = self.heap.alloc_object(None);
         for (name, id) in [
             ("floor", 1_u16),
@@ -510,6 +519,10 @@ impl Vm {
         }
         if id == 529 {
             return Value::Str(self.heap.intern("[object Object]"));
+        }
+        if id == 670 {
+            let owned = args.to_vec();
+            return self.wasm_instantiate(&owned);
         }
         if (639..=643).contains(&id) {
             // Number.prototype family (ECMA-262 §21.1.3). `this` may be a
@@ -1184,6 +1197,217 @@ impl Vm {
             | (Value::Bool(_), _)
             | (_, Value::Bool(_)) => a.to_f64(&self.heap) == b.to_f64(&self.heap),
             _ => false,
+        }
+    }
+}
+
+fn wasm_reject(vm: &mut Vm, name: &str, message: &str) -> Value {
+    let message_value = Value::Str(vm.heap.intern(message));
+    let error = error_builtin(90, Value::Undefined, &[message_value], &mut vm.heap);
+    if let Value::Obj(object) = error {
+        let name_key = vm.heap.intern("name");
+        let name_id = vm.heap.intern(name);
+        vm.heap.set_prop(object, name_key, Value::Str(name_id));
+    }
+    super::exec_promise::rejected(error, &mut vm.heap)
+}
+
+impl Vm {
+    /// `WebAssembly.instantiate(bytes, imports?)` (JS API §1): decodes the
+    /// module, resolves imports against the given object, applies data
+    /// segments, runs the start function, and fulfills with
+    /// `{ module, instance }`. Failures reject with Compile/Link/Runtime
+    /// error objects by name.
+    pub(super) fn wasm_instantiate(&mut self, args: &[Value]) -> Value {
+        let bytes: Vec<u8> = match args.first().copied() {
+            Some(Value::Obj(id)) => {
+                if let Some(bytes) = self.heap.object(id).and_then(|o| o.bytes.clone()) {
+                    bytes
+                } else if let Some(elements) = self.heap.array_elements(id) {
+                    elements
+                        .iter()
+                        .map(|v| v.to_f64(&self.heap) as u8)
+                        .collect()
+                } else {
+                    return wasm_reject(
+                        self,
+                        "TypeError",
+                        "WebAssembly.instantiate(): Argument 0 must be a BufferSource",
+                    );
+                }
+            }
+            _ => {
+                return wasm_reject(
+                    self,
+                    "TypeError",
+                    "WebAssembly.instantiate(): Argument 0 must be a BufferSource",
+                );
+            }
+        };
+        let module = match super::wasm_interp::decode_module(&bytes) {
+            Ok(module) => module,
+            Err(message) => return wasm_reject(self, "CompileError", &message),
+        };
+        let imports_obj = match args.get(1).copied() {
+            Some(Value::Obj(id)) => Some(id),
+            _ => None,
+        };
+        let mut import_funcs: Vec<Value> = Vec::new();
+        let mut import_globals: Vec<super::wasm_interp::WasmValue> = Vec::new();
+        for import in &module.imports {
+            let module_key = self.heap.intern(&import.module);
+            let module_value = imports_obj
+                .and_then(|obj| self.heap.get_prop(obj, module_key))
+                .and_then(|(v, _)| match v {
+                    Value::Obj(id) => Some(id),
+                    _ => None,
+                });
+            let Some(module_obj) = module_value else {
+                return wasm_reject(
+                    self,
+                    "TypeError",
+                    &format!(
+                        "Import #0 module=\"{}\": module not provided",
+                        import.module
+                    ),
+                );
+            };
+            let name_key = self.heap.intern(&import.name);
+            let Some((value, _)) = self.heap.get_prop(module_obj, name_key) else {
+                return wasm_reject(
+                    self,
+                    "TypeError",
+                    &format!(
+                        "Import #0 module=\"{}\": \"{}\" is not present",
+                        import.module, import.name
+                    ),
+                );
+            };
+            match import.kind {
+                super::wasm_interp::ImportKind::Func(_) => import_funcs.push(value),
+                super::wasm_interp::ImportKind::Global(ty, _) => {
+                    import_globals
+                        .push(super::wasm_interp::WasmValue::from_js(value, &self.heap).coerce(ty));
+                }
+                super::wasm_interp::ImportKind::Memory | super::wasm_interp::ImportKind::Table => {
+                    return wasm_reject(
+                        self,
+                        "TypeError",
+                        "WebAssembly.instantiate(): imported memories/tables are not supported",
+                    );
+                }
+            }
+        }
+        let instance =
+            match super::wasm_interp::instantiate(module.clone(), import_funcs, import_globals) {
+                Ok(instance) => instance,
+                Err(message) => return wasm_reject(self, "CompileError", &message),
+            };
+        // Wrapper objects: { module, instance: { exports } }.
+        let wrapper = self.heap.alloc_object(None);
+        let instance_obj = self.heap.alloc_object(None);
+        let exports_obj = self.heap.alloc_object(None);
+        for (name, kind) in &module.exports {
+            let value = match kind {
+                super::wasm_interp::ExportKind::Func(idx) => {
+                    let func_obj = self.heap.alloc_object(None);
+                    let inst_key = self.heap.intern("__wasmInstance");
+                    self.heap.set_prop(func_obj, inst_key, Value::Obj(wrapper));
+                    let idx_key = self.heap.intern("__wasmFuncIndex");
+                    self.heap
+                        .set_prop(func_obj, idx_key, Value::Int(*idx as i32));
+                    Value::Obj(func_obj)
+                }
+                super::wasm_interp::ExportKind::Global(idx) => instance
+                    .globals
+                    .get(*idx as usize)
+                    .map_or(Value::Undefined, |v| v.to_js()),
+                super::wasm_interp::ExportKind::Memory(index)
+                | super::wasm_interp::ExportKind::Table(index) => {
+                    let _ = index;
+                    Value::Obj(self.heap.alloc_object(None))
+                }
+            };
+            let key = self.heap.intern(name);
+            self.heap.set_prop(exports_obj, key, value);
+        }
+        let exports_key = self.heap.intern("exports");
+        self.heap
+            .set_prop(instance_obj, exports_key, Value::Obj(exports_obj));
+        let module_obj = self.heap.alloc_object(None);
+        let instance_key = self.heap.intern("instance");
+        self.heap
+            .set_prop(wrapper, instance_key, Value::Obj(instance_obj));
+        let module_key = self.heap.intern("module");
+        self.heap
+            .set_prop(wrapper, module_key, Value::Obj(module_obj));
+
+        let Some((state, _doc)) = self.dom_state.clone() else {
+            return wasm_reject(self, "TypeError", "no DOM host for wasm instance storage");
+        };
+        state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .wasm_instances
+            .insert(wrapper, instance);
+
+        if let Some(start_idx) = module.start {
+            match self.call_wasm_exported(wrapper, start_idx, Vec::new()) {
+                Ok(_) => {}
+                Err(error) => {
+                    let message = error.to_string();
+                    return wasm_reject(self, "RuntimeError", &message);
+                }
+            }
+        }
+        super::exec_promise::fulfilled(Value::Obj(wrapper), self)
+    }
+
+    /// Calls an exported wasm function by (instance wrapper, function index).
+    pub(super) fn call_wasm_exported(
+        &mut self,
+        instance_id: super::value::ObjId,
+        func_idx: u32,
+        args: Vec<super::wasm_interp::WasmValue>,
+    ) -> Result<Value, super::token::VmError> {
+        let Some((state, _doc)) = self.dom_state.clone() else {
+            return Err(super::token::VmError::Type(
+                "wasm instance has no host state".to_owned(),
+            ));
+        };
+        let mut instance = {
+            let mut st = state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            st.wasm_instances
+                .remove(&instance_id)
+                .ok_or_else(|| super::token::VmError::Type("unknown wasm instance".to_owned()))?
+        };
+        let result = super::wasm_exec::call_wasm(self, &mut instance, func_idx, args);
+        let last_error = self.last_error.take();
+        state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .wasm_instances
+            .insert(instance_id, instance);
+        if let Some(error) = last_error {
+            return Err(error);
+        }
+        match result {
+            Ok(values) => Ok(values
+                .first()
+                .copied()
+                .map_or(Value::Undefined, |v| v.to_js())),
+            Err(message) => {
+                let message_value = Value::Str(self.heap.intern(&message));
+                let error = error_builtin(90, Value::Undefined, &[message_value], &mut self.heap);
+                if let Value::Obj(object) = error {
+                    let name_key = self.heap.intern("name");
+                    let name_id = self.heap.intern("RuntimeError");
+                    self.heap.set_prop(object, name_key, Value::Str(name_id));
+                }
+                Err(super::token::VmError::Thrown(error))
+            }
         }
     }
 }
