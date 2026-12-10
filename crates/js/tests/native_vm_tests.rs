@@ -305,6 +305,48 @@ fn string_extras_and_object_assign() {
 }
 
 #[test]
+fn date_instance_getters_cover_local_and_utc_fields() {
+    let mut vm = Vm::new();
+    let value = vm
+        .eval(
+            "var d = new Date(2024, 0, 15, 9, 5, 7); \
+             [d.getFullYear(), d.getMonth(), d.getDate(), d.getDay(), d.getHours(), \
+              d.getMinutes(), d.getSeconds(), d.getUTCFullYear(), d.getUTCMonth(), \
+              d.getUTCDate(), d.getUTCDay(), d.getUTCHours(), d.getTime()].join(',');",
+        )
+        .expect("date getters");
+    assert_eq!(
+        value.format(&vm.heap),
+        "2024,0,15,1,9,5,7,2024,0,15,1,9,1705309507000"
+    );
+    let epoch = vm
+        .eval(
+            "var e = new Date(0); [e.getUTCFullYear(), e.getUTCMonth(), e.getUTCDate(), e.getUTCDay(), e.getTime()].join(',');",
+        )
+        .expect("epoch date");
+    assert_eq!(epoch.format(&vm.heap), "1970,0,1,4,0");
+}
+
+#[test]
+fn arguments_stays_bound_when_the_body_declares_a_nested_function() {
+    // Regression (PAC dateRange/timeRange shape): a nested function
+    // declaration switches the outer body to env mode, but `arguments` is
+    // register-resident in both modes and must still resolve.
+    // JsRuntime (not bare Vm): Array.prototype.slice is installed by the DOM
+    // realm setup, which is also the layer PAC scripts run on.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let value = runtime
+        .eval(
+            "function f() { function inner(x) { return x; } \
+             var a = Array.prototype.slice.call(arguments); \
+             return [a.length, arguments[1], inner(7)].join(','); } f(1, 'JAN', 1970);",
+            "t",
+        )
+        .expect("arguments with nested function");
+    assert_eq!(value, "3,JAN,7");
+}
+
+#[test]
 fn date_now_and_math_random_builtins() {
     let mut vm = Vm::new();
     let value = vm

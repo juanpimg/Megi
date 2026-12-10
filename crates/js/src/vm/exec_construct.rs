@@ -249,6 +249,74 @@ impl Vm {
                     .map_or_else(|| "0".to_owned(), |value| value.format(&self.heap));
                 let text_id = self.heap.intern(&text);
                 self.heap.set_prop(id, text_key, Value::Str(text_id));
+                // ECMA-262 §21.4.2: resolve the epoch-ms instant once, at
+                // construction, and install the instance getters as own
+                // properties (ids 563..=580 in exec_builtins).
+                let now_ms = || {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(0.0, |d| d.as_millis() as f64)
+                };
+                let ms = match args.len() {
+                    0 => now_ms(),
+                    1 => {
+                        let arg = args[0];
+                        let numeric = arg.to_f64(&self.heap);
+                        if arg.format(&self.heap).trim().parse::<f64>().is_ok()
+                            && !matches!(arg, Value::Str(_))
+                        {
+                            numeric
+                        } else {
+                            let s = arg.format(&self.heap);
+                            super::date_calc::parse_iso_ms(&s)
+                                .or_else(|| s.trim().parse::<f64>().ok())
+                                .unwrap_or(f64::NAN)
+                        }
+                    }
+                    _ => {
+                        let part = |i: usize, fallback: i64| {
+                            args.get(i)
+                                .map_or(fallback, |v| v.to_f64(&self.heap) as i64)
+                        };
+                        let mut year = part(0, 0);
+                        if (0..=99).contains(&year) {
+                            year += 1900;
+                        }
+                        super::date_calc::make_epoch_ms(
+                            year,
+                            part(1, 0),
+                            part(2, 1),
+                            part(3, 0),
+                            part(4, 0),
+                            part(5, 0),
+                        )
+                    }
+                };
+                let ms_key = self.heap.intern("__dateMs");
+                self.heap.set_prop(id, ms_key, Value::from_f64(ms));
+                for (name, getter) in [
+                    ("getTime", 563_u16),
+                    ("getDay", 564),
+                    ("getDate", 565),
+                    ("getMonth", 566),
+                    ("getFullYear", 567),
+                    ("getHours", 568),
+                    ("getMinutes", 569),
+                    ("getSeconds", 570),
+                    ("getMilliseconds", 571),
+                    ("getUTCDay", 572),
+                    ("getUTCDate", 573),
+                    ("getUTCMonth", 574),
+                    ("getUTCFullYear", 575),
+                    ("getUTCHours", 576),
+                    ("getUTCMinutes", 577),
+                    ("getUTCSeconds", 578),
+                    ("getUTCMilliseconds", 579),
+                    ("toISOString", 580),
+                ] {
+                    let key = self.heap.intern(name);
+                    self.heap.set_prop(id, key, Value::NativeFunc(getter));
+                }
                 Value::Obj(id)
             }
             255 => {

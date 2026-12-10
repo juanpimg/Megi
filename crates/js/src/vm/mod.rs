@@ -13,6 +13,7 @@ mod compiler_expr;
 mod compiler_iter;
 mod compiler_optional;
 mod compiler_stmt;
+mod date_calc;
 mod dom_browser_apis;
 mod dom_builtins;
 mod dom_canvas_ops;

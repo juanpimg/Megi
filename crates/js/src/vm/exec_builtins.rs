@@ -377,6 +377,37 @@ impl Vm {
         if id == 529 {
             return Value::Str(self.heap.intern("[object Object]"));
         }
+        if (563..=580).contains(&id) {
+            // Date instance getters (ECMA-262 §21.4.4): read the epoch-ms
+            // slot installed by the constructor. Local getters use the UTC
+            // fields (no timezone database in the VM; see date_calc).
+            let ms = match this_val {
+                Value::Obj(object) => self
+                    .heap
+                    .find_prop_name(object, "__dateMs")
+                    .map_or(f64::NAN, |value| value.to_f64(&self.heap)),
+                _ => f64::NAN,
+            };
+            if id == 563 {
+                return Value::from_f64(ms);
+            }
+            let (year, month, day, hour, min, sec, milli, weekday) =
+                super::date_calc::fields_from_epoch_ms(ms);
+            return match id {
+                564 | 572 => Value::Int(weekday as i32),
+                565 | 573 => Value::Int(day as i32),
+                566 | 574 => Value::Int(month as i32),
+                567 | 575 => Value::Int(year as i32),
+                568 | 576 => Value::Int(hour as i32),
+                569 | 577 => Value::Int(min as i32),
+                570 | 578 => Value::Int(sec as i32),
+                571 | 579 => Value::Int(milli as i32),
+                _ => Value::Str(self.heap.intern(&format!(
+                    "{year:04}-{month:02}-{day:02}T{hour:02}:{min:02}:{sec:02}.{milli:03}Z",
+                    month = month + 1
+                ))),
+            };
+        }
         if id == 528 {
             let text = match this_val {
                 Value::Obj(object) => self

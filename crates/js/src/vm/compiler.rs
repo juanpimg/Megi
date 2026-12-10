@@ -252,7 +252,11 @@ impl<'a> Compiler<'a> {
     /// Register holding a known local, if `name` is not a global lookup.
     pub(super) fn local_slot(&mut self, name: &str) -> Option<u16> {
         if self.top_level || self.uses_env {
-            return None;
+            // `arguments` is register-resident even in env mode (see
+            // compile_function); every other local lives in the env chain.
+            if self.top_level || name != "arguments" {
+                return None;
+            }
         }
         let sid = self.heap.intern(name);
         self.locals.get(&sid).copied()
@@ -260,8 +264,9 @@ impl<'a> Compiler<'a> {
 
     pub(super) fn load_ident_into(&mut self, name: &str, dst: u16) {
         let sid = self.heap.intern(name);
+        let is_arguments = sid == self.heap.intern("arguments");
         if !self.top_level
-            && !self.uses_env
+            && (!self.uses_env || is_arguments)
             && let Some(&reg) = self.locals.get(&sid)
         {
             if reg != dst {

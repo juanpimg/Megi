@@ -328,8 +328,9 @@ impl<'a> Compiler<'a> {
     fn compile_strict_ref(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
         if let Expr::Ident(name) = expr {
             let sid = self.heap.intern(name);
+            let is_arguments = sid == self.heap.intern("arguments");
             if !self.top_level
-                && !self.uses_env
+                && (!self.uses_env || is_arguments)
                 && let Some(&register) = self.locals.get(&sid)
             {
                 if register != dst {
@@ -788,8 +789,9 @@ impl<'a> Compiler<'a> {
     fn compile_object_base(&mut self, object: &Expr, dst: u16) -> Result<(), VmError> {
         if let Expr::Ident(name) = object {
             let sid = self.heap.intern(name);
+            let is_arguments = sid == self.heap.intern("arguments");
             if !self.top_level
-                && !self.uses_env
+                && (!self.uses_env || is_arguments)
                 && let Some(&register) = self.locals.get(&sid)
             {
                 if register != dst {
