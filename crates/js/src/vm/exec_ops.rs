@@ -593,6 +593,12 @@ impl Vm {
                 let i = self.regs[base + idx as usize];
                 self.heap.get_index(id, i)
             }
+            Value::Func(func_id) => {
+                // Functions are objects: `fn[key]` reads prototype/name/props.
+                let i = self.regs[base + idx as usize];
+                let key = self.heap.index_key(i);
+                self.exec_get_func_prop(func_id, key)
+            }
             Value::Str(sid) => {
                 let i = self.regs[base + idx as usize].to_f64(&self.heap) as usize;
                 if let Some(ch) = self.heap.get_str(sid).chars().nth(i) {
@@ -811,7 +817,16 @@ impl Vm {
                 Ok(())
             }
             Value::NativeFunc(id) => {
+                let caller_depth = self.frames.len();
                 let res = self.call_native(id, this_val, args_begin, argc);
+                // A re-entrant native may have routed an exception to an outer
+                // handler, unwinding the frame that issued this call. Its
+                // destination register is gone, so the result is discarded.
+                if self.frames.len() < caller_depth
+                    || self.frames.last().map(|frame| frame.base) != Some(base)
+                {
+                    return Ok(());
+                }
                 self.regs[base + dst as usize] = res;
                 self.drain_pending_callbacks();
                 Ok(())

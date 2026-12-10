@@ -48,6 +48,9 @@ impl DomRuntime {
             let key = vm.heap.intern(name);
             vm.heap.set_prop(doc_obj, key, Value::NativeFunc(id));
         }
+        let dom_parser_key = vm.heap.intern("DOMParser");
+        vm.heap
+            .set_prop(vm.global_obj, dom_parser_key, Value::NativeFunc(993));
         super::dom_custom_elements::install_custom_elements(
             &mut vm.heap,
             vm.global_obj,

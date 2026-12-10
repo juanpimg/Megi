@@ -7,13 +7,13 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Document, NodeId};
+use megi_core::Document;
 
 use super::Vm;
 use super::dom_host_state::{NativeHostState, prop_by_name};
 use super::dom_interfaces::throw_named;
 use super::heap::Heap;
-use super::value::{ObjId, Value};
+use super::value::{ObjId, StrId, Value};
 
 /// One entry of the `CustomElementRegistry` (HTML §4.13.5.1).
 #[derive(Clone, Debug)]
@@ -173,24 +173,12 @@ fn define(
             );
         }
     }
-    // Proxy objects stand in for their target in this VM (no trap dispatch);
-    // read `prototype` from the wrapped constructor so definitions still work.
-    let target = match constructor {
-        Value::Obj(object) => vm
-            .heap
-            .find_prop_name(object, "proxy")
-            .unwrap_or(constructor),
-        other => other,
-    };
-    let prototype = match target {
-        Value::Func(func) => Value::Obj(vm.heap.ensure_function_prototype(func)),
-        Value::Obj(object) => {
-            let key = vm.heap.intern("prototype");
-            vm.heap
-                .get_prop(object, key)
-                .map_or(Value::Undefined, |(v, _)| v)
-        }
-        _ => Value::Undefined,
+    // OrdinaryGet on the constructor: a Proxy dispatches its `get` trap
+    // (ECMA-262 §10.5.8), otherwise the property is read from the target.
+    let prototype = match get_property(vm, constructor, "prototype") {
+        Ok(value) => value,
+        // A trap routed an exception to an outer handler; it owns the program.
+        Err(()) => return Value::Undefined,
     };
     let Value::Obj(prototype) = prototype else {
         return throw_named(vm, "TypeError", "The prototype is not an object");
@@ -204,11 +192,10 @@ fn define(
         "adoptedCallback",
         "attributeChangedCallback",
     ] {
-        let key = vm.heap.intern(callback);
-        let value = vm
-            .heap
-            .get_prop(prototype, key)
-            .map_or(Value::Undefined, |(v, _)| v);
+        let value = match get_property(vm, Value::Obj(prototype), callback) {
+            Ok(value) => value,
+            Err(()) => return Value::Undefined,
+        };
         if !matches!(value, Value::Undefined) && !is_callable(value) {
             return throw_named(vm, "TypeError", "Callback is not callable");
         }
@@ -218,28 +205,16 @@ fn define(
     // Step 13: observedAttributes only when attributeChangedCallback exists.
     let mut observed = Vec::new();
     if callbacks[3].is_some() {
-        let value = match target {
-            Value::Func(func) => {
-                let key = vm.heap.intern("observedAttributes");
-                match vm.heap.function(func).and_then(|f| f.props) {
-                    Some(props) => vm
-                        .heap
-                        .get_prop(props, key)
-                        .map_or(Value::Undefined, |(v, _)| v),
-                    None => Value::Undefined,
-                }
-            }
-            Value::Obj(object) => {
-                let key = vm.heap.intern("observedAttributes");
-                vm.heap
-                    .get_prop(object, key)
-                    .map_or(Value::Undefined, |(v, _)| v)
-            }
-            _ => Value::Undefined,
+        let value = match get_property(vm, constructor, "observedAttributes") {
+            Ok(value) => value,
+            Err(()) => return Value::Undefined,
         };
-        match convert_sequence(value, &mut vm.heap) {
+        match convert_sequence(value, vm) {
             Ok(list) => observed = list,
-            Err(()) => return throw_named(vm, "TypeError", "observedAttributes is not iterable"),
+            Err(SequenceError::NotIterable) => {
+                return throw_named(vm, "TypeError", "observedAttributes is not iterable");
+            }
+            Err(SequenceError::Aborted) => return Value::Undefined,
         }
     }
 
@@ -276,7 +251,14 @@ fn define(
     // HTML §4.13.5.1 step 18: upgrade candidates in shadow-including tree
     // order. The tag prototype is installed afterwards so an element that had
     // no wrapper yet is upgraded starting from its standard interface.
-    upgrade_candidates(vm, host_state, doc, &name, extends.as_deref(), constructor);
+    super::dom_upgrade::upgrade_candidates(
+        vm,
+        host_state,
+        doc,
+        &name,
+        extends.as_deref(),
+        constructor,
+    );
     if autonomous {
         super::dom_interfaces::set_custom_tag_prototype(&mut vm.heap, node_proto, &name, prototype);
     }
@@ -284,73 +266,6 @@ fn define(
         vm.resolve_promise_with(promise, Value::Undefined);
     }
     Value::Undefined
-}
-
-/// Walks the shadow-including tree and constructs every matching element.
-fn upgrade_candidates(
-    vm: &mut Vm,
-    host_state: &Arc<Mutex<NativeHostState>>,
-    doc: &Arc<Mutex<Document>>,
-    name: &str,
-    extends: Option<&str>,
-    constructor: Value,
-) {
-    let Value::Func(constructor) = constructor else {
-        return;
-    };
-    let candidates = {
-        let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut out = Vec::new();
-        collect_candidates(&guard, guard.root(), name, extends, 0, &mut out);
-        out
-    };
-    for node in candidates {
-        let wrapper = {
-            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-            let node_proto = host_state
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .node_proto;
-            super::dom_interfaces::wrap_node_in(&guard, node, node_proto, &mut vm.heap)
-        };
-        // Queue instead of calling: the constructor runs once the host native
-        // returns, so `super()` inside it reaches the host again (a nested
-        // construction during the same host call would find `vm.host` empty).
-        vm.queue_callback(constructor, wrapper, Vec::new());
-    }
-}
-
-fn collect_candidates(
-    doc: &Document,
-    node: NodeId,
-    name: &str,
-    extends: Option<&str>,
-    depth: usize,
-    out: &mut Vec<NodeId>,
-) {
-    if depth > 4096 {
-        return;
-    }
-    if let Some(element) = doc.try_node(node).and_then(|n| n.as_element()) {
-        let matches = match extends {
-            Some(ext) => {
-                element.local_name.eq_ignore_ascii_case(ext)
-                    && element.get_attribute("is") == Some(name)
-            }
-            None => element.local_name == name,
-        };
-        if matches {
-            out.push(node);
-        }
-    }
-    if let Some(root) = doc.shadow_root(node) {
-        collect_candidates(doc, root, name, extends, depth + 1, out);
-    }
-    let mut child = doc.try_node(node).and_then(|n| n.first_child);
-    while let Some(id) = child {
-        collect_candidates(doc, id, name, extends, depth + 1, out);
-        child = doc.try_node(id).and_then(|n| n.next_sibling);
-    }
 }
 
 fn when_defined(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm) -> Value {
@@ -395,21 +310,132 @@ fn is_callable(value: Value) -> bool {
     matches!(value, Value::Func(_) | Value::NativeFunc(_))
 }
 
-/// WebIDL §3.2.21 sequence<DOMString> conversion for the common array case.
-fn convert_sequence(value: Value, heap: &mut Heap) -> Result<Vec<String>, ()> {
+/// Sequence conversion failure: not iterable (TypeError) or a trap routed an
+/// exception to an outer handler (stop the algorithm).
+enum SequenceError {
+    NotIterable,
+    Aborted,
+}
+
+/// WebIDL §3.2.21 sequence<DOMString> conversion: arrays first, then the
+/// `@@iterator` protocol (`__megiIterator` is this VM's symbol key).
+fn convert_sequence(value: Value, vm: &mut Vm) -> Result<Vec<String>, SequenceError> {
     match value {
         Value::Undefined | Value::Null => Ok(Vec::new()),
         Value::Obj(object) => {
-            if let Some(elements) = heap.array_elements(object) {
+            if let Some(elements) = vm.heap.array_elements(object) {
                 return Ok(elements
                     .iter()
-                    .map(|element| element.format(heap))
+                    .map(|element| element.format(&vm.heap))
                     .collect());
             }
-            Err(())
+            let method_key = vm.heap.intern("__megiIterator");
+            let method = vm
+                .heap
+                .get_prop(object, method_key)
+                .map_or(Value::Undefined, |(value, _)| value);
+            let Value::Func(method) = method else {
+                return Err(SequenceError::NotIterable);
+            };
+            let caller = vm.frames.last().map(|frame| (frame.base, frame.pc));
+            let iterator = vm.call_callback_with_this(method, Value::Obj(object), Vec::new());
+            if vm.frames.last().map(|frame| (frame.base, frame.pc)) != caller {
+                return Err(SequenceError::Aborted);
+            }
+            let Value::Obj(iterator_obj) = iterator else {
+                return Err(SequenceError::NotIterable);
+            };
+            let next_key = vm.heap.intern("next");
+            let next = vm
+                .heap
+                .get_prop(iterator_obj, next_key)
+                .map_or(Value::Undefined, |(value, _)| value);
+            let Value::Func(next) = next else {
+                return Err(SequenceError::NotIterable);
+            };
+            let mut out = Vec::new();
+            for _ in 0..1_000_000 {
+                let caller = vm.frames.last().map(|frame| (frame.base, frame.pc));
+                let step = vm.call_callback_with_this(next, Value::Obj(iterator_obj), Vec::new());
+                if vm.frames.last().map(|frame| (frame.base, frame.pc)) != caller {
+                    return Err(SequenceError::Aborted);
+                }
+                let Value::Obj(step_obj) = step else {
+                    return Err(SequenceError::NotIterable);
+                };
+                let done_key = vm.heap.intern("done");
+                let done = vm
+                    .heap
+                    .get_prop(step_obj, done_key)
+                    .map_or(Value::Undefined, |(value, _)| value)
+                    .to_bool(&vm.heap);
+                if done {
+                    return Ok(out);
+                }
+                let value_key = vm.heap.intern("value");
+                let item = vm
+                    .heap
+                    .get_prop(step_obj, value_key)
+                    .map_or(Value::Undefined, |(value, _)| value);
+                out.push(item.format(&vm.heap));
+            }
+            Err(SequenceError::NotIterable)
         }
-        _ => Err(()),
+        _ => Err(SequenceError::NotIterable),
     }
+}
+
+/// OrdinaryGet with the Proxy `get` trap (ECMA-262 §10.5.8). The VM's property
+/// path has no proxy dispatch, so the registry performs it for the reads that
+/// WebIDL and HTML §4.13.5 prescribe.
+///
+/// `Err(())` means a trap routed an exception to an outer handler: the caller
+/// must stop without touching the VM again.
+fn get_property(vm: &mut Vm, value: Value, key: &str) -> Result<Value, ()> {
+    let key_id = vm.heap.intern(key);
+    get_property_by_id(vm, value, key_id)
+}
+
+fn get_property_by_id(vm: &mut Vm, value: Value, key: StrId) -> Result<Value, ()> {
+    if let Value::Obj(object) = value
+        && let Some(target) = vm.heap.find_prop_name(object, "proxy")
+    {
+        let handler = vm
+            .heap
+            .find_prop_name(object, "handler")
+            .unwrap_or(Value::Undefined);
+        let get_key = vm.heap.intern("get");
+        let trap = match handler {
+            Value::Obj(handler_obj) => vm.heap.get_prop(handler_obj, get_key).map(|(v, _)| v),
+            _ => None,
+        };
+        if let Some(Value::Func(trap)) = trap {
+            let caller = vm.frames.last().map(|frame| (frame.base, frame.pc));
+            let result =
+                vm.call_callback_with_this(trap, handler, vec![target, Value::Str(key), value]);
+            if vm.frames.last().map(|frame| (frame.base, frame.pc)) != caller {
+                return Err(());
+            }
+            return Ok(result);
+        }
+        return get_property_by_id(vm, target, key);
+    }
+    Ok(match value {
+        Value::Func(func) => {
+            if vm.heap.get_str(key) == "prototype" {
+                return Ok(Value::Obj(vm.heap.ensure_function_prototype(func)));
+            }
+            let props = vm.heap.function(func).and_then(|function| function.props);
+            props
+                .and_then(|props| vm.heap.get_prop(props, key))
+                .map_or(Value::Undefined, |(prop, _)| prop)
+        }
+        Value::Obj(object) => vm
+            .heap
+            .get_prop(object, key)
+            .map_or(Value::Undefined, |(prop, _)| prop),
+        _ => Value::Undefined,
+    })
 }
 
 /// Builds a DOMException-shaped object with `name` and `message`.

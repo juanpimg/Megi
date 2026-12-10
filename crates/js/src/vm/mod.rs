@@ -27,6 +27,7 @@ mod dom_node_ops;
 mod dom_providers;
 pub mod dom_runtime;
 mod dom_shadow;
+mod dom_upgrade;
 mod dom_vm_host;
 mod dom_web_apis;
 pub mod exec;

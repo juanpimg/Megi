@@ -88,7 +88,9 @@ pub(super) fn call_extended(
 ) -> Option<Value> {
     // Document-level factories do not need a node receiver (the document
     // object is not a wrapped node in this VM).
-    if let Some(value) = super::dom_factories::call_factory(id, args, node_proto, doc_mutex, heap) {
+    if let Some(value) =
+        super::dom_factories::call_factory(id, this_val, args, node_proto, doc_mutex, heap)
+    {
         return Some(value);
     }
     let nid = node_from(this_val, heap)?;

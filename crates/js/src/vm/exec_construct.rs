@@ -293,16 +293,33 @@ impl Vm {
                 self.heap.set_prop(id, value_key, Value::Str(decimal_id));
                 Value::Obj(id)
             }
-            256 => args
-                .first()
-                .copied()
-                .unwrap_or_else(|| Value::Obj(self.heap.alloc_object(None))),
+            256 => {
+                // ECMA-262 §28.2.1 ProxyCreate: keep target *and* handler so a
+                // later Get can dispatch the `get` trap.
+                let target = args.first().copied().unwrap_or(Value::Undefined);
+                let handler = args.get(1).copied().unwrap_or(Value::Undefined);
+                let proxy = self.heap.alloc_object(None);
+                let proxy_key = self.heap.intern("proxy");
+                self.heap.set_prop(proxy, proxy_key, target);
+                let handler_key = self.heap.intern("handler");
+                self.heap.set_prop(proxy, handler_key, handler);
+                let revoke_key = self.heap.intern("revoke");
+                self.heap
+                    .set_prop(proxy, revoke_key, Value::NativeFunc(258));
+                Value::Obj(proxy)
+            }
             _ => Value::Undefined,
         }
     }
 
     /// ECMA-262 §12.5.6: built-in constructor objects report "function".
     pub(super) fn typeof_value(&mut self, value: Value) -> &'static str {
+        // ECMA-262 §28.2: typeof a Proxy matches the type of its target.
+        if let Value::Obj(id) = value
+            && let Some(target) = self.heap.find_prop_name(id, "proxy")
+        {
+            return self.typeof_value(target);
+        }
         if let Value::Obj(id) = value {
             for (marker, name) in [("__megiSymbol", "symbol"), ("__megiBigInt", "bigint")] {
                 let key = self.heap.intern(marker);

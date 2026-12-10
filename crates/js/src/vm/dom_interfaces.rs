@@ -444,7 +444,7 @@ pub(super) fn tag_prototype(heap: &mut Heap, node_proto: ObjId, tag: &str) -> Op
     }
 }
 
-fn proto_on(heap: &mut Heap, node_proto: ObjId, name: &str) -> Option<ObjId> {
+pub(super) fn proto_on(heap: &mut Heap, node_proto: ObjId, name: &str) -> Option<ObjId> {
     let key = heap.intern(name);
     match heap.get_prop(node_proto, key) {
         Some((Value::Obj(id), _)) => Some(id),
