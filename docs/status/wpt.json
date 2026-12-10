@@ -2600,9 +2600,9 @@
       "status": "PASS"
     },
     {
-      "key": "8b6a6d2468e598ee7860aff27628ef887fa2d1d303c28d69291efdd7e358b1d3",
+      "key": "3d4cf17d6f35d0a0d02adb41df2d51317e42c1da1564315258a76a0a5b8491ed",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::btoa(\"\ufffd\ufffd\") must raise INVALID_CHARACTER_ERR",
+      "subtest": "html/webappapis/atob/base64.html::btoa(\"\ud800\udc00\") must raise INVALID_CHARACTER_ERR",
       "status": "PASS"
     },
     {
