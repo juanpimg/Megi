@@ -12,6 +12,14 @@ use super::value::Value;
 fn callable_or_throw(vm: &mut Vm, args: &[Value]) -> Option<super::value::FuncId> {
     match args.first().copied() {
         Some(Value::Func(func)) => Some(func),
+        Some(Value::NativeFunc(native_id)) => {
+            // Host callbacks such as promise resolve arrive as natives:
+            // wrap them in a marker closure the timer queue can fire.
+            match vm.wrap_native_bound(native_id, None, Vec::new()) {
+                Value::Func(func) => Some(func),
+                _ => None,
+            }
+        }
         // String timers (code-eval form) stay unsupported, as before.
         Some(Value::Str(_)) => None,
         _ => {
@@ -95,7 +103,7 @@ pub(super) fn handle_timer_api(
             // queueMicrotask (HTML §8.1.5): a true microtask, drained at
             // the checkpoint before macrotask timers — not a repeating
             // 1ms interval timer (which refired MSE sourceopen forever).
-            let Some(Value::Func(func)) = args.first().copied() else {
+            let Some(func) = callable_or_throw(vm, args) else {
                 return Value::Undefined;
             };
             vm.microtasks

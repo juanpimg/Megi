@@ -37,6 +37,23 @@ impl Vm {
         this_val: Value,
         args: Vec<Value>,
     ) -> Value {
+        // Bound native markers (bind results, promise resolve/reject,
+        // wrapped timer callbacks) dispatch straight to their native id
+        // with bound args prepended, like `dispatch_call` does for Op::Call.
+        if let Some(native_id) = self.bound_native_target(func_id) {
+            let (bound_this, bound_args) = self
+                .heap
+                .function(func_id)
+                .map_or((None, Vec::new()), |f| (f.bound_this, f.bound_args.clone()));
+            let mut full = bound_args;
+            full.extend_from_slice(&args);
+            let begin = self.regs.len();
+            self.regs.extend_from_slice(&full);
+            let result =
+                self.call_native(native_id, bound_this.unwrap_or(this_val), begin, full.len());
+            self.regs.truncate(begin);
+            return result;
+        }
         let chunk_id = match self.ensure_compiled(func_id) {
             Ok(id) => id,
             Err(err) => {

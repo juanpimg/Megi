@@ -113,7 +113,6 @@ pub struct Vm {
     /// Shared `Promise.prototype` object, created on first access.
     pub(super) promise_proto: Option<ObjId>,
     /// Value passed to `resolve()` by a synchronous Promise executor.
-    pub(super) promise_resolution: Option<Value>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
     pub(super) host: Option<Box<dyn VmHost>>,
     /// DOM state accessed directly by re-entrant native APIs (e.g. custom
@@ -150,7 +149,6 @@ impl Vm {
             microtasks: std::collections::VecDeque::new(),
             promise_subscribers: HashMap::new(),
             promise_proto: None,
-            promise_resolution: None,
             host: None,
             dom_state: None,
         };

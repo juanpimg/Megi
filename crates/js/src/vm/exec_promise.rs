@@ -25,13 +25,22 @@ pub(super) fn promise_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut
             let Some(Value::Func(executor)) = args.first().copied() else {
                 return Value::Undefined;
             };
-            vm.promise_resolution = None;
-            vm.call_callback(
-                executor,
-                vec![Value::NativeFunc(102), Value::NativeFunc(103)],
-            );
-            let value = vm.promise_resolution.take().unwrap_or(Value::Undefined);
-            fulfilled(value, vm)
+            // ECMA-262 §27.2.3: a real pending promise whose resolve/reject
+            // are bound natives settle it whenever they are called (from
+            // the executor or later, e.g. a timer callback); an executor
+            // throw rejects it.
+            let promise = vm.new_pending_promise();
+            let resolve = vm.wrap_native_bound(102, None, vec![Value::Obj(promise)]);
+            let reject = vm.wrap_native_bound(103, None, vec![Value::Obj(promise)]);
+            vm.call_callback(executor, vec![resolve, reject]);
+            if let Some(error) = vm.last_error.take() {
+                let value = match error {
+                    super::token::VmError::Thrown(value) => value,
+                    other => Value::Str(vm.heap.intern(&other.to_string())),
+                };
+                vm.settle_promise(promise, value, true);
+            }
+            Value::Obj(promise)
         }
         111 => {
             let mut values = Vec::new();

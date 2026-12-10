@@ -918,12 +918,24 @@ impl Vm {
             }
             81 => set_builtin(81, this_val, args, &mut self.heap),
             102 => {
-                let value = args.first().copied().unwrap_or(Value::Undefined);
-                self.promise_resolution = Some(value);
+                // Bound form (promise resolve): args[0] is the promise.
+                if let Some(Value::Obj(promise)) = args.first().copied()
+                    && (super::exec_promise::is_pending_our_promise(&self.heap, promise)
+                        || super::exec_promise::promise_state(&self.heap, promise).is_some())
+                {
+                    let value = args.get(1).copied().unwrap_or(Value::Undefined);
+                    self.settle_promise(promise, value, false);
+                }
                 Value::Undefined
             }
             103 => {
-                self.promise_resolution = Some(Value::Undefined);
+                if let Some(Value::Obj(promise)) = args.first().copied()
+                    && (super::exec_promise::is_pending_our_promise(&self.heap, promise)
+                        || super::exec_promise::promise_state(&self.heap, promise).is_some())
+                {
+                    let value = args.get(1).copied().unwrap_or(Value::Undefined);
+                    self.settle_promise(promise, value, true);
+                }
                 Value::Undefined
             }
             85 => map_builtin(85, this_val, args, &mut self.heap),

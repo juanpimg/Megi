@@ -298,6 +298,34 @@ impl Vm {
         }
     }
 
+    /// Wraps a native id as a callable marker closure with bound args,
+    /// for host-side callbacks that arrive as `Value::NativeFunc`
+    /// (promise resolve/reject, timer callbacks). Dispatch goes through
+    /// `bound_native_target` like `Function.prototype.bind` results.
+    pub(crate) fn wrap_native_bound(
+        &mut self,
+        native_id: u16,
+        bound_this: Option<Value>,
+        bound_args: Vec<Value>,
+    ) -> Value {
+        let marker = self.heap.alloc_object(None);
+        let key = self.heap.intern(BOUND_NATIVE_KEY);
+        self.heap
+            .set_prop(marker, key, Value::NativeFunc(native_id));
+        let marker_id = self.heap.alloc_function(JsFunction {
+            name: None,
+            params: Vec::new(),
+            body: FuncBody::Compiled(MARKER_CHUNK),
+            captured_env: None,
+            prototype: None,
+            bound_this,
+            bound_args,
+            super_ctor: None,
+            props: Some(marker),
+        });
+        Value::Func(marker_id)
+    }
+
     /// Native ids 200..=206 and 210..=218 dispatched from `Op::Call`.
     pub(crate) fn exec_native_func_method(
         &mut self,

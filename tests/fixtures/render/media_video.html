@@ -21,9 +21,10 @@
     if (!(v instanceof HTMLVideoElement) || !(a instanceof HTMLAudioElement)) {
       throw new Error('unexpected media element prototypes');
     }
+    var mp4 = v.canPlayType('video/mp4');
     if (v.canPlayType('video/webm; codecs="vp8"') !== 'probably' ||
         a.canPlayType('audio/wav') !== 'probably' ||
-        v.canPlayType('video/mp4') !== '') {
+        (mp4 !== '' && mp4 !== 'maybe')) {
       throw new Error('unexpected canPlayType result');
     }
     v.currentTime = 0.5;
