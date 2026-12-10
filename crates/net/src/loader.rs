@@ -239,6 +239,7 @@ impl Default for ResourceLoader {
     }
 }
 
+mod cache_ops;
 mod core;
 mod disk_cache;
 mod fetch;

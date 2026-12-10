@@ -8,19 +8,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use megi_core::NodeId;
-use megi_css::ComputedStyle;
 
-use super::imports::stylesheet_signature;
-use super::state::{
-    CachedPostStyles, ParsedDocumentInput, ScriptContext, ScriptStats, SharedPostStylesCache,
-    needs_pre_script_finalization, style_dom_signature,
-};
-use super::styles::{
-    StyleSummary, collect_styles_cached, document_csp, finalize_resolved_styles,
-    resolve_base_styles_with_state_parallel,
-};
+use super::state::{ParsedDocumentInput, ScriptContext, ScriptStats};
+use super::styles::document_csp;
 use crate::{RenderError, ScriptingMode};
-use crate::{frames, scripts, stylesheets, webfonts};
+use crate::{frames, scripts, stylesheets};
 
 #[allow(unused_variables)] // input fields are threaded unchanged to the next stage
 /// Pre-script styles, bounded JS evaluation and event-loop stage.
@@ -88,107 +80,25 @@ pub(crate) fn run_script_stage<'a>(
         Vec::new()
     };
 
-    // Pre-script style pass (R96): resolve the author+UA cascade once over the parsed DOM so
-    // `window.getComputedStyle` exposes real styles to scripts. The collection is reused by
-    // the post-script pass when scripts did not add/remove `<style>`/`<link>` elements;
-    // otherwise the post-script pass recollects (script-inserted stylesheets still apply).
-    let mut styles_pre_script = Duration::ZERO;
-    // Stylesheet acquisition (network/TLS) is charged to its own bucket: a slow origin must
-    // not decide whether the engine's own style stage fits the budget.
-    let mut styles_fetch = Duration::ZERO;
-    let mut pre_script_styles: Option<Arc<HashMap<NodeId, ComputedStyle>>> = None;
-    #[cfg(feature = "js")]
-    let mut pre_script_pseudos: Option<Arc<megi_css::PseudoStyles>> = None;
-    let mut reusable_stylesheets: Option<(
-        Arc<megi_css::StyleCollection>,
-        StyleSummary,
-        Vec<webfonts::LocatedFontFace>,
-        u64,
-    )> = None;
-    let cached_post_styles: SharedPostStylesCache = Arc::new(Mutex::new(None));
     let mut pre_warnings = Vec::new();
-    if !script_candidates.is_empty() {
-        let pre_start = Instant::now();
-        let stylesheet_signature_before = stylesheet_signature(&document);
-        let pre_dom_sig = style_dom_signature(&document);
-        let collect_started = Instant::now();
-        if let Ok(super::imports::AuthorsCollected {
-            collection,
-            summary,
-            fonts,
-            fetch_time,
-        }) = collect_styles_cached(
-            &document,
-            &base_url,
-            &mut loader,
-            options,
-            &media_context,
-            csp.as_ref(),
-            shared_css_cache.as_ref(),
-            &mut pre_warnings,
-        ) {
-            styles_fetch = fetch_time;
-            let collect_time = collect_started.elapsed();
-            let collection = Arc::new(collection);
-            let resolve_started = Instant::now();
-            let (base_styles, base_pseudos) = resolve_base_styles_with_state_parallel(
-                &document,
-                &collection,
-                megi_css::StateContext::new(),
-                (
-                    options.viewport.width as f32,
-                    options.viewport.height as f32,
-                ),
-                options
-                    .execution_profile
-                    .resolved_threads(options.parallel_threads),
-            );
-            let resolve_time = resolve_started.elapsed();
-            let base_styles_arc = Arc::new(base_styles);
-            let base_pseudos_arc = Arc::new(base_pseudos);
-            *cached_post_styles.lock().unwrap_or_else(|p| p.into_inner()) =
-                Some(CachedPostStyles {
-                    stylesheet_sig: stylesheet_signature_before,
-                    dom_sig: pre_dom_sig,
-                    styles: Arc::clone(&base_styles_arc),
-                    pseudo_styles: Arc::clone(&base_pseudos_arc),
-                });
-            let finalize_started = Instant::now();
-            if needs_pre_script_finalization(&document, &collection) {
-                let mut finalized = (*base_styles_arc).clone();
-                let mut finalized_pseudos = (*base_pseudos_arc).clone();
-                finalize_resolved_styles(
-                    &document,
-                    &collection,
-                    &mut finalized,
-                    &mut finalized_pseudos,
-                    options.time_ms,
-                    None,
-                );
-                pre_script_styles = Some(Arc::new(finalized));
-                #[cfg(feature = "js")]
-                {
-                    pre_script_pseudos = Some(Arc::new(finalized_pseudos));
-                }
-            } else {
-                pre_script_styles = Some(Arc::clone(&base_styles_arc));
-                #[cfg(feature = "js")]
-                {
-                    pre_script_pseudos = Some(Arc::clone(&base_pseudos_arc));
-                }
-            }
-            reusable_stylesheets = Some((collection, summary, fonts, stylesheet_signature_before));
-            if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
-                eprintln!(
-                    "styles pre-script: collect={collect_time:?} resolve={resolve_time:?} \
-                     finalize={:?} fetch={styles_fetch:?} total={:?}",
-                    finalize_started.elapsed(),
-                    pre_start.elapsed()
-                );
-            }
-        }
-        styles_pre_script = pre_start.elapsed().saturating_sub(styles_fetch);
-    }
+    let pre = super::script_pre::run_pre_script_styles(
+        &document,
+        &base_url,
+        &mut loader,
+        options,
+        &media_context,
+        csp.as_ref(),
+        shared_css_cache.as_ref(),
+        !script_candidates.is_empty(),
+        &mut pre_warnings,
+    );
+    let styles_pre_script = pre.styles_pre_script;
+    let styles_fetch = pre.styles_fetch;
+    let pre_script_styles = pre.styles;
+    #[cfg(feature = "js")]
+    let pre_script_pseudos = pre.pseudos;
+    let reusable_stylesheets = pre.reusable_stylesheets;
+    let cached_post_styles = pre.cached_post_styles;
 
     let predecoded_media = crate::media::load_media_elements(
         &document,
