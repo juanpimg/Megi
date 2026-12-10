@@ -10,6 +10,8 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) style_cache: HashMap<u128, crate::properties::ComputedStyle, FastBuildHasher>,
     pub(crate) style_seen: HashMap<u128, u8, FastBuildHasher>,
     pub(crate) style_keys: HashMap<NodeId, u128, FastBuildHasher>,
+    /// Ancestor-chain sharing keys, cached per node (see `sharing::context_key`).
+    pub(crate) context_keys: HashMap<NodeId, u128, FastBuildHasher>,
     /// Sibling candidates whose computed record may be reused (style sharing).
     pub(crate) sharing: SharingCache,
     pub(crate) candidates: Vec<Candidate>,
@@ -25,6 +27,7 @@ impl StyleResolutionScratch {
             style_cache: HashMap::with_hasher(FastBuildHasher),
             style_seen: HashMap::with_hasher(FastBuildHasher),
             style_keys: HashMap::with_hasher(FastBuildHasher),
+            context_keys: HashMap::with_hasher(FastBuildHasher),
             sharing: SharingCache::new(),
             candidates: Vec::new(),
             pseudo_candidates: Vec::new(),
@@ -82,15 +85,32 @@ pub(crate) fn resolve_single_element(
         crate::cascade::profile::count_candidates(scratch.candidates.len());
     }
 
-    // Style sharing: reuse an earlier sibling's record when every input that
+    // Style sharing: reuse an earlier element's record when every input that
     // feeds matching, cascade and compute is provably equal. `@container` rules
     // are excluded because their selectors are evaluated outside the candidate
     // list that the sharing cache revalidates.
+    let parent_id = doc.node(node_id).parent;
+    let parent_key_option = if use_style_cache {
+        parent_id.and_then(|parent| {
+            scratch
+                .style_keys
+                .get(&parent)
+                .copied()
+                .or_else(|| shared_keys.and_then(|keys| keys.get(&parent).copied()))
+        })
+    } else {
+        None
+    };
     let sharing_started = trace.then(std::time::Instant::now);
     let shared = if use_style_cache && collection.container_rules.is_empty() {
-        scratch
-            .sharing
-            .lookup(doc, collection, node_id, &scratch.candidates)
+        scratch.sharing.lookup(
+            doc,
+            collection,
+            node_id,
+            parent_key_option,
+            &scratch.candidates,
+            &mut scratch.context_keys,
+        )
     } else {
         None
     };
@@ -100,6 +120,12 @@ pub(crate) fn resolve_single_element(
     if let Some(shared) = shared
         && let Some(shared_style) = scratch.styles.get(&shared).cloned()
     {
+        if trace {
+            crate::cascade::profile::count_shared();
+            if doc.node(node_id).parent != doc.node(shared).parent {
+                crate::cascade::profile::count_cross_shared();
+            }
+        }
         // The record already embeds inheritance from the (identical) parent;
         // its key identifies the same declaration set for descendants.
         let shared_key = scratch
@@ -123,6 +149,9 @@ pub(crate) fn resolve_single_element(
         // in the immutable StyleCollection, where declaration addresses are stable.
         let is_modal = crate::state::is_modal(doc, node_id);
         let cacheable = use_style_cache && inline_decls.is_none() && hints.is_empty() && !is_modal;
+        if trace {
+            crate::cascade::profile::count_resolved(scratch.candidates.len());
+        }
 
         {
             let mut best = resolve_base_cascaded_properties_for(
@@ -153,7 +182,6 @@ pub(crate) fn resolve_single_element(
             );
             let max_width_from_ua = cascaded_from_ua(&best, "max-width");
 
-            let parent_id = doc.node(node_id).parent;
             let parent_style = parent_id.and_then(|p| {
                 scratch
                     .styles
@@ -167,15 +195,7 @@ pub(crate) fn resolve_single_element(
                     .or_else(|| shared_styles.and_then(|s| s.get(&element)))
             });
             let parent_key = if use_style_cache {
-                parent_id
-                    .and_then(|parent| {
-                        scratch
-                            .style_keys
-                            .get(&parent)
-                            .copied()
-                            .or_else(|| shared_keys.and_then(|k| k.get(&parent).copied()))
-                    })
-                    .unwrap_or(0x9e37_79b9_7f4a_7c15)
+                parent_key_option.unwrap_or(0x9e37_79b9_7f4a_7c15)
             } else {
                 0
             };
@@ -228,7 +248,13 @@ pub(crate) fn resolve_single_element(
                 }
             }
             if use_style_cache {
-                scratch.sharing.record(doc, node_id);
+                scratch.sharing.record(
+                    doc,
+                    collection,
+                    node_id,
+                    parent_key_option,
+                    &scratch.candidates,
+                );
             }
         }
     }

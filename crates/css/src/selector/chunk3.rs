@@ -265,6 +265,19 @@ impl ComplexSelector {
         spec
     }
 
+    /// Whether every input read by this selector is captured by subject equality
+    /// plus the ancestor tag/attribute/state chain: no sibling combinators and no
+    /// positional/structural pseudo-classes anywhere in the chain.
+    pub(crate) fn cross_parent_safe(&self) -> bool {
+        !self.has_sibling_combinator()
+            && self.compounds.iter().all(|(compound, _)| {
+                compound
+                    .pseudo_classes
+                    .iter()
+                    .all(PseudoClass::cross_parent_safe)
+            })
+    }
+
     /// Whether the chain contains `+` or `~`, so a sibling's match can differ even
     /// with equal subject attributes.
     pub(crate) fn has_sibling_combinator(&self) -> bool {

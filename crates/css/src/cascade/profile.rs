@@ -17,6 +17,84 @@ pub(crate) static PSEUDO_NS: AtomicU64 = AtomicU64::new(0);
 static ELEMENTS: AtomicU64 = AtomicU64::new(0);
 static CANDIDATES: AtomicU64 = AtomicU64::new(0);
 static MATCHED: AtomicU64 = AtomicU64::new(0);
+static RESOLVED: AtomicU64 = AtomicU64::new(0);
+static SHARED: AtomicU64 = AtomicU64::new(0);
+static CROSS_SHARED: AtomicU64 = AtomicU64::new(0);
+static EVALUATED: AtomicU64 = AtomicU64::new(0);
+static SLOW_CAND: AtomicU64 = AtomicU64::new(0);
+static TAG_CAND: AtomicU64 = AtomicU64::new(0);
+static CLASS_CAND: AtomicU64 = AtomicU64::new(0);
+static ID_CAND: AtomicU64 = AtomicU64::new(0);
+static ATTR_CAND: AtomicU64 = AtomicU64::new(0);
+static SLOW_RULES: AtomicU64 = AtomicU64::new(0);
+static TAG_RULES: AtomicU64 = AtomicU64::new(0);
+static CLASS_RULES: AtomicU64 = AtomicU64::new(0);
+static ID_RULES: AtomicU64 = AtomicU64::new(0);
+static ATTR_RULES: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_PROBES: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_STRONG: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_CROSS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_EVALS: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_CTX: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_CAND: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_SKIP: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_EVAL_UNSAFE: AtomicU64 = AtomicU64::new(0);
+pub(crate) static SHARE_EVAL_DIFF: AtomicU64 = AtomicU64::new(0);
+
+#[inline]
+pub(crate) fn bump(counter: &AtomicU64, amount: u64) {
+    counter.fetch_add(amount, Ordering::Relaxed);
+}
+
+/// Candidate-list contributions by bucket source; only called while tracing.
+#[derive(Clone, Copy)]
+pub(crate) enum BucketSource {
+    Slow,
+    Tag,
+    Class,
+    Id,
+    Attribute,
+}
+
+#[inline]
+pub(crate) fn count_bucket(source: BucketSource, count: usize) {
+    let counter = match source {
+        BucketSource::Slow => &SLOW_CAND,
+        BucketSource::Tag => &TAG_CAND,
+        BucketSource::Class => &CLASS_CAND,
+        BucketSource::Id => &ID_CAND,
+        BucketSource::Attribute => &ATTR_CAND,
+    };
+    counter.fetch_add(count as u64, Ordering::Relaxed);
+}
+
+#[inline]
+pub(crate) fn count_indexed_rule(source: BucketSource) {
+    let counter = match source {
+        BucketSource::Slow => &SLOW_RULES,
+        BucketSource::Tag => &TAG_RULES,
+        BucketSource::Class => &CLASS_RULES,
+        BucketSource::Id => &ID_RULES,
+        BucketSource::Attribute => &ATTR_RULES,
+    };
+    counter.fetch_add(1, Ordering::Relaxed);
+}
+
+#[inline]
+pub(crate) fn count_shared() {
+    SHARED.fetch_add(1, Ordering::Relaxed);
+}
+
+#[inline]
+pub(crate) fn count_cross_shared() {
+    CROSS_SHARED.fetch_add(1, Ordering::Relaxed);
+}
+
+#[inline]
+pub(crate) fn count_resolved(candidates: usize) {
+    RESOLVED.fetch_add(1, Ordering::Relaxed);
+    EVALUATED.fetch_add(candidates as u64, Ordering::Relaxed);
+}
 
 #[inline]
 pub(crate) fn count_candidates(count: usize) {
@@ -46,6 +124,33 @@ pub(crate) fn start() {
         ELEMENTS.store(0, Ordering::Relaxed);
         CANDIDATES.store(0, Ordering::Relaxed);
         MATCHED.store(0, Ordering::Relaxed);
+        EVALUATED.store(0, Ordering::Relaxed);
+        for counter in [
+            &RESOLVED,
+            &SHARED,
+            &CROSS_SHARED,
+            &SLOW_CAND,
+            &TAG_CAND,
+            &CLASS_CAND,
+            &ID_CAND,
+            &ATTR_CAND,
+            &SLOW_RULES,
+            &TAG_RULES,
+            &CLASS_RULES,
+            &ID_RULES,
+            &ATTR_RULES,
+            &SHARE_PROBES,
+            &SHARE_STRONG,
+            &SHARE_CROSS,
+            &SHARE_EVALS,
+            &SHARE_CTX,
+            &SHARE_CAND,
+            &SHARE_SKIP,
+            &SHARE_EVAL_UNSAFE,
+            &SHARE_EVAL_DIFF,
+        ] {
+            counter.store(0, Ordering::Relaxed);
+        }
     }
 }
 
@@ -84,6 +189,36 @@ pub(crate) fn report(label: &str) {
         ms(&PSEUDO_NS),
         CANDIDATES.load(Ordering::Relaxed),
         MATCHED.load(Ordering::Relaxed),
+    );
+    eprintln!(
+        "css buckets {label}: resolved={} shared={} cross={} evaluated={} candidates={} slow={}/{} tag={}/{} class={}/{} id={}/{} attr={}/{}",
+        RESOLVED.load(Ordering::Relaxed),
+        SHARED.load(Ordering::Relaxed),
+        CROSS_SHARED.load(Ordering::Relaxed),
+        EVALUATED.load(Ordering::Relaxed),
+        CANDIDATES.load(Ordering::Relaxed),
+        SLOW_CAND.load(Ordering::Relaxed),
+        SLOW_RULES.load(Ordering::Relaxed),
+        TAG_CAND.load(Ordering::Relaxed),
+        TAG_RULES.load(Ordering::Relaxed),
+        CLASS_CAND.load(Ordering::Relaxed),
+        CLASS_RULES.load(Ordering::Relaxed),
+        ID_CAND.load(Ordering::Relaxed),
+        ID_RULES.load(Ordering::Relaxed),
+        ATTR_CAND.load(Ordering::Relaxed),
+        ATTR_RULES.load(Ordering::Relaxed),
+    );
+    eprintln!(
+        "css sharing {label}: probes={} strong={} cross={} evals={} ctx={} cand={} skip={} unsafe={} diff={}",
+        SHARE_PROBES.load(Ordering::Relaxed),
+        SHARE_STRONG.load(Ordering::Relaxed),
+        SHARE_CROSS.load(Ordering::Relaxed),
+        SHARE_EVALS.load(Ordering::Relaxed),
+        SHARE_CTX.load(Ordering::Relaxed),
+        SHARE_CAND.load(Ordering::Relaxed),
+        SHARE_SKIP.load(Ordering::Relaxed),
+        SHARE_EVAL_UNSAFE.load(Ordering::Relaxed),
+        SHARE_EVAL_DIFF.load(Ordering::Relaxed),
     );
 
     ENABLED.store(false, Ordering::Relaxed);

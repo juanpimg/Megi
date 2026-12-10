@@ -184,19 +184,42 @@ impl RuleIndex {
                 &mut self.element
             };
             match selector_key(selector) {
-                Some(RuleKey::Id(id)) => buckets.by_id.entry(id).or_default().push(candidate),
+                Some(RuleKey::Id(id)) => {
+                    crate::cascade::profile::count_indexed_rule(
+                        crate::cascade::profile::BucketSource::Id,
+                    );
+                    buckets.by_id.entry(id).or_default().push(candidate);
+                }
                 Some(RuleKey::Class(class)) => {
+                    crate::cascade::profile::count_indexed_rule(
+                        crate::cascade::profile::BucketSource::Class,
+                    );
                     buckets.by_class.entry(class).or_default().push(candidate);
                 }
-                Some(RuleKey::Tag(tag)) => buckets.by_tag.entry(tag).or_default().push(candidate),
-                Some(RuleKey::Attribute(name)) => buckets
-                    .by_attribute
-                    .entry(name)
-                    .or_default()
-                    .push(candidate),
+                Some(RuleKey::Tag(tag)) => {
+                    crate::cascade::profile::count_indexed_rule(
+                        crate::cascade::profile::BucketSource::Tag,
+                    );
+                    buckets.by_tag.entry(tag).or_default().push(candidate);
+                }
+                Some(RuleKey::Attribute(name)) => {
+                    crate::cascade::profile::count_indexed_rule(
+                        crate::cascade::profile::BucketSource::Attribute,
+                    );
+                    buckets
+                        .by_attribute
+                        .entry(name)
+                        .or_default()
+                        .push(candidate);
+                }
                 // No usable key (universal or pseudo-class-only rightmost compound): the
                 // selector is evaluated for every element.
-                None => buckets.slow.push(candidate),
+                None => {
+                    crate::cascade::profile::count_indexed_rule(
+                        crate::cascade::profile::BucketSource::Slow,
+                    );
+                    buckets.slow.push(candidate);
+                }
             }
         }
         self.indexed_rules += 1;
@@ -232,6 +255,13 @@ impl Buckets {
     pub(crate) fn collect(&self, doc: &Document, node_id: NodeId, out: &mut Vec<Candidate>) {
         out.clear();
         out.extend_from_slice(&self.slow);
+        let trace = crate::cascade::profile::enabled();
+        if trace {
+            crate::cascade::profile::count_bucket(
+                crate::cascade::profile::BucketSource::Slow,
+                self.slow.len(),
+            );
+        }
         let Some(element) = doc.node(node_id).as_element() else {
             out.sort_unstable();
             return;
@@ -241,6 +271,12 @@ impl Buckets {
         if let Some(id) = element.get_attribute("id")
             && let Some(rules) = self.by_id.get(id)
         {
+            if trace {
+                crate::cascade::profile::count_bucket(
+                    crate::cascade::profile::BucketSource::Id,
+                    rules.len(),
+                );
+            }
             out.extend_from_slice(rules);
         }
 
@@ -249,12 +285,18 @@ impl Buckets {
             // here would route `.Foo` to elements whose class is `foo` (#682).
             for class in class_attribute.split_ascii_whitespace() {
                 if let Some(rules) = self.by_class.get(class) {
+                    if trace {
+                        crate::cascade::profile::count_bucket(
+                            crate::cascade::profile::BucketSource::Class,
+                            rules.len(),
+                        );
+                    }
                     out.extend_from_slice(rules);
                 }
             }
         }
 
-        self.extend_element_name(element, out);
+        self.extend_element_name(element, out, trace);
 
         if !self.by_attribute.is_empty() {
             // Attribute buckets are keyed by the ASCII-lowercased name the selector requires;
@@ -269,6 +311,12 @@ impl Buckets {
                     name
                 };
                 if let Some(rules) = self.by_attribute.get(key) {
+                    if trace {
+                        crate::cascade::profile::count_bucket(
+                            crate::cascade::profile::BucketSource::Attribute,
+                            rules.len(),
+                        );
+                    }
                     out.extend_from_slice(rules);
                 }
             }
@@ -284,13 +332,24 @@ impl Buckets {
     }
 
     /// Extends `out` with the tag bucket for `element`, trying the verbatim name first.
-    fn extend_element_name(&self, element: &megi_core::ElementData, out: &mut Vec<Candidate>) {
+    fn extend_element_name(
+        &self,
+        element: &megi_core::ElementData,
+        out: &mut Vec<Candidate>,
+        trace: bool,
+    ) {
         // `by_tag` keys are ASCII-lowercased (see `selector_key`). An element name that is
         // already lowercase hits the bucket directly; otherwise fold it (allocating only
         // for the rarer uppercase-element case) so `<DIV>` still finds a `div` rule.
         let local_name = element.local_name.as_str();
         let folded = local_name.to_ascii_lowercase();
         if let Some(rules) = self.by_tag.get(&folded) {
+            if trace {
+                crate::cascade::profile::count_bucket(
+                    crate::cascade::profile::BucketSource::Tag,
+                    rules.len(),
+                );
+            }
             out.extend_from_slice(rules);
         }
     }

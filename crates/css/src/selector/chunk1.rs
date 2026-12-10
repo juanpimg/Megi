@@ -436,3 +436,39 @@ pub enum PseudoClass {
     /// Known pseudo-class/pseudo-element whose state this engine cannot observe.
     Never,
 }
+
+impl PseudoClass {
+    /// Whether this pseudo-class's match depends only on inputs captured by the
+    /// style-sharing ancestor key: tags, attributes, interaction state,
+    /// document-wide state, or the element's own attributes.
+    ///
+    /// Positional/structural pseudo-classes, descendant/child structure and
+    /// shadow-tree context are excluded; selectors containing them are always
+    /// revalidated on both elements.
+    pub(crate) fn cross_parent_safe(&self) -> bool {
+        match self {
+            Self::FirstChild
+            | Self::LastChild
+            | Self::OnlyChild
+            | Self::Empty
+            | Self::Root
+            | Self::Scope
+            | Self::NthChild(_)
+            | Self::FirstOfType
+            | Self::LastOfType
+            | Self::OnlyOfType
+            | Self::NthOfType(_)
+            | Self::NthLastChild(_)
+            | Self::NthLastOfType(_)
+            | Self::Has(_)
+            | Self::Host(_)
+            | Self::Slotted(_)
+            | Self::Backdrop => false,
+            Self::Is(list) | Self::Where(list) | Self::Not(list) => list
+                .selectors
+                .iter()
+                .all(ComplexSelector::cross_parent_safe),
+            _ => true,
+        }
+    }
+}
