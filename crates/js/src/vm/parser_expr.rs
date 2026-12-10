@@ -98,7 +98,7 @@ impl<'a> Parser<'a> {
         self.advance()?;
         Ok(Expr::Unary {
             op,
-            expr: Box::new(self.parse_expr(15)?),
+            expr: Box::new(self.parse_expr(20)?),
         })
     }
 
