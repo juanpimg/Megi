@@ -100,15 +100,45 @@ la fase de imágenes las consume directamente y ya no revalida.
 
 Acumulado de la sesión en tokio: 26,6 s → **12,2 s** (2,2×).
 
+### Ronda 4: sondeo y scripts en la misma ola
+
+El sondeo de imágenes ya no se ejecuta después de la carga de scripts: corre en
+un `ResourceLoader` propio dentro de un `std::thread::scope` mientras el loader
+principal descarga los scripts. Los recursos no-CORS vuelven al loader principal
+para que la fase de imágenes los consuma. Además, el preload scanner ahora
+respeta el modo CORS de cada `<script>`: los clásicos no-CORS se especulan; los
+CORS y los módulos se dejan a la ola del script stage (una copia `no-cors`
+especular fallaría la variante de caché).
+
+| tokio.rs | Ronda 3 | Ronda 4 |
+|---|---:|---:|
+| `scripting` | 7,6 s | **5,1–8,3 s** (load y probe solapados) |
+| total | 12,2–14,3 s | **9,3–12,4 s** |
+| PNG md5 | `ab8c68e2…` | `ab8c68e2…` |
+
+IANA: **5,93 s**, md5 `455245…`; scripting 0,33 s (load 0,005 / probe 0,17 /
+execute 0,11). Acumulado tokio: 26,6 s → 9,3–12,4 s (**2,1–2,9×**).
+
+### Corpus final de 100 snapshots
+
+| Métrica | Baseline | Final | Ratio |
+|---|---:|---:|---:|
+| total mediana | 349,0 ms | **221,7 ms** | **1,57×** |
+| total suma | 48.155,7 ms | **34.783,9 ms** | 1,38× |
+| `fonts` suma | 5.484,7 ms | **2.136,1 ms** | 2,57× |
+| `styles` suma | 6.169,5 ms | **4.799,3 ms** | 1,29× |
+| `images` suma | 15.795,2 ms | **10.305,4 ms** | 1,53× |
+
+**0/100 PNG con md5 distinto** respecto a la baseline original.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles`; tokio usa 7,6 s en
-  `scripting` (4,8 s de sondeo de imágenes y 3,1 s de carga de scripts) y 0,7 s
-  en `images`. Las siguientes palancas son solapar o hacer perezoso el sondeo,
-  unificar la ola de scripts+imágenes, el pool/multiplexación HTTP/2 y el
-  intérprete JS. La pasada de estilos pre-script y la final siguen siendo
-  necesarias porque los scripts mutan el DOM.
+- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles`; tokio usa
+  5,1–8,3 s en `scripting` (red de scripts y sondeo solapados) y 0,6–0,8 s en
+  `images`. Las siguientes palancas son el pool/multiplexación HTTP/2, el
+  intérprete JS y el resto de la cascada (la pasada pre-script y la final siguen
+  siendo necesarias porque los scripts mutan el DOM).
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (193 tests) pasa.
