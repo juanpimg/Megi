@@ -219,7 +219,11 @@ impl Vm {
                     }
                     cur = f.super_ctor;
                 }
-                Value::Undefined
+                if self.heap.get_str(key) == "toString" {
+                    Value::NativeFunc(523)
+                } else {
+                    Value::Undefined
+                }
             }
         }
     }

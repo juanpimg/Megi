@@ -648,6 +648,7 @@ impl Vm {
                 (14, "EPSILON") => Value::from_f64(f64::EPSILON),
                 (101, "resolve") => Value::NativeFunc(99),
                 (101, "all") => Value::NativeFunc(111),
+                (_, "toString") => Value::NativeFunc(523),
                 (id, "name") => {
                     let name = match id {
                         90 => "Error",

@@ -14,6 +14,33 @@ impl Vm {
     /// ECMA-262 §7.1.1 `ToPrimitive(input)` with no preferred type. The only
     /// caller is the `+` operator, which passes no hint.
     fn primitive_of(&mut self, value: Value) -> Result<Value, VmError> {
+        if let Value::Func(func_id) = value {
+            for name in ["valueOf", "toString"] {
+                let key = self.heap.intern(name);
+                match self.exec_get_func_prop(func_id, key) {
+                    Value::Func(func) => {
+                        let result = self.call_callback_with_this(func, value, Vec::new());
+                        if self.call_aborted() {
+                            return Ok(Value::Undefined);
+                        }
+                        if self.is_primitive(result) {
+                            return Ok(result);
+                        }
+                    }
+                    Value::NativeFunc(native_id) => {
+                        let result = self.call_native(native_id, value, 0, 0);
+                        if self.call_aborted() {
+                            return Ok(Value::Undefined);
+                        }
+                        if self.is_primitive(result) {
+                            return Ok(result);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            return Ok(Value::Str(self.heap.intern("function () { [native] }")));
+        }
         let Value::Obj(id) = value else {
             return Ok(value);
         };

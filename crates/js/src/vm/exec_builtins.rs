@@ -322,6 +322,9 @@ impl Vm {
                     .is_some_and(|obj| self.heap.shape(obj.shape).props.contains_key(&key)),
             );
         }
+        if id == 523 {
+            return Value::Str(self.heap.intern("function () { [native] }"));
+        }
         if (125..=140).contains(&id) {
             return math_builtin(&mut self.heap, id, args);
         }
