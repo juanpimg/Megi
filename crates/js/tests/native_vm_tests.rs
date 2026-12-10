@@ -652,7 +652,9 @@ fn when_defined_resolves_with_undefined_per_spec() {
         .expect("whenDefined script");
     runtime.run_microtasks().expect("microtasks");
     assert_eq!(
-        runtime.eval("globalThis.__got", "t").expect("resolved value"),
+        runtime
+            .eval("globalThis.__got", "t")
+            .expect("resolved value"),
         "undefined"
     );
     runtime
@@ -664,7 +666,9 @@ fn when_defined_resolves_with_undefined_per_spec() {
         .expect("whenDefined again");
     runtime.run_microtasks().expect("microtasks");
     assert_eq!(
-        runtime.eval("globalThis.__got2", "t").expect("resolved value2"),
+        runtime
+            .eval("globalThis.__got2", "t")
+            .expect("resolved value2"),
         "undefined"
     );
 }
