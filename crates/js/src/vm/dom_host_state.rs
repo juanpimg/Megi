@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use megi_core::{Document, NodeId};
 
+use super::dom_custom_elements::CustomElementDefinition;
 use super::heap::Heap;
 use super::value::{Accessor, FuncId, ObjId, Value};
 
@@ -45,6 +46,12 @@ pub struct NativeHostState {
     pub listeners: HashMap<(ListenerTarget, String), Vec<FuncId>>,
     /// Last observed slot distribution: slot node -> assigned nodes.
     pub slot_snapshot: Vec<(NodeId, Vec<NodeId>)>,
+    /// Custom element definitions in definition order (WHATWG HTML §4.13).
+    pub custom_elements: Vec<CustomElementDefinition>,
+    /// Re-entrancy guard for `customElements.define` (HTML §4.13.5.1).
+    pub custom_element_definition_running: bool,
+    /// Pending `customElements.whenDefined` promises keyed by element name.
+    pub when_defined: Vec<(String, ObjId)>,
     /// Shared prototype for `element.classList` (DOMTokenList) objects.
     pub class_list_proto: Option<ObjId>,
     /// DOMTokenList object handle -> tokens, used by its getters.
@@ -128,6 +135,9 @@ impl NativeHostState {
             session_loaded: false,
             listeners: HashMap::new(),
             slot_snapshot: Vec::new(),
+            custom_elements: Vec::new(),
+            custom_element_definition_running: false,
+            when_defined: Vec::new(),
             class_list_proto: None,
             class_lists: Vec::new(),
             timers: Vec::new(),
@@ -233,6 +243,17 @@ pub(super) fn install_accessor(
 }
 
 pub(super) fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value {
+    wrap_node_with_proto(id, node_proto, node_proto, heap)
+}
+
+/// Like [`wrap_node`], but a fresh wrapper gets `proto` (the most specific DOM
+/// interface); the per-node identity registry still lives on `node_proto`.
+pub(super) fn wrap_node_with_proto(
+    id: NodeId,
+    proto: ObjId,
+    node_proto: ObjId,
+    heap: &mut Heap,
+) -> Value {
     // WHATWG DOM §4.5: a node has exactly one wrapper object per realm, so
     // `document.querySelector('p') === paragraph` holds. The registry lives on
     // the node prototype (a heap object) to keep `wrap_node` free of host locks.
@@ -248,7 +269,7 @@ pub(super) fn wrap_node(id: NodeId, node_proto: ObjId, heap: &mut Heap) -> Value
     {
         return Value::Obj(wrapper);
     }
-    let obj = heap.alloc_object(Some(node_proto));
+    let obj = heap.alloc_object(Some(proto));
     let key = heap.intern("__node");
     heap.set_prop(obj, key, Value::from_f64(f64::from(id.get())));
     let registry = match registry {

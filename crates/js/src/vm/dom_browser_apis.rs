@@ -3,9 +3,9 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::NodeId;
+use megi_core::Document;
 
-use super::dom_host_state::{NativeHostState, install_accessor, prop_by_name, wrap_node};
+use super::dom_host_state::{NativeHostState, install_accessor, prop_by_name};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -52,6 +52,7 @@ pub(super) fn handle_browser_api(
     this_val: Value,
     args: &[Value],
     state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
     heap: &mut Heap,
 ) -> Value {
     match id {
@@ -96,14 +97,19 @@ pub(super) fn handle_browser_api(
         440 => check_font(args, state, heap),
         441 => font_count(state),
         442 | 443 => {
-            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let node_proto = st.node_proto;
-            let nid: Option<NodeId> = if id == 442 {
-                st.active_element
-            } else {
-                st.current_script
+            let (nid, node_proto) = {
+                let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                let nid = if id == 442 {
+                    st.active_element
+                } else {
+                    st.current_script
+                };
+                (nid, st.node_proto)
             };
-            nid.map_or(Value::Null, |n| wrap_node(n, node_proto, heap))
+            nid.map_or(Value::Null, |n| {
+                let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+                super::dom_interfaces::wrap_node_in(&guard, n, node_proto, heap)
+            })
         }
         _ => Value::Undefined,
     }

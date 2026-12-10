@@ -4,11 +4,10 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Attribute, Document, NodeId, NodeKind, ShadowRootMode};
+use megi_core::{Attribute, Document, NodeId, NodeKind};
 
-use super::dom_host_state::{
-    NativeHostState, install_accessor, node_from, prop_by_name, wrap_node,
-};
+use super::dom_host_state::{NativeHostState, install_accessor, node_from, wrap_node};
+use super::dom_interfaces::wrap_node_in;
 use super::dom_node_ops::wrap_opt;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -76,16 +75,33 @@ pub(super) fn call_extended(
 ) -> Option<Value> {
     // Document-level factories do not need a node receiver (the document
     // object is not a wrapped node in this VM).
-    if id == 462 || id == 463 {
+    if id == 986 {
+        let Some(source) = args.first().and_then(|v| node_from(*v, heap)) else {
+            return Some(Value::Undefined);
+        };
+        let deep = args.get(1).is_some_and(|v| v.to_bool(heap));
+        let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
+        let clone = doc.clone_node(source, deep);
+        let value = clone.map_or(Value::Null, |clone| {
+            wrap_node_in(&doc, clone, node_proto, heap)
+        });
+        drop(doc);
+        return Some(value);
+    }
+    if id == 462 || id == 463 || id == 985 {
         let text = args.first().map_or_else(String::new, |v| v.format(heap));
         let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
-        let node = if id == 462 {
-            doc.create_comment(&text)
-        } else {
-            doc.create_document_fragment()
+        let node = match id {
+            462 => doc.create_comment(&text),
+            463 => doc.create_document_fragment(),
+            _ => {
+                let data = args.get(1).map_or_else(String::new, |v| v.format(heap));
+                doc.create_node(NodeKind::ProcessingInstruction { target: text, data })
+            }
         };
+        let value = wrap_node_in(&doc, node, node_proto, heap);
         drop(doc);
-        return Some(wrap_node(node, node_proto, heap));
+        return Some(value);
     }
     let nid = node_from(this_val, heap)?;
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
@@ -114,8 +130,16 @@ pub(super) fn call_extended(
         }
         340 => {
             let deep = args.first().is_some_and(|v| v.to_bool(heap));
-            let clone = lock().clone_node(nid, deep);
-            wrap_opt(clone, node_proto, heap)
+            let mut doc = lock();
+            let clone = doc.clone_node(nid, deep);
+            drop(doc);
+            match clone {
+                Some(clone) => {
+                    let doc = lock();
+                    wrap_node_in(&doc, clone, node_proto, heap)
+                }
+                None => Value::Null,
+            }
         }
         341 => {
             let Some(other) = args.first().and_then(|v| node_from(*v, heap)) else {
@@ -135,7 +159,7 @@ pub(super) fn call_extended(
             while let Some(parent) = doc.try_node(root).and_then(|n| n.parent) {
                 root = parent;
             }
-            wrap_node(root, node_proto, heap)
+            wrap_node_in(&doc, root, node_proto, heap)
         }
         345 => {
             let selector = args.first().map_or_else(String::new, |v| v.format(heap));
@@ -155,8 +179,9 @@ pub(super) fn call_extended(
                 // `closest` stops at the tree root: it never crosses to a host.
                 current = doc.try_node(candidate).and_then(|n| n.parent);
             }
-            drop(doc);
-            wrap_opt(found, node_proto, heap)
+            found.map_or(Value::Null, |node| {
+                wrap_node_in(&doc, node, node_proto, heap)
+            })
         }
         347 | 348 => {
             let selector = args.first().map_or_else(String::new, |v| v.format(heap));
@@ -167,13 +192,14 @@ pub(super) fn call_extended(
                 .descendants(nid)
                 .filter(|&candidate| node_matches(&doc, candidate, &selector))
                 .collect();
-            drop(doc);
             if id == 347 {
-                return Some(wrap_opt(nodes.first().copied(), node_proto, heap));
+                return Some(nodes.first().copied().map_or(Value::Null, |node| {
+                    wrap_node_in(&doc, node, node_proto, heap)
+                }));
             }
             let wrapped = nodes
                 .into_iter()
-                .map(|node| wrap_node(node, node_proto, heap))
+                .map(|node| wrap_node_in(&doc, node, node_proto, heap))
                 .collect();
             Value::Obj(heap.alloc_array(wrapped))
         }
@@ -194,10 +220,11 @@ pub(super) fn call_extended(
             wrap_opt(related, node_proto, heap)
         }
         459 => {
-            let nodes: Vec<NodeId> = lock().children(nid).collect();
+            let doc = lock();
+            let nodes: Vec<NodeId> = doc.children(nid).collect();
             let wrapped = nodes
                 .into_iter()
-                .map(|node| wrap_node(node, node_proto, heap))
+                .map(|node| wrap_node_in(&doc, node, node_proto, heap))
                 .collect();
             Value::Obj(heap.alloc_array(wrapped))
         }
@@ -283,82 +310,8 @@ pub(super) fn call_extended(
             Value::Obj(list)
         }
         447..=450 => mutate_class_list(id, this_val, args, doc_mutex, host_state, heap),
-        451 => {
-            // WHATWG DOM §4.8.2: attachShadow({ mode }) returns the shadow root.
-            let mode = match args.first().copied() {
-                Some(Value::Obj(init)) => {
-                    match prop_by_name(init, "mode", heap)
-                        .map(|value| value.format(heap))
-                        .as_deref()
-                    {
-                        Some("closed") => ShadowRootMode::Closed,
-                        _ => ShadowRootMode::Open,
-                    }
-                }
-                _ => ShadowRootMode::Open,
-            };
-            let root = lock().attach_shadow(nid, mode).ok();
-            wrap_opt(root, node_proto, heap)
-        }
-        452 => {
-            // WHATWG DOM §4.8.5: element.shadowRoot is null for closed roots.
-            let root = lock()
-                .shadow_root_data(nid)
-                .and_then(|data| (data.mode == ShadowRootMode::Open).then_some(data.root));
-            wrap_opt(root, node_proto, heap)
-        }
-        453 => {
-            // HTML §6.1: HTMLElement.slot reflects the slot attribute.
-            let name = lock()
-                .try_node(nid)
-                .and_then(|n| n.as_element())
-                .and_then(|e| e.get_attribute("slot"))
-                .unwrap_or_default()
-                .to_owned();
-            Value::Str(heap.intern(&name))
-        }
-        454 => {
-            // Setters receive only the assigned value in this VM.
-            let value = args.first().map_or_else(String::new, |v| v.format(heap));
-            if let Some(element) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut()) {
-                if value.is_empty() {
-                    element.remove_attribute("slot");
-                } else {
-                    element.set_attribute(Attribute::new("slot", &value), true);
-                }
-            }
-            Value::Undefined
-        }
-        455 => {
-            // WHATWG DOM §4.8.5: assignedSlot is null outside a distribution.
-            let slot = lock().assigned_slot(nid);
-            wrap_opt(slot, node_proto, heap)
-        }
-        458 => {
-            // WHATWG DOM §4.8.4: slot.assign(...nodes) sets manual assignment;
-            // with no arguments it restores automatic distribution.
-            let nodes: Vec<NodeId> = args
-                .iter()
-                .filter_map(|value| node_from(*value, heap))
-                .collect();
-            let _ = lock().assign_slot(nid, nodes);
-            Value::Undefined
-        }
-        456 | 457 => {
-            let doc = lock();
-            let nodes: Vec<NodeId> = doc
-                .assigned_nodes(nid)
-                .into_iter()
-                .filter(|&node| {
-                    id == 456 || doc.try_node(node).and_then(|n| n.as_element()).is_some()
-                })
-                .collect();
-            drop(doc);
-            let wrapped = nodes
-                .into_iter()
-                .map(|node| wrap_node(node, node_proto, heap))
-                .collect();
-            Value::Obj(heap.alloc_array(wrapped))
+        452..=458 => {
+            super::dom_shadow::handle_shadow_api(id, nid, args, node_proto, doc_mutex, heap)
         }
         692 => Value::Int(
             class_list_tokens(host_state, this_val).map_or(0, |tokens| tokens.len() as i32),

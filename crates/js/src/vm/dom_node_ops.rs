@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::{Attribute, Document, Namespace, NodeId};
 
 use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
+use super::dom_interfaces::wrap_node_in;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -29,9 +30,21 @@ pub(super) fn call_dom(
     }
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     match id {
-        300 => wrap_opt(lock().body(), node_proto, heap),
-        301 => wrap_opt(lock().head(), node_proto, heap),
-        302 => wrap_opt(lock().document_element(), node_proto, heap),
+        300 => {
+            let doc = lock();
+            doc.body()
+                .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
+        }
+        301 => {
+            let doc = lock();
+            doc.head()
+                .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
+        }
+        302 => {
+            let doc = lock();
+            doc.document_element()
+                .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
+        }
         303 => {
             let title = {
                 let doc = lock();
@@ -55,12 +68,13 @@ pub(super) fn call_dom(
         }
         305 => {
             let needle = args.first().map_or_else(String::new, |v| v.format(heap));
-            let found = lock().get_element_by_id(&needle);
-            wrap_opt(found, node_proto, heap)
+            let doc = lock();
+            let found = doc.get_element_by_id(&needle);
+            found.map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
         }
         306..=309 => query_dom(id, args, node_proto, doc_mutex, heap),
         310 | 311 => {
-            let s = args.first().map_or_else(String::new, |v| v.format(heap));
+            let text = args.first().map_or_else(String::new, |v| v.format(heap));
             let cap = host_state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -70,11 +84,11 @@ pub(super) fn call_dom(
                 return Value::Null;
             }
             let nid = if id == 310 {
-                doc.create_element(Namespace::Html, &s, Vec::new())
+                doc.create_element(Namespace::Html, &text, Vec::new())
             } else {
-                doc.create_text_node(&s)
+                doc.create_text_node(&text)
             };
-            wrap_node(nid, node_proto, heap)
+            wrap_node_in(&doc, nid, node_proto, heap)
         }
         _ => call_node(id, this_val, args, node_proto, doc_mutex, host_state, heap),
     }
@@ -95,11 +109,14 @@ fn query_dom(
         _ => query_selector(&doc, &selector),
     };
     if id == 308 {
-        return wrap_opt(nodes.first().copied(), node_proto, heap);
+        return nodes
+            .first()
+            .copied()
+            .map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap));
     }
     let wrapped = nodes
         .into_iter()
-        .map(|n| wrap_node(n, node_proto, heap))
+        .map(|n| wrap_node_in(&doc, n, node_proto, heap))
         .collect();
     Value::Obj(heap.alloc_array(wrapped))
 }
@@ -143,7 +160,24 @@ fn call_node(
         314 => Value::Str(heap.intern(&megi_html::serialize_fragment(&lock(), nid))),
         315 => {
             let html = args.first().map_or_else(String::new, |v| v.format(heap));
-            let _ = megi_html::set_inner_html(&mut lock(), nid, &html);
+            let mut doc = lock();
+            if doc.try_node(nid).and_then(|n| n.as_element()).is_some() {
+                let _ = megi_html::set_inner_html(&mut doc, nid, &html);
+            } else {
+                // WHATWG HTML §4.8.3: ShadowRoot/DocumentFragment innerHTML parses
+                // in an HTML context and replaces the fragment's children.
+                let context = doc.create_element(Namespace::Html, "div", Vec::new());
+                let _ = megi_html::set_inner_html(&mut doc, context, &html);
+                let parsed: Vec<NodeId> = doc.children_ids(context).collect();
+                let old: Vec<NodeId> = doc.children_ids(nid).collect();
+                for child in old {
+                    doc.remove_subtree(child);
+                }
+                for child in parsed {
+                    let _ = doc.append_child(nid, child);
+                }
+                doc.remove_subtree(context);
+            }
             Value::Undefined
         }
         316 => Value::Str(heap.intern(&megi_html::serialize_outer_html(&lock(), nid))),
@@ -183,22 +217,22 @@ fn call_node(
             Value::Str(heap.intern(&name))
         }
         322 => {
-            let children: Vec<Value> = {
-                let doc = lock();
-                doc.children_ids(nid)
-                    .filter(|&cid| doc.try_node(cid).and_then(|n| n.as_element()).is_some())
-                    .map(|cid| wrap_node(cid, node_proto, heap))
-                    .collect()
-            };
+            let doc = lock();
+            let children: Vec<Value> = doc
+                .children_ids(nid)
+                .filter(|&cid| doc.try_node(cid).and_then(|n| n.as_element()).is_some())
+                .map(|cid| wrap_node_in(&doc, cid, node_proto, heap))
+                .collect();
             Value::Obj(heap.alloc_array(children))
         }
         323..=325 => {
-            let rel = lock().try_node(nid).and_then(|n| match id {
+            let doc = lock();
+            let rel = doc.try_node(nid).and_then(|n| match id {
                 323 => n.parent,
                 324 => n.first_child,
                 _ => n.next_sibling,
             });
-            wrap_opt(rel, node_proto, heap)
+            rel.map_or(Value::Null, |nid| wrap_node_in(&doc, nid, node_proto, heap))
         }
         326 => {
             let Some(attr) = args.first().map(|v| v.format(heap)) else {
@@ -241,6 +275,22 @@ fn call_node(
             if let Some(cid) = node_from(child_val, heap) {
                 let mut doc = lock();
                 doc.append_child(nid, cid);
+                // Upgrading candidates: an element whose tag now has a custom
+                // element prototype adopts it when it is inserted (HTML §4.13.5).
+                let tag = doc
+                    .try_node(cid)
+                    .and_then(|node| node.as_element())
+                    .map(|element| element.local_name.to_ascii_lowercase());
+                if let Some(tag) = tag
+                    && let Some(proto) =
+                        super::dom_interfaces::tag_prototype(heap, node_proto, &tag)
+                    && let Value::Obj(wrapper) =
+                        super::dom_interfaces::wrap_node_in(&doc, cid, node_proto, heap)
+                    && heap.object(wrapper).and_then(|object| object.proto) != Some(proto)
+                    && let Some(object) = heap.object_mut(wrapper)
+                {
+                    object.proto = Some(proto);
+                }
                 #[cfg(any(feature = "js", feature = "native-vm"))]
                 if let Some(el) = doc.try_node(cid).and_then(|n| n.as_element())
                     && el.local_name.eq_ignore_ascii_case("script")

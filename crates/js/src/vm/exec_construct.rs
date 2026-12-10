@@ -106,10 +106,21 @@ impl Vm {
                 });
                 Ok(())
             }
-            other => Err(VmError::Type(format!(
-                "{} is not a constructor",
-                other.typeof_str()
-            ))),
+            other => {
+                // ECMA-262 §7.3.14: the failure is a TypeError *object*, so
+                // `catch (e) { e.name }` and `e instanceof TypeError` work.
+                let message = Value::Str(
+                    self.heap
+                        .intern(&format!("{} is not a constructor", other.typeof_str())),
+                );
+                let error = super::exec_collections::error_builtin(
+                    91,
+                    Value::Undefined,
+                    &[message],
+                    &mut self.heap,
+                );
+                Err(VmError::Thrown(error))
+            }
         }
     }
 

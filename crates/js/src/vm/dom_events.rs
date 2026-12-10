@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::Document;
 
-use super::dom_host_state::{ListenerTarget, NativeHostState, wrap_node};
+use super::dom_host_state::{ListenerTarget, NativeHostState};
+use super::dom_interfaces::wrap_node_in;
 use super::value::{ObjId, Value};
 use super::{Vm, VmError};
 
@@ -113,7 +114,10 @@ pub(super) fn dispatch_ui_event_from_state(
     let target_val = match target {
         ListenerTarget::Window => Value::Obj(global_obj),
         ListenerTarget::Document => Value::Obj(doc_obj),
-        ListenerTarget::Node(nid) => wrap_node(nid, node_proto, &mut vm.heap),
+        ListenerTarget::Node(nid) => {
+            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+            wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
+        }
     };
     set_str(vm, ev, "type", event_type);
     set_bool(vm, ev, "bubbles", bubbles);
@@ -148,7 +152,10 @@ pub(super) fn dispatch_ui_event_from_state(
         let loc_val = match loc {
             ListenerTarget::Window => Value::Obj(global_obj),
             ListenerTarget::Document => Value::Obj(doc_obj),
-            ListenerTarget::Node(nid) => wrap_node(nid, node_proto, &mut vm.heap),
+            ListenerTarget::Node(nid) => {
+                let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+                wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
+            }
         };
         // WHATWG DOM §2.9: every listener sees `target` retargeted against
         // itself, so code outside a shadow tree only sees its host.
@@ -160,7 +167,8 @@ pub(super) fn dispatch_ui_event_from_state(
                     _ => guard.retarget(guard.root(), target_node),
                 }
             };
-            let target_val = wrap_node(retargeted, node_proto, &mut vm.heap);
+            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+            let target_val = wrap_node_in(&guard, retargeted, node_proto, &mut vm.heap);
             vm.heap.set_prop(ev, target_k, target_val);
         }
         vm.heap.set_prop(ev, cur_k, loc_val);

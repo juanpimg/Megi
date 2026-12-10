@@ -10,13 +10,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::Document;
 
 use super::dom_events::{UiDispatch, UiEventFields, dispatch_ui_event_from_state};
-use super::dom_host_state::{
-    ListenerTarget, NativeHostState, install_accessor, resolve_listener_target, sync_storage_after,
-    sync_storage_before,
-};
+use super::dom_host_state::{ListenerTarget, NativeHostState, install_accessor};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
-use super::{Vm, VmError, VmHost};
+use super::{Vm, VmError};
 
 /// Self-contained, `boa_engine`-free JS runtime bound to a `megi_core::Document`.
 pub struct DomRuntime {
@@ -32,13 +29,27 @@ impl DomRuntime {
         let doc = Arc::new(Mutex::new(doc));
         let mut vm = Vm::new();
         let node_proto = install_node_prototype(&mut vm.heap, vm.global_obj);
-        install_dom_interfaces(&mut vm.heap, vm.global_obj, node_proto);
+        let interfaces =
+            super::dom_interfaces::install_interfaces(&mut vm.heap, vm.global_obj, node_proto);
         let url_str = url.into();
         let (web_apis, doc_obj) = super::dom_web_apis::install_web_apis(
             &mut vm.heap,
             vm.global_obj,
             node_proto,
             &url_str,
+        );
+        vm.heap.set_proto(doc_obj, interfaces.document);
+        for (name, id) in [
+            ("createProcessingInstruction", 985_u16),
+            ("importNode", 986),
+        ] {
+            let key = vm.heap.intern(name);
+            vm.heap.set_prop(doc_obj, key, Value::NativeFunc(id));
+        }
+        super::dom_custom_elements::install_custom_elements(
+            &mut vm.heap,
+            vm.global_obj,
+            interfaces.custom_element_registry,
         );
         let mut state = NativeHostState::new(url_str, doc_obj, vm.global_obj, node_proto);
         super::dom_providers::install_provider_apis(
@@ -50,12 +61,12 @@ impl DomRuntime {
         );
         super::dom_browser_apis::install_browser_apis(&mut vm.heap, vm.global_obj, doc_obj);
         let host_state = Arc::new(Mutex::new(state));
-        vm = vm.with_host(Box::new(WebDomHost {
-            doc: Arc::clone(&doc),
+        vm = vm.with_host(Box::new(super::dom_vm_host::WebDomHost::new(
+            Arc::clone(&doc),
             node_proto,
-            host_state: Arc::clone(&host_state),
+            Arc::clone(&host_state),
             web_apis,
-        }));
+        )));
         Self {
             vm,
             doc,
@@ -229,317 +240,6 @@ impl DomRuntime {
     }
 }
 
-struct WebDomHost {
-    doc: Arc<Mutex<Document>>,
-    node_proto: ObjId,
-    host_state: Arc<Mutex<NativeHostState>>,
-    web_apis: super::dom_web_apis::WebApiState,
-}
-
-impl WebDomHost {}
-
-impl VmHost for WebDomHost {
-    fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
-        let result = match id {
-            65 => {
-                let Some(Value::Func(func)) = args.first().copied() else {
-                    return Value::Undefined;
-                };
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let tid = st.next_timer;
-                st.next_timer = st.next_timer.saturating_add(1);
-                let delay = args
-                    .get(1)
-                    .map_or(0.0, |value| value.to_f64(&vm.heap))
-                    .max(0.0) as u64;
-                let now = st.now_ms;
-                st.timers.push((tid, now.saturating_add(delay), 0, func));
-                Value::Int(tid as i32)
-            }
-            450 => {
-                // HTML §9.4: postMessage queues a task; the event loop
-                // delivers it as a `message` event on the window.
-                let message = args
-                    .first()
-                    .map_or_else(String::new, |value| value.format(&vm.heap));
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .message_queue
-                    .push(message);
-                Value::Undefined
-            }
-            67 => {
-                let Some(Value::Func(func)) = args.first().copied() else {
-                    return Value::Undefined;
-                };
-                let delay = args
-                    .get(1)
-                    .map_or(0.0, |value| value.to_f64(&vm.heap))
-                    .max(1.0) as u64;
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let tid = st.next_timer;
-                st.next_timer = st.next_timer.saturating_add(1);
-                let now = st.now_ms;
-                st.timers
-                    .push((tid, now.saturating_add(delay), delay, func));
-                Value::Int(tid as i32)
-            }
-            66 => {
-                let Some(tid) = args.first().map(|v| v.to_i32(&vm.heap)) else {
-                    return Value::Bool(false);
-                };
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let before = st.timers.len();
-                st.timers
-                    .retain(|(existing, _, _, _)| *existing as i32 != tid);
-                Value::Bool(st.timers.len() < before)
-            }
-            98 => {
-                let Some(Value::Func(func)) = args.first().copied() else {
-                    return Value::Undefined;
-                };
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .timers
-                    .push((u32::MAX, 0, 1, func));
-                Value::Undefined
-            }
-            332 => {
-                let Some(Value::Func(func)) = args.get(1).copied() else {
-                    return Value::Undefined;
-                };
-                let ty = args
-                    .first()
-                    .map_or_else(String::new, |v| v.format(&vm.heap));
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let target = resolve_listener_target(this_val, &st, &vm.heap);
-                st.listeners.entry((target, ty)).or_default().push(func);
-                Value::Bool(true)
-            }
-            333 => {
-                let st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let target = resolve_listener_target(this_val, &st, &vm.heap);
-                let (ty, event_val) = match args.first().copied() {
-                    Some(Value::Obj(ev_oid)) => {
-                        let tkey = vm.heap.intern("type");
-                        let ty = vm
-                            .heap
-                            .get_prop(ev_oid, tkey)
-                            .map_or_else(String::new, |(v, _)| v.format(&vm.heap));
-                        (ty, Value::Obj(ev_oid))
-                    }
-                    other => {
-                        let ty = other.map_or_else(String::new, |v| v.format(&vm.heap));
-                        let ev = vm.heap.alloc_object(None);
-                        let tkey = vm.heap.intern("type");
-                        let tval = vm.heap.intern(&ty);
-                        vm.heap.set_prop(ev, tkey, Value::Str(tval));
-                        (ty, Value::Obj(ev))
-                    }
-                };
-                let funcs = st.listeners.get(&(target, ty)).cloned().unwrap_or_default();
-                drop(st);
-                for func in funcs {
-                    vm.queue_callback(func, this_val, vec![event_val]);
-                }
-                Value::Bool(true)
-            }
-            352..=361 => {
-                let is_local = (352..=356).contains(&id);
-                {
-                    let map = if is_local {
-                        &mut self.web_apis.local_storage
-                    } else {
-                        &mut self.web_apis.session_storage
-                    };
-                    sync_storage_before(is_local, map, &self.host_state);
-                }
-                let out = super::dom_web_apis::handle_web_api(
-                    id,
-                    this_val,
-                    args,
-                    &mut self.web_apis,
-                    &self.doc,
-                    &mut vm.heap,
-                );
-                let map = if is_local {
-                    &self.web_apis.local_storage
-                } else {
-                    &self.web_apis.session_storage
-                };
-                sync_storage_after(id, map, &self.host_state);
-                out
-            }
-            id @ (350..=375 | 501..=512) => super::dom_web_apis::handle_web_api(
-                id,
-                this_val,
-                args,
-                &mut self.web_apis,
-                &self.doc,
-                &mut vm.heap,
-            ),
-            id @ (380..=400 | 421..=426) => super::dom_providers::handle_provider_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &self.doc,
-                &mut vm.heap,
-            ),
-            id @ (401..=419 | 427..=430) => super::dom_net_canvas::handle_net_canvas_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &self.doc,
-                vm,
-            ),
-            420 => Value::Bool(
-                self.host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .allow_eval,
-            ),
-            431 | 432 => {
-                if let Value::Obj(ev_oid) = this_val {
-                    let allow = id == 432
-                        || super::dom_host_state::prop_by_name(ev_oid, "cancelable", &vm.heap)
-                            .is_none_or(|v| v.to_bool(&vm.heap));
-                    if allow {
-                        let k = vm.heap.intern(if id == 431 {
-                            "defaultPrevented"
-                        } else {
-                            "__stopped"
-                        });
-                        vm.heap.set_prop(ev_oid, k, Value::Bool(true));
-                    }
-                }
-                Value::Undefined
-            }
-            id @ 433..=443 => super::dom_browser_apis::handle_browser_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &mut vm.heap,
-            ),
-            _ => super::dom_node_ops::call_dom(
-                id,
-                this_val,
-                args,
-                self.node_proto,
-                &self.doc,
-                &self.host_state,
-                &mut vm.heap,
-            ),
-        };
-        // WHATWG DOM §4.8.4: a mutation may redistribute slotted nodes, and
-        // every changed slot gets a slotchange event.
-        if super::slotchange::may_change_distribution(id) {
-            super::slotchange::queue_slotchange_events(
-                vm,
-                &self.doc,
-                &self.host_state,
-                self.node_proto,
-            );
-        }
-        result
-    }
-
-    fn run_timers(&mut self, vm: &mut Vm) {
-        let (pending, rafs) = {
-            let mut st = self
-                .host_state
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
-            (
-                std::mem::take(&mut st.timers),
-                std::mem::take(&mut st.raf_timers),
-            )
-        };
-        let now = self
-            .host_state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .now_ms;
-        for (id, due, interval, func) in pending {
-            if due <= now {
-                vm.queue_callback(func, Value::Undefined, Vec::new());
-                if interval > 0 {
-                    let mut st = self
-                        .host_state
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner);
-                    st.timers
-                        .push((id, now.saturating_add(interval), interval, func));
-                }
-            } else {
-                let mut st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                st.timers.push((id, due, interval, func));
-            }
-        }
-        for (_, func) in rafs {
-            vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);
-        }
-    }
-}
-
-/// Exposes DOM interface constructors on `globalThis`. Their prototypes are
-/// shared with the node prototype so `instanceof` and reflected methods work.
-fn install_dom_interfaces(heap: &mut Heap, global_obj: ObjId, node_proto: ObjId) {
-    for name in [
-        "Node",
-        "Element",
-        "HTMLElement",
-        "HTMLSlotElement",
-        "Text",
-        "Event",
-        "CustomElementRegistry",
-        "ShadowRoot",
-        "DocumentFragment",
-        "CharacterData",
-    ] {
-        let mut chunk = super::bytecode::Chunk::default();
-        chunk.emit(super::bytecode::Op::LoadUndef(0));
-        chunk.emit(super::bytecode::Op::Return(0));
-        chunk.num_regs = 1;
-        let body_id = heap.alloc_chunk(chunk);
-        let name_id = heap.intern(name);
-        let func_id = heap.alloc_function(super::heap::JsFunction {
-            name: Some(name_id),
-            params: Vec::new(),
-            body: super::heap::FuncBody::Compiled(body_id),
-            captured_env: None,
-            prototype: Some(node_proto),
-            bound_this: None,
-            bound_args: Vec::new(),
-            super_ctor: None,
-            props: None,
-        });
-        heap.set_prop(global_obj, name_id, Value::Func(func_id));
-    }
-}
-
 fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     let proto = heap.alloc_object(None);
     let proto_key = heap.intern("__MegiNodeProto");
@@ -552,9 +252,6 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("id", Some(317), Some(318)),
         ("className", Some(319), Some(320)),
         ("classList", Some(446), None),
-        ("shadowRoot", Some(452), None),
-        ("slot", Some(453), Some(454)),
-        ("assignedSlot", Some(455), None),
         ("src", Some(334), Some(335)),
         ("type", Some(336), Some(337)),
         ("tagName", Some(321), None),
@@ -595,9 +292,6 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("querySelectorAll", 348),
         ("getElementsByTagName", 349),
         ("getElementsByClassName", 464),
-        ("attachShadow", 451),
-        ("assignedNodes", 456),
-        ("assignedElements", 457),
         ("assign", 458),
     ] {
         let key = heap.intern(k);
