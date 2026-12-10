@@ -267,10 +267,10 @@ impl<'a> Parser<'a> {
                     message: "invalid number".to_owned(),
                     offset: tok.span.start,
                 })?;
-                if bigint.is_some() {
+                if let Some(digits) = bigint {
                     return Ok(Expr::Call {
                         callee: Box::new(Expr::Ident("BigInt".to_owned())),
-                        args: vec![Expr::Number(val)],
+                        args: vec![Expr::Str(digits.to_owned())],
                     });
                 }
                 Ok(Expr::Number(val))
@@ -575,19 +575,19 @@ fn parse_number(raw: &str) -> Option<f64> {
         .strip_prefix("0x")
         .or_else(|| cleaned.strip_prefix("0X"))
     {
-        return u64::from_str_radix(hex, 16).ok().map(|v| v as f64);
+        return u128::from_str_radix(hex, 16).ok().map(|v| v as f64);
     }
     if let Some(bin) = cleaned
         .strip_prefix("0b")
         .or_else(|| cleaned.strip_prefix("0B"))
     {
-        return u64::from_str_radix(bin, 2).ok().map(|v| v as f64);
+        return u128::from_str_radix(bin, 2).ok().map(|v| v as f64);
     }
     if let Some(oct) = cleaned
         .strip_prefix("0o")
         .or_else(|| cleaned.strip_prefix("0O"))
     {
-        return u64::from_str_radix(oct, 8).ok().map(|v| v as f64);
+        return u128::from_str_radix(oct, 8).ok().map(|v| v as f64);
     }
     cleaned.parse::<f64>().ok()
 }

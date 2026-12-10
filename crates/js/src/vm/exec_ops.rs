@@ -122,7 +122,23 @@ impl Vm {
             Op::StrictEq { dst, lhs, rhs } => {
                 let a = self.regs[base + lhs as usize];
                 let b = self.regs[base + rhs as usize];
-                self.regs[base + dst as usize] = Value::Bool(a.strict_eq(b));
+                let bigint = |value: Value| match value {
+                    Value::Obj(id) if self.heap.find_prop_name(id, "__megiBigInt").is_some() => {
+                        Some(
+                            self.heap
+                                .find_prop_name(id, "__bigintValue")
+                                .map(|v| v.format(&self.heap))
+                                .unwrap_or_else(|| "0".to_owned()),
+                        )
+                    }
+                    _ => None,
+                };
+                let equal = match (bigint(a), bigint(b)) {
+                    (Some(x), Some(y)) => x == y,
+                    (Some(_), None) | (None, Some(_)) => false,
+                    _ => a.strict_eq(b),
+                };
+                self.regs[base + dst as usize] = Value::Bool(equal);
             }
             Op::Ne { dst, lhs, rhs } => {
                 let a = self.regs[base + lhs as usize];
@@ -143,8 +159,27 @@ impl Vm {
             Op::GtImm { dst, lhs, val } => self.cmp_imm(base, dst, lhs, val, |a, b| a > b),
             Op::GeImm { dst, lhs, val } => self.cmp_imm(base, dst, lhs, val, |a, b| a >= b),
             Op::Neg { dst, src } => {
-                let n = -self.regs[base + src as usize].to_f64(&self.heap);
-                self.regs[base + dst as usize] = Value::from_f64(n);
+                let value = self.regs[base + src as usize];
+                if let Value::Obj(id) = value
+                    && self.heap.find_prop_name(id, "__megiBigInt").is_some()
+                {
+                    let current = self
+                        .heap
+                        .find_prop_name(id, "__bigintValue")
+                        .map(|v| v.format(&self.heap))
+                        .unwrap_or_else(|| "0".to_owned());
+                    let magnitude = current.trim_start_matches('-');
+                    let negated_text = if magnitude == "0" {
+                        "0".to_owned()
+                    } else {
+                        format!("-{magnitude}")
+                    };
+                    let negated = Value::Str(self.heap.intern(&negated_text));
+                    self.regs[base + dst as usize] = self.construct_builtin(259, &[negated]);
+                } else {
+                    let n = -value.to_f64(&self.heap);
+                    self.regs[base + dst as usize] = Value::from_f64(n);
+                }
             }
             Op::Pos { dst, src } => {
                 let n = self.regs[base + src as usize].to_f64(&self.heap);

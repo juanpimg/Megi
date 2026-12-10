@@ -274,6 +274,10 @@ impl<'a> Lexer<'a> {
                 offset: start,
             });
         }
+        // BigInt suffix on hexadecimal/binary/octal literals.
+        if self.src.get(self.pos) == Some(&b'n') {
+            self.pos += 1;
+        }
         Ok(())
     }
 

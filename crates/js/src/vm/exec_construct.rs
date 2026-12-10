@@ -133,9 +133,41 @@ impl Vm {
                 Value::Obj(id)
             }
             259 => {
+                if let Some(Value::Obj(existing)) = args.first().copied()
+                    && self.heap.find_prop_name(existing, "__megiBigInt").is_some()
+                {
+                    return Value::Obj(existing);
+                }
                 let id = self.heap.alloc_object(None);
                 let key = self.heap.intern("__megiBigInt");
                 self.heap.set_prop(id, key, Value::Bool(true));
+                let value_key = self.heap.intern("__bigintValue");
+                let raw = args
+                    .first()
+                    .copied()
+                    .unwrap_or(Value::Undefined)
+                    .format(&self.heap);
+                let cleaned: String = raw.chars().filter(|&c| c != '_').collect();
+                let decimal = if let Some(hex) = cleaned
+                    .strip_prefix("0x")
+                    .or_else(|| cleaned.strip_prefix("0X"))
+                {
+                    u128::from_str_radix(hex, 16).map_or(cleaned.clone(), |v| v.to_string())
+                } else if let Some(bin) = cleaned
+                    .strip_prefix("0b")
+                    .or_else(|| cleaned.strip_prefix("0B"))
+                {
+                    u128::from_str_radix(bin, 2).map_or(cleaned.clone(), |v| v.to_string())
+                } else if let Some(oct) = cleaned
+                    .strip_prefix("0o")
+                    .or_else(|| cleaned.strip_prefix("0O"))
+                {
+                    u128::from_str_radix(oct, 8).map_or(cleaned.clone(), |v| v.to_string())
+                } else {
+                    cleaned.clone()
+                };
+                let decimal_id = self.heap.intern(&decimal);
+                self.heap.set_prop(id, value_key, Value::Str(decimal_id));
                 Value::Obj(id)
             }
             256 => args
