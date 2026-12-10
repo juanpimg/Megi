@@ -519,6 +519,27 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn gc_keeps_host_timer_callback_closures_alive() {
+    // The only reference to this closure (and its captured environment) is
+    // the host timer queue; a collection between scheduling and firing
+    // must not reclaim the environment.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "globalThis.__fired = 0; \
+             (function () { var secret = { v: 7 }; \
+               setTimeout(function () { globalThis.__fired = secret.v; }, 10); })();",
+            "t",
+        )
+        .expect("schedule timer");
+    runtime.collect_garbage();
+    runtime
+        .advance(std::time::Duration::from_millis(20))
+        .expect("advance clock");
+    assert_eq!(runtime.eval("globalThis.__fired", "t").expect("fired"), "7");
+}
+
+#[test]
 fn string_indices_count_utf16_code_units() {
     // ECMA-262: string length and indexing are in UTF-16 code units, so an
     // astral character occupies two indices (surrogate pair).

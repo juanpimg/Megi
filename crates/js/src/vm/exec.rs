@@ -22,6 +22,9 @@ pub trait VmHost: Send {
     fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value;
     /// Runs host-owned deferred work (e.g. timers) after an `eval` returns.
     fn run_timers(&mut self, _vm: &mut Vm) {}
+    /// Heap values the host holds between calls (timer/listener callbacks
+    /// and their closures); the GC roots them so they survive collection.
+    fn gc_roots(&self, _roots: &mut Vec<Value>) {}
 }
 
 /// Execution limits preventing runaway scripts or allocation bombs.

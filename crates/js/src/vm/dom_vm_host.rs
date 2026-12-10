@@ -365,6 +365,45 @@ impl VmHost for WebDomHost {
         result
     }
 
+    fn gc_roots(&self, roots: &mut Vec<Value>) {
+        let st = self
+            .host_state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        roots.push(Value::Obj(st.doc_obj));
+        roots.push(Value::Obj(st.global_obj));
+        roots.push(Value::Obj(st.node_proto));
+        if let Some(proto) = st.class_list_proto {
+            roots.push(Value::Obj(proto));
+        }
+        for funcs in st.listeners.values() {
+            roots.extend(funcs.iter().map(|func| Value::Func(*func)));
+        }
+        for &(_, _, _, func) in &st.timers {
+            roots.push(Value::Func(func));
+        }
+        for &(_, func) in &st.raf_timers {
+            roots.push(Value::Func(func));
+        }
+        for (observer, func) in &st.mutation_callbacks {
+            roots.push(Value::Obj(*observer));
+            roots.push(Value::Func(*func));
+        }
+        #[cfg(any(feature = "js", feature = "native-vm"))]
+        for observer in st.intersection_configs.keys() {
+            roots.push(Value::Obj(*observer));
+        }
+        for &(_, promise) in &st.when_defined {
+            roots.push(Value::Obj(promise));
+        }
+        for &(list, _) in &st.class_lists {
+            roots.push(Value::Obj(list));
+        }
+        for reaction in &st.custom_reactions {
+            roots.extend(reaction.args.iter().copied());
+        }
+    }
+
     fn run_timers(&mut self, vm: &mut Vm) {
         let (pending, rafs, limit) = {
             let mut st = self
