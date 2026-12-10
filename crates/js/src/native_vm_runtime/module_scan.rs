@@ -399,7 +399,6 @@ fn import_meta_end(src: &[u8], from: usize) -> Option<usize> {
 /// Replaces the contents of strings, template literals, regex literals and comments with
 /// spaces, preserving byte length and newlines. Textual module scans then only see
 /// executable code, so `await` or `import(` inside one of them cannot be misdetected (#1145).
-#[expect(dead_code, reason = "dynamic import rewriting lands next")]
 pub(crate) fn mask_js_literals(source: &str) -> String {
     let scan = scan(source);
     let mut bytes = source.as_bytes().to_vec();

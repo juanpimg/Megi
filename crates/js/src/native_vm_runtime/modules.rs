@@ -760,7 +760,7 @@ fn rewrite_dynamic_imports(body: &mut String, url: &str) -> Result<(), JsError> 
         let index = cursor + relative;
         let after = &body[index + "import".len()..];
         let trimmed = after.trim_start();
-        if !trimmed.starts_with('(') || !is_import_call_boundary(&body, index) {
+        if !trimmed.starts_with('(') || !is_import_call_boundary(body, index) {
             output.push_str(&body[cursor..index + "import".len()]);
             cursor = index + "import".len();
             continue;
@@ -860,13 +860,12 @@ pub(super) fn drain_dynamic_imports(
 }
 
 fn make_error_value(vm: &mut crate::vm::Vm, message: Value) -> Value {
-    let error = crate::vm::exec_collections::error_builtin(
+    crate::vm::exec_collections::error_builtin(
         91,
         crate::vm::Value::Undefined,
         &[message],
         &mut vm.heap,
-    );
-    error
+    )
 }
 
 fn settle_dynamic_import(
