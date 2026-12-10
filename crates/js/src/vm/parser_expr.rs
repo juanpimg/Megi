@@ -375,6 +375,19 @@ impl<'a> Parser<'a> {
                 }
                 let tok = self.advance()?;
                 let name = decode_identifier(self.slice(tok.span));
+                if name == "import" && self.cur.kind == TokenKind::LParen {
+                    // Dynamic import() (ECMA-262 §15.2): desugar to the host
+                    // helper with an empty base (resolved against the
+                    // document URL at call time). Module sources are
+                    // rewritten earlier with their own base URL.
+                    self.advance()?;
+                    let spec = self.parse_expr(0)?;
+                    self.expect(TokenKind::RParen)?;
+                    return Ok(Expr::Call {
+                        callee: Box::new(Expr::Ident("__megiDynamicImport".to_owned())),
+                        args: vec![spec, Expr::Str(String::new())],
+                    });
+                }
                 if self.cur.kind == TokenKind::Arrow && !self.cur.line_before {
                     self.advance()?;
                     return Ok(Expr::Func(self.parse_arrow_body(vec![name])?));

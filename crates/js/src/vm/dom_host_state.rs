@@ -26,6 +26,15 @@ pub(super) struct CustomReaction {
     pub args: Vec<Value>,
 }
 
+/// A dynamic `import()` deferred to the microtask checkpoint, where the
+/// runtime resolves, loads and evaluates the module graph.
+#[cfg(any(feature = "js", feature = "native-vm"))]
+pub(crate) struct PendingDynamicImport {
+    pub promise: ObjId,
+    pub specifier: String,
+    pub base_url: String,
+}
+
 /// A fetch deferred to the microtask checkpoint because it carries an
 /// AbortSignal: the provider call (and the aborted check) happens when the
 /// checkpoint drains, matching the Boa fetch wrapper's timing — an abort()
@@ -159,6 +168,8 @@ pub struct NativeHostState {
     pub websocket: Option<crate::providers::WebSocketProvider>,
     #[cfg(any(feature = "js", feature = "native-vm"))]
     pub(super) pending_fetches: Vec<PendingFetch>,
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub(crate) pending_dynamic_imports: Vec<PendingDynamicImport>,
 }
 
 impl NativeHostState {
@@ -251,6 +262,8 @@ impl NativeHostState {
             websocket: None,
             #[cfg(any(feature = "js", feature = "native-vm"))]
             pending_fetches: Vec::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            pending_dynamic_imports: Vec::new(),
         }
     }
 }

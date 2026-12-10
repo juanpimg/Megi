@@ -357,7 +357,20 @@ impl JsRuntime {
 
     pub fn run_microtasks(&mut self) -> Result<(), JsError> {
         self.sync_budget();
-        self.inner.run_microtasks();
+        for _ in 0..100 {
+            self.inner.run_microtasks();
+            // Dynamic imports settle at the microtask checkpoint: jobs
+            // queued by reactions above produce more microtasks to drain.
+            let drained = modules::drain_dynamic_imports(
+                &mut self.inner,
+                self.import_map.as_ref(),
+                self.module_resolver.as_ref(),
+                self.module_loader.as_ref(),
+            );
+            if drained == 0 {
+                break;
+            }
+        }
         self.inner.drain_ws_errors().map_err(map_vm_error)?;
         Ok(())
     }

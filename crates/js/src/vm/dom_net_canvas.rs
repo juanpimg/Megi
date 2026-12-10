@@ -10,7 +10,7 @@ use super::dom_host_state::{NativeHostState, XhrEntry, node_from, prop_by_name};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
-/// Dispatches native ids `401..=419 | 427..=430`.
+/// Dispatches native ids `401..=419 | 427..=430 | 581..=601 | 621..=632 | 645`.
 pub(super) fn handle_net_canvas_api(
     id: u16,
     this_val: Value,
@@ -122,6 +122,42 @@ pub(super) fn handle_net_canvas_api(
             fulfilled_promise(Value::Obj(result), &mut vm.heap)
         }
         625 => fulfilled_promise(Value::Undefined, &mut vm.heap),
+        645 => {
+            // __megiDynamicImport(specifier, baseUrl): deferred to the
+            // microtask checkpoint, where the runtime loads the graph.
+            let specifier = args
+                .first()
+                .map_or_else(String::new, |v| v.format(&vm.heap));
+            let base_url = args.get(1).map_or_else(String::new, |v| v.format(&vm.heap));
+            let base_url = if base_url.is_empty() {
+                #[cfg(any(feature = "js", feature = "native-vm"))]
+                {
+                    state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .url
+                        .clone()
+                }
+                #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                {
+                    base_url
+                }
+            } else {
+                base_url
+            };
+            let promise = vm.new_pending_promise();
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .pending_dynamic_imports
+                .push(super::dom_host_state::PendingDynamicImport {
+                    promise,
+                    specifier,
+                    base_url,
+                });
+            Value::Obj(promise)
+        }
         626 => create_form_data(args, doc, &mut vm.heap),
         627..=632 => handle_form_data_method(id, this_val, args, &mut vm.heap),
         _ => Value::Undefined,

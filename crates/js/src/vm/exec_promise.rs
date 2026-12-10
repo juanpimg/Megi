@@ -188,7 +188,7 @@ impl Vm {
     }
 
     /// Settles a promise once and queues every registered reaction.
-    pub(super) fn settle_promise(&mut self, promise: ObjId, value: Value, rejected: bool) {
+    pub(crate) fn settle_promise(&mut self, promise: ObjId, value: Value, rejected: bool) {
         let value_key = self.heap.intern("__value");
         // Own settlement slot only: a `Promise.prototype.__value` must not make
         // every promise look settled.
