@@ -330,7 +330,7 @@ impl<'a> Compiler<'a> {
             let sid = self.heap.intern(name);
             let is_arguments = sid == self.heap.intern("arguments");
             if !self.top_level
-                && (!self.uses_env || is_arguments)
+                && (!self.uses_env || (is_arguments && !self.arguments_rebound))
                 && let Some(&register) = self.locals.get(&sid)
             {
                 if register != dst {
@@ -791,7 +791,7 @@ impl<'a> Compiler<'a> {
             let sid = self.heap.intern(name);
             let is_arguments = sid == self.heap.intern("arguments");
             if !self.top_level
-                && (!self.uses_env || is_arguments)
+                && (!self.uses_env || (is_arguments && !self.arguments_rebound))
                 && let Some(&register) = self.locals.get(&sid)
             {
                 if register != dst {

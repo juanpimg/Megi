@@ -387,6 +387,27 @@ fn number_prototype_methods_format_like_ecma262() {
 }
 
 #[test]
+fn var_arguments_rebinding_is_seen_by_nested_closures() {
+    // A user `var arguments = [...]` (WebDriver execute/async shape) creates
+    // an env-mode function when the body also creates closures; reads of
+    // `arguments` must then hit the env binding, not the implicit object.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "globalThis.__r = 'init'; \
+             (function () { \
+               var arguments = [function (x) { globalThis.__r = 'cb' + x; }]; \
+               var done = arguments[arguments.length - 1]; \
+               Promise.resolve(40).then(function (v) { done(v + 2); }); \
+             })();",
+            "t",
+        )
+        .expect("arguments rebound script");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(runtime.eval("globalThis.__r", "t").expect("result"), "cb42");
+}
+
+#[test]
 fn media_elements_expose_html_media_element_surface() {
     // HTMLMediaElement (§4.8) via the media prelude: instanceof chain,
     // canPlayType answers, and idle-state getters on a fresh element.
