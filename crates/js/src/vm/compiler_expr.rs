@@ -283,11 +283,15 @@ impl<'a> Compiler<'a> {
         dst: u16,
     ) -> Result<(), VmError> {
         if let Some(val) = integer_literal(rhs)
-            && let Some(op) = fused_op(op, val)
+            && let Some(fused) = fused_op(op, val)
         {
             let l = self.alloc_temp();
-            self.compile_expr_into(lhs, l)?;
-            self.chunk.emit(op.with_dst_lhs(dst, l));
+            if matches!(op, BinOp::Add) {
+                self.compile_strict_ref(lhs, l)?;
+            } else {
+                self.compile_expr_into(lhs, l)?;
+            }
+            self.chunk.emit(fused.with_dst_lhs(dst, l));
             return Ok(());
         }
         let l = self.alloc_temp();
@@ -441,11 +445,11 @@ impl<'a> Compiler<'a> {
             let jmp_rhs = self.chunk.emit(Op::Jump(0));
             let rhs_pc = self.chunk.code.len() as u32;
             self.chunk.patch_jump(jskip, rhs_pc);
-            self.compile_expr_into(rhs, dst)?;
+            self.compile_strict_ref(rhs, dst)?;
             let end_pc = self.chunk.code.len() as u32;
             self.chunk.patch_jump(jmp_rhs, end_pc);
         } else {
-            self.compile_expr_into(rhs, dst)?;
+            self.compile_strict_ref(rhs, dst)?;
             let end_pc = self.chunk.code.len() as u32;
             self.chunk.patch_jump(jskip, end_pc);
         }
