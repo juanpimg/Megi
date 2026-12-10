@@ -272,7 +272,38 @@ impl Vm {
                 if let Value::Obj(target) = self.regs[base + dst as usize]
                     && let Value::Obj(source) = self.regs[base + src as usize]
                 {
-                    debug_assert!(self.heap.copy_props(target, source));
+                    // ECMA-262 §12.2.1: CopyDataProperties invokes getters
+                    // while enumerating own properties.
+                    let properties: Vec<(StrId, Value)> = self
+                        .heap
+                        .object(source)
+                        .map(|object| {
+                            self.heap
+                                .shape(object.shape)
+                                .props
+                                .iter()
+                                .filter_map(|(&key, &slot)| {
+                                    object
+                                        .slots
+                                        .get(slot as usize)
+                                        .copied()
+                                        .map(|value| (key, value))
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    for (key, value) in properties {
+                        let value = if let Value::Accessor(accessor) = value {
+                            let resolved = self.invoke_getter(accessor, Value::Obj(source));
+                            if let Some(error) = self.last_error.take() {
+                                return Err(error);
+                            }
+                            resolved
+                        } else {
+                            value
+                        };
+                        self.heap.set_prop(target, key, value);
+                    }
                 }
             }
             Op::GetIterator { .. } | Op::IteratorNext { .. } | Op::IteratorClose { .. } => {
