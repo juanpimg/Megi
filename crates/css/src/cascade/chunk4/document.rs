@@ -70,13 +70,23 @@ pub(crate) fn resolve_single_element(
     let Some(el) = doc.node(node_id).as_element() else {
         return;
     };
+    let trace = crate::cascade::profile::enabled();
+    if trace {
+        crate::cascade::profile::count_element();
+    }
 
+    let index_started = trace.then(std::time::Instant::now);
     collection.candidate_selectors(doc, node_id, &mut scratch.candidates);
+    if let Some(started) = index_started {
+        crate::cascade::profile::add(&crate::cascade::profile::INDEX_NS, started.elapsed());
+        crate::cascade::profile::count_candidates(scratch.candidates.len());
+    }
 
     // Style sharing: reuse an earlier sibling's record when every input that
     // feeds matching, cascade and compute is provably equal. `@container` rules
     // are excluded because their selectors are evaluated outside the candidate
     // list that the sharing cache revalidates.
+    let sharing_started = trace.then(std::time::Instant::now);
     let shared = if use_style_cache && collection.container_rules.is_empty() {
         scratch
             .sharing
@@ -84,6 +94,9 @@ pub(crate) fn resolve_single_element(
     } else {
         None
     };
+    if let Some(started) = sharing_started {
+        crate::cascade::profile::add(&crate::cascade::profile::SHARING_NS, started.elapsed());
+    }
     if let Some(shared) = shared
         && let Some(shared_style) = scratch.styles.get(&shared).cloned()
     {
@@ -104,114 +117,124 @@ pub(crate) fn resolve_single_element(
     } else {
         let inline_decls = el.get_attribute("style").map(parse_inline_style);
         let hints = presentational_declarations(doc, node_id);
-
-        let mut best = resolve_base_cascaded_properties_for(
-            doc,
-            node_id,
-            None,
-            collection,
-            inline_decls.as_deref(),
-            Some(&hints),
-            &scratch.candidates,
-        );
-        merge_container_rules_for(doc, node_id, None, collection, &mut best);
-        apply_revert_for(
-            doc,
-            node_id,
-            None,
-            collection,
-            &scratch.candidates,
-            &mut best,
-        );
-        apply_revert_layer_for(
-            doc,
-            node_id,
-            None,
-            collection,
-            &scratch.candidates,
-            &mut best,
-        );
-        let max_width_from_ua = cascaded_from_ua(&best, "max-width");
-
-        let parent_id = doc.node(node_id).parent;
-        let parent_style = parent_id.and_then(|p| {
-            scratch
-                .styles
-                .get(&p)
-                .or_else(|| shared_styles.and_then(|s| s.get(&p)))
-        });
-        let root_style = root_element.and_then(|element| {
-            scratch
-                .styles
-                .get(&element)
-                .or_else(|| shared_styles.and_then(|s| s.get(&element)))
-        });
         // Inline `style="..."` and presentational-hint declarations live in a
         // per-element buffer whose memory could be reused by the next element, so
         // they are excluded from the cache (both are rare); everything else lives
         // in the immutable StyleCollection, where declaration addresses are stable.
         let is_modal = crate::state::is_modal(doc, node_id);
         let cacheable = use_style_cache && inline_decls.is_none() && hints.is_empty() && !is_modal;
-        let parent_key = if use_style_cache {
-            parent_id
-                .and_then(|parent| {
-                    scratch
-                        .style_keys
-                        .get(&parent)
-                        .copied()
-                        .or_else(|| shared_keys.and_then(|k| k.get(&parent).copied()))
-                })
-                .unwrap_or(0x9e37_79b9_7f4a_7c15)
-        } else {
-            0
-        };
-        // Hash the borrowed cascade winners before materializing owned declaration
-        // names, so a style-cache hit skips ~one String per property per element.
-        let cache_key = if use_style_cache {
-            style_cache_key_matched(parent_key, &best, max_width_from_ua)
-        } else {
-            0
-        };
-        if cacheable && let Some(cached) = scratch.style_cache.get(&cache_key) {
-            scratch.styles.insert(node_id, cached.clone());
-            scratch.style_keys.insert(node_id, cache_key);
-        } else {
-            let cascaded = owned_declarations(best);
-            let mut computed =
-                crate::properties::ComputedStyle::compute(&cascaded, parent_style, root_style);
-            computed.max_width_from_ua = max_width_from_ua;
-            if is_modal {
-                computed.set_backdrop_color(resolve_backdrop_color(
-                    doc,
-                    node_id,
-                    collection,
-                    parent_style,
-                    root_style,
-                ));
-            }
-            if cacheable {
-                // Only repeated declaration sets are cached; unique elements pay a
-                // cheap hash/counter instead of a full ComputedStyle clone, and the
-                // miss path never clones (the computed value moves into `styles`).
-                let seen = scratch.style_seen.entry(cache_key).or_insert(0);
-                *seen = seen.saturating_add(1);
-                if *seen >= 2 && scratch.style_cache.len() < 1024 {
-                    scratch.style_cache.insert(cache_key, computed.clone());
+
+        {
+            let mut best = resolve_base_cascaded_properties_for(
+                doc,
+                node_id,
+                None,
+                collection,
+                inline_decls.as_deref(),
+                Some(&hints),
+                &scratch.candidates,
+            );
+            merge_container_rules_for(doc, node_id, None, collection, &mut best);
+            apply_revert_for(
+                doc,
+                node_id,
+                None,
+                collection,
+                &scratch.candidates,
+                &mut best,
+            );
+            apply_revert_layer_for(
+                doc,
+                node_id,
+                None,
+                collection,
+                &scratch.candidates,
+                &mut best,
+            );
+            let max_width_from_ua = cascaded_from_ua(&best, "max-width");
+
+            let parent_id = doc.node(node_id).parent;
+            let parent_style = parent_id.and_then(|p| {
+                scratch
+                    .styles
+                    .get(&p)
+                    .or_else(|| shared_styles.and_then(|s| s.get(&p)))
+            });
+            let root_style = root_element.and_then(|element| {
+                scratch
+                    .styles
+                    .get(&element)
+                    .or_else(|| shared_styles.and_then(|s| s.get(&element)))
+            });
+            let parent_key = if use_style_cache {
+                parent_id
+                    .and_then(|parent| {
+                        scratch
+                            .style_keys
+                            .get(&parent)
+                            .copied()
+                            .or_else(|| shared_keys.and_then(|k| k.get(&parent).copied()))
+                    })
+                    .unwrap_or(0x9e37_79b9_7f4a_7c15)
+            } else {
+                0
+            };
+            // Hash the borrowed cascade winners before materializing owned declaration
+            // names, so a style-cache hit skips ~one String per property per element.
+            let cache_key = if use_style_cache {
+                style_cache_key_matched(parent_key, &best, max_width_from_ua)
+            } else {
+                0
+            };
+            if cacheable && let Some(cached) = scratch.style_cache.get(&cache_key) {
+                scratch.styles.insert(node_id, cached.clone());
+                scratch.style_keys.insert(node_id, cache_key);
+            } else {
+                let cascaded = owned_declarations(best);
+                let compute_started = trace.then(std::time::Instant::now);
+                let mut computed =
+                    crate::properties::ComputedStyle::compute(&cascaded, parent_style, root_style);
+                if let Some(started) = compute_started {
+                    crate::cascade::profile::add(
+                        &crate::cascade::profile::COMPUTE_NS,
+                        started.elapsed(),
+                    );
+                }
+                computed.max_width_from_ua = max_width_from_ua;
+                if is_modal {
+                    computed.set_backdrop_color(resolve_backdrop_color(
+                        doc,
+                        node_id,
+                        collection,
+                        parent_style,
+                        root_style,
+                    ));
+                }
+                if cacheable {
+                    // Only repeated declaration sets are cached; unique elements pay a
+                    // cheap hash/counter instead of a full ComputedStyle clone, and the
+                    // miss path never clones (the computed value moves into `styles`).
+                    let seen = scratch.style_seen.entry(cache_key).or_insert(0);
+                    *seen = seen.saturating_add(1);
+                    if *seen >= 2 && scratch.style_cache.len() < 1024 {
+                        scratch.style_cache.insert(cache_key, computed.clone());
+                    }
+                }
+                scratch.styles.insert(node_id, computed);
+                if cacheable {
+                    scratch.style_keys.insert(node_id, cache_key);
+                } else if use_style_cache {
+                    insert_node_derived_key(&mut scratch.style_keys, node_id);
                 }
             }
-            scratch.styles.insert(node_id, computed);
-            if cacheable {
-                scratch.style_keys.insert(node_id, cache_key);
-            } else if use_style_cache {
-                insert_node_derived_key(&mut scratch.style_keys, node_id);
+            if use_style_cache {
+                scratch.sharing.record(doc, node_id);
             }
-        }
-        if use_style_cache {
-            scratch.sharing.record(doc, node_id);
         }
     }
 
     if check_pseudos {
+        let pseudo_started = trace.then(std::time::Instant::now);
         let originating_style = scratch.styles.get(&node_id);
         let pseudo_root_style = root_element.and_then(|element| {
             scratch
@@ -241,6 +264,9 @@ pub(crate) fn resolve_single_element(
                     .pseudo_styles
                     .insert((node_id, pseudo), computed_pseudo);
             }
+        }
+        if let Some(started) = pseudo_started {
+            crate::cascade::profile::add(&crate::cascade::profile::PSEUDO_NS, started.elapsed());
         }
     }
 }
@@ -272,6 +298,7 @@ pub(crate) fn resolve_document_styles_from_collection_inner_with_cache(
     // One sibling-index cache for the whole pass: `:nth-*` matching becomes O(1) per element
     // instead of scanning the sibling chain.
     let _sibling_scope = crate::selector::document_scope();
+    crate::cascade::profile::start();
 
     let mut scratch = StyleResolutionScratch::new();
     let check_pseudos = include_pseudos && collection.may_have_pseudo_rules();
@@ -307,7 +334,7 @@ pub(crate) fn resolve_document_styles_from_collection_inner_with_cache(
             child = doc.node(c).prev_sibling;
         }
     }
-
+    crate::cascade::profile::report("sequential");
     (scratch.styles, scratch.pseudo_styles)
 }
 

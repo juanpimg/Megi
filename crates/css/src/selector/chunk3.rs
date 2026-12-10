@@ -265,6 +265,28 @@ impl ComplexSelector {
         spec
     }
 
+    /// Whether the chain contains `+` or `~`, so a sibling's match can differ even
+    /// with equal subject attributes.
+    pub(crate) fn has_sibling_combinator(&self) -> bool {
+        self.compounds.iter().any(|(_, combinator)| {
+            matches!(
+                combinator,
+                Some(Combinator::NextSibling | Combinator::SubsequentSibling)
+            )
+        })
+    }
+
+    /// Whether the subject compound can differ between siblings with the same
+    /// attributes because of position/descendants/shadow state.
+    pub(crate) fn subject_depends_on_position(&self) -> bool {
+        self.compounds.last().is_some_and(|(compound, _)| {
+            compound
+                .pseudo_classes
+                .iter()
+                .any(PseudoClass::subject_depends_on_position)
+        })
+    }
+
     /// Whether matching this selector can change without any change to the
     /// subject element's own name, attributes or interaction state.
     ///

@@ -65,6 +65,7 @@ mod index;
 #[cfg(test)]
 mod index_tests;
 mod invalidation;
+mod profile;
 #[allow(unused_imports)]
 pub use chunk1::CascadeOriginImportance;
 #[allow(unused_imports)]

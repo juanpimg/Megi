@@ -32,12 +32,17 @@ pub(crate) const MAX_SHARING_CANDIDATES: usize = 64;
 pub(crate) struct SharingCache {
     /// Most recently used first; [`Self::record`] inserts at the front.
     candidates: Vec<NodeId>,
+    /// Revalidation results for context-only selectors, keyed by rule/selector and
+    /// parent. Siblings with equal attributes share the ancestor context; only
+    /// selectors with sibling combinators or positional subject pseudos opt out.
+    context_matches: std::collections::HashSet<(u32, u32, NodeId)>,
 }
 
 impl SharingCache {
     pub(crate) fn new() -> Self {
         Self {
             candidates: Vec::new(),
+            context_matches: std::collections::HashSet::new(),
         }
     }
 
@@ -53,10 +58,16 @@ impl SharingCache {
         node: NodeId,
         candidates: &[Candidate],
     ) -> Option<NodeId> {
-        let position = self
-            .candidates
-            .iter()
-            .position(|&candidate| can_share(doc, collection, node, candidate, candidates))?;
+        let position = self.candidates.iter().position(|&candidate| {
+            can_share(
+                doc,
+                collection,
+                node,
+                candidate,
+                candidates,
+                &mut self.context_matches,
+            )
+        })?;
         // Move-to-front keeps long runs of identical siblings at O(1) comparison.
         let hit = self.candidates.remove(position);
         self.candidates.insert(0, hit);
@@ -99,6 +110,7 @@ fn can_share(
     node: NodeId,
     candidate: NodeId,
     candidates: &[Candidate],
+    context_matches: &mut std::collections::HashSet<(u32, u32, NodeId)>,
 ) -> bool {
     if node == candidate || doc.node(node).parent != doc.node(candidate).parent {
         return false;
@@ -132,7 +144,14 @@ fn can_share(
     if state_mask(doc, node) != state_mask(doc, candidate) {
         return false;
     }
-    revalidate(doc, collection, node, candidate, candidates)
+    revalidate(
+        doc,
+        collection,
+        node,
+        candidate,
+        candidates,
+        context_matches,
+    )
 }
 
 /// Interaction-state bits the selector engine can read without an attribute.
@@ -166,8 +185,10 @@ fn revalidate(
     node: NodeId,
     candidate: NodeId,
     candidates: &[Candidate],
+    context_matches: &mut std::collections::HashSet<(u32, u32, NodeId)>,
 ) -> bool {
     let _match_scope = crate::selector::match_scope();
+    let parent = doc.node(node).parent.unwrap_or(node);
     for entry in candidates {
         let Some(rule) = collection.rules.get(entry.rule as usize) else {
             continue;
@@ -176,6 +197,26 @@ fn revalidate(
             continue;
         };
         if !selector.depends_on_context() {
+            continue;
+        }
+        // Equal siblings with the same parent see the same ancestor/sibling context
+        // for selectors without sibling combinators or positional subject pseudos;
+        // evaluate once per (selector, parent) instead of twice per sibling pair.
+        if !selector.has_sibling_combinator() && !selector.subject_depends_on_position() {
+            let key = (entry.rule, entry.selector, parent);
+            if context_matches.contains(&key) {
+                if crate::selector::match_budget_exhausted() {
+                    return false;
+                }
+                continue;
+            }
+            let _ = selector.matches(doc, node);
+            if crate::selector::match_budget_exhausted() {
+                return false;
+            }
+            context_matches.insert(key);
+            // Both siblings see the same result: false means the selector simply
+            // does not contribute to either record, so sharing remains valid.
             continue;
         }
         let matches_node = selector.matches(doc, node);

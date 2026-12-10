@@ -111,6 +111,7 @@ pub(crate) fn resolve_document_styles_from_collection_parallel_inner(
     }
 
     let _sibling_scope = crate::selector::document_scope();
+    crate::cascade::profile::start();
     let check_pseudos = include_pseudos && collection.may_have_pseudo_rules();
     let root_element = document_element_id(doc);
     let mut prefix = StyleResolutionScratch::new();
@@ -255,6 +256,7 @@ pub(crate) fn resolve_document_styles_from_collection_parallel_inner(
             .map(|handle| handle.join().expect("css parallel worker panicked"))
             .collect()
     });
+    crate::cascade::profile::report("parallel");
 
     let total_styles: usize = prefix.styles.len()
         + worker_results
