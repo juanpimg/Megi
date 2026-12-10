@@ -9,8 +9,13 @@ impl<'a> Parser<'a> {
     pub(super) fn parse_class(&mut self) -> Result<Stmt, VmError> {
         self.advance()?;
         let class_start = self.cur.span.start as usize;
-        let name_tok = self.expect(TokenKind::Ident)?;
-        let name = self.slice(name_tok.span).to_owned();
+        // ES2020 §14.6: a class expression may omit its binding identifier.
+        let name = if self.cur.kind == TokenKind::Ident {
+            let tok = self.advance()?;
+            self.slice(tok.span).to_owned()
+        } else {
+            String::new()
+        };
         let super_class = if self.eat(TokenKind::Extends)? {
             Some(self.parse_class_heritage()?)
         } else {

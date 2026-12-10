@@ -32,6 +32,7 @@ impl DomRuntime {
         let doc = Arc::new(Mutex::new(doc));
         let mut vm = Vm::new();
         let node_proto = install_node_prototype(&mut vm.heap, vm.global_obj);
+        install_dom_interfaces(&mut vm.heap, vm.global_obj, node_proto);
         let url_str = url.into();
         let (web_apis, doc_obj) = super::dom_web_apis::install_web_apis(
             &mut vm.heap,
@@ -500,6 +501,42 @@ impl VmHost for WebDomHost {
         for (_, func) in rafs {
             vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);
         }
+    }
+}
+
+/// Exposes DOM interface constructors on `globalThis`. Their prototypes are
+/// shared with the node prototype so `instanceof` and reflected methods work.
+fn install_dom_interfaces(heap: &mut Heap, global_obj: ObjId, node_proto: ObjId) {
+    for name in [
+        "Node",
+        "Element",
+        "HTMLElement",
+        "HTMLSlotElement",
+        "Text",
+        "Event",
+        "CustomElementRegistry",
+        "ShadowRoot",
+        "DocumentFragment",
+        "CharacterData",
+    ] {
+        let mut chunk = super::bytecode::Chunk::default();
+        chunk.emit(super::bytecode::Op::LoadUndef(0));
+        chunk.emit(super::bytecode::Op::Return(0));
+        chunk.num_regs = 1;
+        let body_id = heap.alloc_chunk(chunk);
+        let name_id = heap.intern(name);
+        let func_id = heap.alloc_function(super::heap::JsFunction {
+            name: Some(name_id),
+            params: Vec::new(),
+            body: super::heap::FuncBody::Compiled(body_id),
+            captured_env: None,
+            prototype: Some(node_proto),
+            bound_this: None,
+            bound_args: Vec::new(),
+            super_ctor: None,
+            props: None,
+        });
+        heap.set_prop(global_obj, name_id, Value::Func(func_id));
     }
 }
 
