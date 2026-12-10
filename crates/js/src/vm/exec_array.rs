@@ -38,6 +38,11 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
         "unshift" => Some(121),
         "lastIndexOf" => Some(122),
         "sort" => Some(107),
+        // `Object.prototype.hasOwnProperty`, reachable when the receiver is an
+        // array. Id 37 is `JSON.parse`'s native id: `array_builtin` only acts
+        // on it for array receivers, and `JSON.parse` is never invoked with an
+        // array as `this`.
+        "hasOwnProperty" => Some(37),
         _ => None,
     }
 }
@@ -223,6 +228,29 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
                 _ => None,
             };
             Value::Int(found.map_or(-1, |i| i as i32))
+        }
+        // Object.prototype.hasOwnProperty (§20.1.3.2) with an array receiver:
+        // dense indices, `length` and named slots are own; the prototype chain
+        // is not consulted.
+        37 => {
+            let key = args.first().copied().unwrap_or(Value::Undefined);
+            let key_text = match key {
+                Value::Str(sid) => heap.get_str(sid).to_owned(),
+                other => other.format(heap),
+            };
+            let own = if key_text == "length" {
+                true
+            } else if let Ok(index) = key_text.parse::<u32>() {
+                index.to_string() == key_text
+                    && heap
+                        .array_elements(oid)
+                        .is_some_and(|elements| (index as usize) < elements.len())
+            } else {
+                let key_id = heap.intern(&key_text);
+                heap.object(oid)
+                    .is_some_and(|object| heap.shape(object.shape).props.contains_key(&key_id))
+            };
+            Value::Bool(own)
         }
         _ => Value::Undefined,
     }
