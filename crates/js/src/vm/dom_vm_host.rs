@@ -309,7 +309,7 @@ impl VmHost for WebDomHost {
     }
 
     fn run_timers(&mut self, vm: &mut Vm) {
-        let (pending, rafs) = {
+        let (pending, rafs, limit) = {
             let mut st = self
                 .host_state
                 .lock()
@@ -317,6 +317,7 @@ impl VmHost for WebDomHost {
             (
                 std::mem::take(&mut st.timers),
                 std::mem::take(&mut st.raf_timers),
+                st.timer_task_limit,
             )
         };
         let now = self
@@ -324,8 +325,17 @@ impl VmHost for WebDomHost {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .now_ms;
+        // Fire at most `limit` due callbacks in this batch; the rest stay
+        // pending for the embedder's next spin (their side effects must not
+        // run past the task budget just because they were counted loosely).
+        let mut fired = 0_usize;
         for (id, due, interval, func) in pending {
-            if due <= now {
+            if due <= now && fired < limit {
+                fired += 1;
+                self.host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .timer_callbacks_fired += 1;
                 vm.queue_callback(func, Value::Undefined, Vec::new());
                 if interval > 0 {
                     let mut st = self
@@ -343,8 +353,21 @@ impl VmHost for WebDomHost {
                 st.timers.push((id, due, interval, func));
             }
         }
-        for (_, func) in rafs {
-            vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);
+        for (id, func) in rafs {
+            if fired < limit {
+                fired += 1;
+                self.host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .timer_callbacks_fired += 1;
+                vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);
+            } else {
+                let mut st = self
+                    .host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                st.raf_timers.push((id, func));
+            }
         }
     }
 }

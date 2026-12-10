@@ -269,6 +269,7 @@ impl Vm {
             ("setTimeout", 65_u16),
             ("clearTimeout", 66),
             ("setInterval", 67),
+            ("clearInterval", 66),
             ("postMessage", 450),
         ] {
             let k = self.heap.intern(name);

@@ -61,6 +61,12 @@ pub struct NativeHostState {
     /// DOMTokenList object handle -> tokens, used by its getters.
     pub class_lists: Vec<(ObjId, Vec<String>)>,
     pub timers: Vec<(u32, u64, u64, FuncId)>,
+    /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
+    /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
+    pub timer_task_limit: usize,
+    /// Cumulative timer/rAF callbacks fired; the runtime diffs it per batch
+    /// so worker deliveries never inflate the timer-task count (#1221).
+    pub timer_callbacks_fired: usize,
     /// window.postMessage queue drained as tasks by the event loop.
     pub message_queue: Vec<String>,
     pub next_timer: u32,
@@ -145,6 +151,8 @@ impl NativeHostState {
             class_list_proto: None,
             class_lists: Vec::new(),
             timers: Vec::new(),
+            timer_task_limit: usize::MAX,
+            timer_callbacks_fired: 0,
             message_queue: Vec::new(),
             now_ms: 0,
             next_timer: 1,

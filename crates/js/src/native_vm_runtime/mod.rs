@@ -154,10 +154,20 @@ impl JsRuntime {
         self.inner.host_state()
     }
 
-    /// Evaluates a classic script against the persistent realm and DOM document.
-    pub fn eval(&mut self, script: &str, _source_name: &str) -> Result<String, JsError> {
+    /// Applies the configured budget to the VM and starts a fresh step quota.
+    ///
+    /// The step counter is per top-level task (one script eval, one timer
+    /// batch): a timer callback must never inherit the tiny loop grant left
+    /// over from the inline script that scheduled it (#1215).
+    fn sync_budget(&mut self) {
         self.inner.vm.budget.max_steps = self.budget.loop_iterations.saturating_mul(16);
         self.inner.vm.budget.max_call_depth = self.budget.recursion_limit.max(64);
+        self.inner.vm.stats.steps = 0;
+    }
+
+    /// Evaluates a classic script against the persistent realm and DOM document.
+    pub fn eval(&mut self, script: &str, _source_name: &str) -> Result<String, JsError> {
+        self.sync_budget();
         match self.inner.eval(script) {
             Ok(out) => Ok(out),
             Err(err) => {
@@ -312,18 +322,41 @@ impl JsRuntime {
     }
 
     pub fn run_microtasks(&mut self) -> Result<(), JsError> {
+        self.sync_budget();
         self.inner.run_microtasks();
         self.inner.drain_ws_errors().map_err(map_vm_error)?;
         Ok(())
     }
 
     pub fn run_timers(&mut self) {
+        self.sync_budget();
         self.inner.run_timers();
     }
 
     pub fn run_tasks(&mut self, max_steps: usize) -> Result<usize, JsError> {
-        let had = self.pending_timers() + self.pending_animation_frames();
+        self.sync_budget();
+        let fired_before = self
+            .host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .timer_callbacks_fired;
+        {
+            let host = self.host_lock();
+            let mut st = host.lock().unwrap_or_else(PoisonError::into_inner);
+            st.timer_task_limit = max_steps;
+        }
         self.inner.run_timers();
+        {
+            let host = self.host_lock();
+            let mut st = host.lock().unwrap_or_else(PoisonError::into_inner);
+            st.timer_task_limit = usize::MAX;
+        }
+        let fired = self
+            .host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .timer_callbacks_fired
+            .saturating_sub(fired_before);
         self.inner.drain_ws_errors().map_err(map_vm_error)?;
         if let Some(message) = self.inner.vm.take_last_error_message() {
             self.inner
@@ -332,9 +365,11 @@ impl JsRuntime {
             return Err(JsError::Runtime(message));
         }
         // Dedicated workers live in their own VMs; pump their messages too
-        // (WHATWG HTML §10.2.2).
-        let workers = self.run_worker_tasks(max_steps)?;
-        Ok((had + workers).min(max_steps))
+        // (WHATWG HTML §10.2.2). Worker deliveries are not timer callbacks
+        // and must not consume the caller's timer-task budget (#1221), so
+        // only the fired timer/rAF count is reported.
+        let _ = self.run_worker_tasks(max_steps)?;
+        Ok(fired)
     }
 
     pub fn advance(&mut self, delta: Duration) -> Result<u64, JsError> {
@@ -343,6 +378,7 @@ impl JsRuntime {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .now_ms = self.virtual_now_ms;
+        self.sync_budget();
         self.inner.run_timers();
         Ok(self.virtual_now_ms)
     }
