@@ -80,14 +80,35 @@ IANA live (2 pasadas intercaladas): `styles` 2,42–2,49 s → **1,30–1,33 s**
 (1,87×); total 6,8–7,1 s → **6,1–6,6 s**; PNG md5 `455245…` idéntico en las
 cuatro pasadas.
 
+### Ronda 3: instrumentación de scripting y caché del sondeo de imágenes
+
+`MEGI_TRACE_PHASES=1` ahora desglosa `scripting` en carga de scripts, sondeo de
+imágenes y ejecución, y `images` en layout provisional, fetch y proceso. En
+tokio.rs: `scripting` 7,9 s = **load 3,1 s + probe 4,8 s + execute 0,004 s**;
+`images` 6,6 s = provisional 0,02 s + **fetch 5,69 s** + proceso 0,28 s (28 SVG).
+
+El sondeo dejaba las imágenes en la caché HTTP, pero el escenario `no-cache`
+obligaba a la fase de imágenes a revalidarlas **en serie** (27 entradas) y
+costaba 5,7 s. Se añadió una caché de página para respuestas no-CORS del sondeo:
+la fase de imágenes las consume directamente y ya no revalida.
+
+| tokio.rs | Antes | Ahora |
+|---|---:|---:|
+| `images` | 6,56 s | **0,72–1,05 s** |
+| total | 17,0 s | **12,2–14,3 s** |
+| PNG md5 | `ab8c68e2…` | `ab8c68e2…` (idéntico) |
+
+Acumulado de la sesión en tokio: 26,6 s → **12,2 s** (2,2×).
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles` y tokio 8,3 s en
-  `scripting` y 6,5 s en `images`. Las siguientes palancas son el intérprete JS,
-  el pool/multiplexación de conexiones, el scanner de preload en un solo pase y
-  el resto de la cascada (la pasada pre-script y la final siguen siendo
-  necesarias porque los scripts mutan el DOM).
+- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles`; tokio usa 7,6 s en
+  `scripting` (4,8 s de sondeo de imágenes y 3,1 s de carga de scripts) y 0,7 s
+  en `images`. Las siguientes palancas son solapar o hacer perezoso el sondeo,
+  unificar la ola de scripts+imágenes, el pool/multiplexación HTTP/2 y el
+  intérprete JS. La pasada de estilos pre-script y la final siguen siendo
+  necesarias porque los scripts mutan el DOM.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (193 tests) pasa.
