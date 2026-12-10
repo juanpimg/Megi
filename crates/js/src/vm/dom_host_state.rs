@@ -22,6 +22,10 @@ pub(super) struct XhrEntry {
     pub method: String,
     pub url: String,
     pub headers: Vec<(String, String)>,
+    /// `open(..., async=false)`: a failed synchronous send throws a
+    /// NetworkError instead of firing `error` (XHR §4.6; the Boa prelude
+    /// propagated the native bridge error the same way).
+    pub sync: bool,
 }
 
 #[cfg(any(feature = "js", feature = "native-vm"))]

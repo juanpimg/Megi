@@ -790,10 +790,19 @@ impl Vm {
                     .is_none_or(|h| h.call(420, Value::Undefined, &[], self).to_bool(&self.heap));
                 self.host = host;
                 if !allowed {
-                    return Err(VmError::Type(
+                    // CSP §4.2: a blocked eval()/Function throws an EvalError
+                    // (name/message readable by the catching script), not a
+                    // bare TypeError string.
+                    super::dom_interfaces::throw_named(
+                        self,
+                        "EvalError",
+                        "Content-Security-Policy: 'unsafe-eval' is required for eval/Function",
+                    );
+                    let error = self.last_error.take().unwrap_or(VmError::Type(
                         "Content-Security-Policy: 'unsafe-eval' is required for eval/Function"
                             .to_owned(),
                     ));
+                    return Err(error);
                 }
                 let val = if let Some(src) = args.first() {
                     let s = src.format(&self.heap);

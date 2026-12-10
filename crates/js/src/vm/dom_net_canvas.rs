@@ -184,6 +184,7 @@ fn create_xhr(state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
             method: "GET".to_owned(),
             url: String::new(),
             headers: Vec::new(),
+            sync: false,
         },
     );
     drop(st);
@@ -230,10 +231,12 @@ fn handle_xhr_method(
                 .first()
                 .map_or_else(|| "GET".to_owned(), |v| v.format(&vm.heap));
             let url = args.get(1).map_or_else(String::new, |v| v.format(&vm.heap));
+            let sync = args.get(2).is_some_and(|v| !v.to_bool(&vm.heap));
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(entry) = st.xhrs.get_mut(&xid) {
                 entry.method = method;
                 entry.url = url;
+                entry.sync = sync;
             }
             let rk = vm.heap.intern("readyState");
             vm.heap.set_prop(oid, rk, Value::Int(1));
@@ -260,10 +263,10 @@ fn handle_xhr_method(
                     let entry = st
                         .xhrs
                         .get(&xid)
-                        .map(|e| (e.method.clone(), e.url.clone(), e.headers.clone()));
+                        .map(|e| (e.method.clone(), e.url.clone(), e.headers.clone(), e.sync));
                     (st.fetch.clone(), entry)
                 };
-                if let (Some(fetch_fn), Some((method, url, headers))) = (prov, entry) {
+                if let (Some(fetch_fn), Some((method, url, headers, sync))) = (prov, entry) {
                     let body = args
                         .first()
                         .filter(|v| !matches!(v, Value::Undefined | Value::Null))
@@ -299,7 +302,18 @@ fn handle_xhr_method(
                             }
                         }
                         Err(_) => {
-                            if let Some(Value::Func(cb)) = prop_by_name(oid, "onerror", &vm.heap) {
+                            if sync {
+                                // Synchronous XHR: network/CSP/mixed-content
+                                // failures throw (XHR §4.6.3), they do not
+                                // silently complete with status 0.
+                                super::dom_interfaces::throw_named(
+                                    vm,
+                                    "NetworkError",
+                                    "Failed to execute 'send' on 'XMLHttpRequest': network error",
+                                );
+                            } else if let Some(Value::Func(cb)) =
+                                prop_by_name(oid, "onerror", &vm.heap)
+                            {
                                 vm.queue_callback(cb, this_val, Vec::new());
                             }
                         }
