@@ -36,7 +36,7 @@ impl WebDomHost {
 impl VmHost for WebDomHost {
     fn call(&mut self, id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
         let result = match id {
-            65 | 66 | 67 | 98 => {
+            65 | 66 | 67 | 98 | 450 => {
                 return super::dom_timers::handle_timer_api(id, args, &self.host_state, vm);
             }
             332 => {

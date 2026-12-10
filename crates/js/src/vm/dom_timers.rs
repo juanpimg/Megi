@@ -9,7 +9,8 @@ use super::dom_host_state::NativeHostState;
 use super::value::Value;
 
 /// Dispatches timer ids 65 (`setTimeout`), 66 (`clearTimeout`/
-/// `clearInterval`), 67 (`setInterval`) and 98 (`queueMicrotask`).
+/// `clearInterval`), 67 (`setInterval`), 98 (`queueMicrotask`) and 450
+/// (`window.postMessage`, HTML §9.4: queues a task for the event loop).
 pub(super) fn handle_timer_api(
     id: u16,
     args: &[Value],

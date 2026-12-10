@@ -408,6 +408,27 @@ fn var_arguments_rebinding_is_seen_by_nested_closures() {
 }
 
 #[test]
+fn window_postmessage_deliveries_are_counted_by_run_frame_tasks() {
+    // HTML §9.4: postMessage queues a task; run_frame_tasks must deliver
+    // one `message` event per queued entry and count each delivery.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "window.__n = 0; \
+             window.addEventListener('message', function () { \
+               window.__n += 1; \
+               if (window.__n < 1000) { window.postMessage('again', '*'); } \
+             }); \
+             window.postMessage('go', '*');",
+            "t",
+        )
+        .expect("postMessage script");
+    let delivered = runtime.run_frame_tasks(4).expect("frame tasks");
+    assert_eq!(delivered, 4);
+    assert_eq!(runtime.eval("window.__n", "t").expect("__n"), "4");
+}
+
+#[test]
 fn media_elements_expose_html_media_element_surface() {
     // HTMLMediaElement (§4.8) via the media prelude: instanceof chain,
     // canPlayType answers, and idle-state getters on a fresh element.
