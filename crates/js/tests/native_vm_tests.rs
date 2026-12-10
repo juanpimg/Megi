@@ -616,6 +616,70 @@ fn intersection_observer_rejects_invalid_root_margin() {
 }
 
 #[test]
+fn event_dispatch_runs_capture_target_bubble_phases() {
+    // WHATWG DOM §2.9: capture (window→parent), at-target (both kinds in
+    // registration order), bubble (parent→window, bubbling events only),
+    // with eventPhase 1/2/3 in listeners.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var log = []; \
+             var span = document.createElement('span'); \
+             var div = document.createElement('div'); \
+             div.appendChild(span); document.body.appendChild(div); \
+             var rec = function (name) { return function (e) { log.push(name + ':' + e.eventPhase); }; }; \
+             window.addEventListener('x', rec('win-cap'), true); \
+             div.addEventListener('x', rec('div-cap'), true); \
+             span.addEventListener('x', rec('span-bub')); \
+             span.addEventListener('x', rec('span-cap'), true); \
+             div.addEventListener('x', rec('div-bub')); \
+             window.addEventListener('x', rec('win-bub')); \
+             span.dispatchEvent(new Event('x', { bubbles: true })); \
+             log.join(',');",
+            "t",
+        )
+        .expect("capture script");
+    assert_eq!(
+        out,
+        "win-cap:1,div-cap:1,span-bub:2,span-cap:2,div-bub:3,win-bub:3"
+    );
+
+    // Non-bubbling events still capture, but do not bubble.
+    let out = runtime
+        .eval(
+            "var log2 = []; \
+             div.addEventListener('y', function () { log2.push('div-cap'); }, true); \
+             div.addEventListener('y', function () { log2.push('div-bub'); }); \
+             span.dispatchEvent(new Event('y')); \
+             log2.join(',');",
+            "t",
+        )
+        .expect("capture script 2");
+    assert_eq!(out, "div-cap");
+}
+
+#[test]
+fn event_stop_immediate_and_remove_listener() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var log = []; \
+             var el = document.createElement('div'); document.body.appendChild(el); \
+             var first = function (e) { log.push('first'); e.stopImmediatePropagation(); }; \
+             var second = function () { log.push('second'); }; \
+             el.addEventListener('z', first); \
+             el.addEventListener('z', second); \
+             el.dispatchEvent(new Event('z')); \
+             el.removeEventListener('z', second); \
+             el.dispatchEvent(new Event('z')); \
+             typeof el.removeEventListener + ',' + log.join(',');",
+            "t",
+        )
+        .expect("stopImmediate script");
+    assert_eq!(out, "function,first,first");
+}
+
+#[test]
 fn mutation_observer_reobserve_after_disconnect_still_delivers() {
     // disconnect() drops registrations, not the observer's callback:
     // observing again with the same observer must deliver mutations.

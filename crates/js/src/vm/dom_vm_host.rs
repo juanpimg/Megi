@@ -46,55 +46,91 @@ impl VmHost for WebDomHost {
                 let ty = args
                     .first()
                     .map_or_else(String::new, |v| v.format(&vm.heap));
+                let capture = listener_capture(args.get(2), &vm.heap);
                 let mut st = self
                     .host_state
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner);
                 let target = resolve_listener_target(this_val, &st, &vm.heap);
-                st.listeners.entry((target, ty)).or_default().push(func);
-                Value::Bool(true)
+                let entries = st.listeners.entry((target, ty)).or_default();
+                // DOM §2.5: duplicate (type, callback, capture) is ignored.
+                if !entries.iter().any(|(f, c)| *f == func && *c == capture) {
+                    entries.push((func, capture));
+                }
+                Value::Undefined
+            }
+            334 => {
+                // removeEventListener(type, callback, options)
+                let ty = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                if let Some(Value::Func(func)) = args.get(1).copied() {
+                    let capture = listener_capture(args.get(2), &vm.heap);
+                    let mut st = self
+                        .host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner);
+                    let target = resolve_listener_target(this_val, &st, &vm.heap);
+                    if let Some(entries) = st.listeners.get_mut(&(target, ty)) {
+                        entries.retain(|(f, c)| !(*f == func && *c == capture));
+                    }
+                }
+                Value::Undefined
             }
             333 => {
-                let st = self
-                    .host_state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                let target = resolve_listener_target(this_val, &st, &vm.heap);
-                let (ty, event_val) = match args.first().copied() {
-                    Some(Value::Obj(ev_oid)) => {
-                        let tkey = vm.heap.intern("type");
-                        let ty = vm
-                            .heap
-                            .get_prop(ev_oid, tkey)
-                            .map_or_else(String::new, |(v, _)| v.format(&vm.heap));
-                        (ty, Value::Obj(ev_oid))
-                    }
-                    other => {
-                        let ty = other.map_or_else(String::new, |v| v.format(&vm.heap));
-                        let ev = vm.heap.alloc_object(None);
-                        let tkey = vm.heap.intern("type");
-                        let tval = vm.heap.intern(&ty);
-                        vm.heap.set_prop(ev, tkey, Value::Str(tval));
-                        (ty, Value::Obj(ev))
+                // dispatchEvent(event): phased dispatch with capture, at
+                // target, and bubble listeners (DOM §2.9).
+                let data = {
+                    let st = self
+                        .host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner);
+                    let target = resolve_listener_target(this_val, &st, &vm.heap);
+                    match args.first().copied() {
+                        Some(Value::Obj(ev_oid)) => {
+                            let tkey = vm.heap.intern("type");
+                            let ty = vm
+                                .heap
+                                .get_prop(ev_oid, tkey)
+                                .map_or_else(String::new, |(v, _)| v.format(&vm.heap));
+                            let bubbles =
+                                super::dom_host_state::prop_by_name(ev_oid, "bubbles", &vm.heap)
+                                    .is_some_and(|v| v.to_bool(&vm.heap));
+                            Some((target, ev_oid, ty, bubbles))
+                        }
+                        // Legacy string form dispatchEvent("click"):
+                        // synthesize a minimal non-bubbling event object.
+                        other => {
+                            let ty = other.map_or_else(String::new, |v| v.format(&vm.heap));
+                            if ty.is_empty() {
+                                return Value::Undefined;
+                            }
+                            let ev = vm.heap.alloc_object(None);
+                            let tkey = vm.heap.intern("type");
+                            let tval = vm.heap.intern(&ty);
+                            vm.heap.set_prop(ev, tkey, Value::Str(tval));
+                            Some((target, ev, ty, false))
+                        }
                     }
                 };
-                let funcs = st
-                    .listeners
-                    .get(&(target, ty.clone()))
-                    .cloned()
-                    .unwrap_or_default();
-                drop(st);
-                for func in funcs {
-                    vm.queue_callback(func, this_val, vec![event_val]);
+                let Some((target, ev_oid, ty, bubbles)) = data else {
+                    return Value::Undefined;
+                };
+                match super::dom_events::dispatch_existing_event(
+                    vm,
+                    &self.doc,
+                    &self.host_state,
+                    target,
+                    ev_oid,
+                    &ty,
+                    bubbles,
+                ) {
+                    Ok(not_prevented) => Value::Bool(not_prevented),
+                    Err(error) => {
+                        vm.last_error = Some(error);
+                        Value::Undefined
+                    }
                 }
-                // IDL handler attribute (el.onclick = fn) on the wrapper.
-                if let Value::Obj(oid) = this_val
-                    && let Some(Value::Func(handler)) =
-                        super::dom_host_state::prop_by_name(oid, &format!("on{ty}"), &vm.heap)
-                {
-                    vm.queue_callback(handler, this_val, vec![event_val]);
-                }
-                Value::Bool(true)
             }
             352..=361 => {
                 // Sandboxed opaque-origin documents cannot access storage.
@@ -178,18 +214,23 @@ impl VmHost for WebDomHost {
                     .unwrap_or_else(PoisonError::into_inner)
                     .allow_eval,
             ),
-            431 | 432 => {
+            431 | 432 | 1070 => {
                 if let Value::Obj(ev_oid) = this_val {
-                    let allow = id == 432
+                    let allow = id != 431
                         || super::dom_host_state::prop_by_name(ev_oid, "cancelable", &vm.heap)
                             .is_none_or(|v| v.to_bool(&vm.heap));
                     if allow {
-                        let k = vm.heap.intern(if id == 431 {
-                            "defaultPrevented"
-                        } else {
-                            "__stopped"
-                        });
+                        let key_name = match id {
+                            431 => "defaultPrevented",
+                            432 => "__stopped",
+                            _ => "__stoppedImmediate",
+                        };
+                        let k = vm.heap.intern(key_name);
                         vm.heap.set_prop(ev_oid, k, Value::Bool(true));
+                        if id == 1070 {
+                            let sk = vm.heap.intern("__stopped");
+                            vm.heap.set_prop(ev_oid, sk, Value::Bool(true));
+                        }
                     }
                 }
                 Value::Undefined
@@ -370,38 +411,7 @@ impl VmHost for WebDomHost {
             .host_state
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        roots.push(Value::Obj(st.doc_obj));
-        roots.push(Value::Obj(st.global_obj));
-        roots.push(Value::Obj(st.node_proto));
-        if let Some(proto) = st.class_list_proto {
-            roots.push(Value::Obj(proto));
-        }
-        for funcs in st.listeners.values() {
-            roots.extend(funcs.iter().map(|func| Value::Func(*func)));
-        }
-        for &(_, _, _, func) in &st.timers {
-            roots.push(Value::Func(func));
-        }
-        for &(_, func) in &st.raf_timers {
-            roots.push(Value::Func(func));
-        }
-        for (observer, func) in &st.mutation_callbacks {
-            roots.push(Value::Obj(*observer));
-            roots.push(Value::Func(*func));
-        }
-        #[cfg(any(feature = "js", feature = "native-vm"))]
-        for observer in st.intersection_configs.keys() {
-            roots.push(Value::Obj(*observer));
-        }
-        for &(_, promise) in &st.when_defined {
-            roots.push(Value::Obj(promise));
-        }
-        for &(list, _) in &st.class_lists {
-            roots.push(Value::Obj(list));
-        }
-        for reaction in &st.custom_reactions {
-            roots.extend(reaction.args.iter().copied());
-        }
+        super::dom_host_state::listener_gc_roots(&st, roots);
     }
 
     fn run_timers(&mut self, vm: &mut Vm) {
@@ -468,5 +478,16 @@ impl VmHost for WebDomHost {
                 st.raf_timers.push((id, func));
             }
         }
+    }
+}
+
+/// `options` capture flag for add/removeEventListener: a boolean, or an
+/// options object with a truthy `capture` member (DOM §2.5).
+fn listener_capture(option: Option<&Value>, heap: &super::heap::Heap) -> bool {
+    match option {
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Obj(obj)) => super::dom_host_state::prop_by_name(*obj, "capture", heap)
+            .is_some_and(|v| v.to_bool(heap)),
+        _ => false,
     }
 }

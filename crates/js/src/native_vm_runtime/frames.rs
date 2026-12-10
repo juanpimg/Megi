@@ -84,7 +84,7 @@ pub(super) fn run_frame_tasks(
                 let ev = make_message_event(&mut frame.runtime.vm, json, origin);
                 for func in &funcs {
                     frame.runtime.vm.queue_callback(
-                        *func,
+                        func.0,
                         Value::Obj(frame.runtime.vm.global_obj),
                         vec![ev],
                     );
@@ -118,7 +118,7 @@ pub(super) fn run_frame_tasks(
             for func in &funcs {
                 parent_rt
                     .vm
-                    .queue_callback(*func, Value::Obj(parent_rt.vm.global_obj), vec![ev]);
+                    .queue_callback(func.0, Value::Obj(parent_rt.vm.global_obj), vec![ev]);
                 ran = ran.saturating_add(1);
             }
         }

@@ -354,14 +354,14 @@ pub(super) fn advance_and_queue(
         if let Value::Obj(object) = wrapper
             && let Some(Value::Func(handler)) = prop_by_name(object, &format!("on{ty}"), &vm.heap)
         {
-            funcs.push(handler);
+            funcs.push((handler, false));
         }
         if funcs.is_empty() {
             continue;
         }
         let ev = vm.heap.alloc_object(None);
         set_str(&mut vm.heap, ev, "type", ty);
-        for func in funcs {
+        for (func, _) in funcs {
             vm.queue_callback(func, wrapper, vec![Value::Obj(ev)]);
             queued += 1;
         }

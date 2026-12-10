@@ -81,7 +81,8 @@ pub struct NativeHostState {
     pub node_proto: ObjId,
     pub local_loaded: bool,
     pub session_loaded: bool,
-    pub listeners: HashMap<(ListenerTarget, String), Vec<FuncId>>,
+    /// (callback, capture) per (target, type); registration order kept.
+    pub listeners: HashMap<(ListenerTarget, String), Vec<(FuncId, bool)>>,
     /// Last observed slot distribution: slot node -> assigned nodes.
     pub slot_snapshot: Vec<(NodeId, Vec<NodeId>)>,
     /// Custom element definitions in definition order (WHATWG HTML §4.13).
@@ -448,5 +449,42 @@ pub(super) fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
         } else {
             doc.get_elements_by_tag_name(selector)
         }
+    }
+}
+
+/// GC roots for JS values held only by the host state (timer/listener
+/// callbacks and their closures, observer registrations, promises).
+pub(super) fn listener_gc_roots(st: &NativeHostState, roots: &mut Vec<Value>) {
+    roots.push(Value::Obj(st.doc_obj));
+    roots.push(Value::Obj(st.global_obj));
+    roots.push(Value::Obj(st.node_proto));
+    if let Some(proto) = st.class_list_proto {
+        roots.push(Value::Obj(proto));
+    }
+    for funcs in st.listeners.values() {
+        roots.extend(funcs.iter().map(|(func, _)| Value::Func(*func)));
+    }
+    for &(_, _, _, func) in &st.timers {
+        roots.push(Value::Func(func));
+    }
+    for &(_, func) in &st.raf_timers {
+        roots.push(Value::Func(func));
+    }
+    for (observer, func) in &st.mutation_callbacks {
+        roots.push(Value::Obj(*observer));
+        roots.push(Value::Func(*func));
+    }
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    for observer in st.intersection_configs.keys() {
+        roots.push(Value::Obj(*observer));
+    }
+    for &(_, promise) in &st.when_defined {
+        roots.push(Value::Obj(promise));
+    }
+    for &(list, _) in &st.class_lists {
+        roots.push(Value::Obj(list));
+    }
+    for reaction in &st.custom_reactions {
+        roots.extend(reaction.args.iter().copied());
     }
 }

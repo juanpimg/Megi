@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Document, NodeId};
 
+use super::dom_event_fields::{apply_extra_fields, set_bool, set_str};
 use super::dom_host_state::{ListenerTarget, NativeHostState, prop_by_name};
 use super::dom_interfaces::wrap_node_in;
 use super::heap::Heap;
@@ -64,51 +65,10 @@ pub(super) fn dispatch_ui_event_from_state(
         cancelable,
         extra,
     } = spec;
-    let mut path = vec![target];
-    if bubbles {
-        if let ListenerTarget::Node(mut cur) = target {
-            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-            loop {
-                match guard.try_node(cur).and_then(|n| n.parent) {
-                    Some(parent) => {
-                        if parent != guard.root() {
-                            path.push(ListenerTarget::Node(parent));
-                        }
-                        cur = parent;
-                    }
-                    // WHATWG DOM §2.9: the event path crosses shadow boundaries
-                    // from a shadow root to its host.
-                    None => match guard.shadow_host(cur) {
-                        Some(host) => {
-                            path.push(ListenerTarget::Node(host));
-                            cur = host;
-                        }
-                        None => break,
-                    },
-                }
-            }
-            path.push(ListenerTarget::Document);
-            path.push(ListenerTarget::Window);
-        } else if target == ListenerTarget::Document {
-            path.push(ListenerTarget::Window);
-        }
-    }
-
-    let (global_obj, doc_obj, node_proto, batches) = {
+    let path = propagation_path(doc, target);
+    let (global_obj, doc_obj, node_proto) = {
         let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-        let batches = path
-            .iter()
-            .map(|&t| {
-                (
-                    t,
-                    st.listeners
-                        .get(&(t, event_type.to_owned()))
-                        .cloned()
-                        .unwrap_or_default(),
-                )
-            })
-            .collect::<Vec<_>>();
-        (st.global_obj, st.doc_obj, st.node_proto, batches)
+        (st.global_obj, st.doc_obj, st.node_proto)
     };
 
     // The event object carries the interface prototype for its kind so
@@ -157,32 +117,137 @@ pub(super) fn dispatch_ui_event_from_state(
     set_bool(vm, ev, "bubbles", bubbles);
     set_bool(vm, ev, "cancelable", cancelable);
     set_bool(vm, ev, "defaultPrevented", false);
+    let phase_k = vm.heap.intern("eventPhase");
+    vm.heap.set_prop(ev, phase_k, Value::Int(0));
     let tk = vm.heap.intern("target");
     vm.heap.set_prop(ev, tk, target_val);
     let pdk = vm.heap.intern("preventDefault");
     vm.heap.set_prop(ev, pdk, Value::NativeFunc(431));
     let spk = vm.heap.intern("stopPropagation");
     vm.heap.set_prop(ev, spk, Value::NativeFunc(432));
+    let sipk = vm.heap.intern("stopImmediatePropagation");
+    vm.heap.set_prop(ev, sipk, Value::NativeFunc(1070));
     apply_extra_fields(vm, ev, extra);
+    fire_phases(vm, doc, state, &path, target, ev, event_type, bubbles)
+}
 
+/// The full propagation path for `target` (WHATWG DOM §2.9): target first,
+/// then ancestors (crossing shadow roots to their hosts), Document, Window.
+fn propagation_path(doc: &Arc<Mutex<Document>>, target: ListenerTarget) -> Vec<ListenerTarget> {
+    let mut path = vec![target];
+    if let ListenerTarget::Node(mut cur) = target {
+        let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        loop {
+            match guard.try_node(cur).and_then(|n| n.parent) {
+                Some(parent) => {
+                    if parent != guard.root() {
+                        path.push(ListenerTarget::Node(parent));
+                    }
+                    cur = parent;
+                }
+                None => match guard.shadow_host(cur) {
+                    Some(host) => {
+                        path.push(ListenerTarget::Node(host));
+                        cur = host;
+                    }
+                    None => break,
+                },
+            }
+        }
+        path.push(ListenerTarget::Document);
+        path.push(ListenerTarget::Window);
+    } else if target == ListenerTarget::Document {
+        path.push(ListenerTarget::Window);
+    }
+    path
+}
+
+/// Dispatches an existing (JS-created) event object at `target` through the
+/// same capture/target/bubble phases as internally generated events.
+pub(super) fn dispatch_existing_event(
+    vm: &mut Vm,
+    doc: &Arc<Mutex<Document>>,
+    state: &Arc<Mutex<NativeHostState>>,
+    target: ListenerTarget,
+    ev: ObjId,
+    event_type: &str,
+    bubbles: bool,
+) -> Result<bool, VmError> {
+    let sipk = vm.heap.intern("stopImmediatePropagation");
+    if vm.heap.get_prop(ev, sipk).is_none() {
+        vm.heap.set_prop(ev, sipk, Value::NativeFunc(1070));
+    }
+    let phase_k = vm.heap.intern("eventPhase");
+    if vm.heap.get_prop(ev, phase_k).is_none() {
+        vm.heap.set_prop(ev, phase_k, Value::Int(0));
+    }
+    let path = propagation_path(doc, target);
+    fire_phases(vm, doc, state, &path, target, ev, event_type, bubbles)
+}
+
+/// WHATWG DOM §2.9 invocation: capture phase (window down to the target's
+/// parent, capture listeners only, eventPhase 1), at-target (all listeners
+/// in registration order, phase 2), then the bubble phase (phase 3) for
+/// bubbling events. Returns `false` when default was prevented.
+#[allow(clippy::too_many_arguments)]
+fn fire_phases(
+    vm: &mut Vm,
+    doc: &Arc<Mutex<Document>>,
+    state: &Arc<Mutex<NativeHostState>>,
+    path: &[ListenerTarget],
+    target: ListenerTarget,
+    ev: ObjId,
+    event_type: &str,
+    bubbles: bool,
+) -> Result<bool, VmError> {
+    let (global_obj, doc_obj, node_proto, batches) = {
+        let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+        let batches = path
+            .iter()
+            .map(|&t| {
+                (
+                    t,
+                    st.listeners
+                        .get(&(t, event_type.to_owned()))
+                        .cloned()
+                        .unwrap_or_default(),
+                )
+            })
+            .collect::<Vec<_>>();
+        (st.global_obj, st.doc_obj, st.node_proto, batches)
+    };
     let ev_val = Value::Obj(ev);
     let cur_k = vm.heap.intern("currentTarget");
     let target_k = vm.heap.intern("target");
     let stop_k = vm.heap.intern("__stopped");
+    let stop_imm_k = vm.heap.intern("__stoppedImmediate");
     let dpk = vm.heap.intern("defaultPrevented");
+    let phase_k = vm.heap.intern("eventPhase");
     let target_node = match target {
         ListenerTarget::Node(nid) => Some(nid),
         _ => None,
     };
-
-    for (loc, funcs) in batches {
-        if vm
-            .heap
+    let stopped = |vm: &Vm, heap: &Heap| {
+        vm.heap
             .get_prop(ev, stop_k)
-            .is_some_and(|(v, _)| v.to_bool(&vm.heap))
-        {
+            .is_some_and(|(v, _)| v.to_bool(heap))
+    };
+    // (path index, eventPhase) in invocation order.
+    let mut sequence: Vec<(usize, i32)> = Vec::new();
+    for idx in (1..path.len()).rev() {
+        sequence.push((idx, 1));
+    }
+    sequence.push((0, 2));
+    if bubbles {
+        for idx in 1..path.len() {
+            sequence.push((idx, 3));
+        }
+    }
+    for (idx, phase) in sequence {
+        if stopped(vm, &vm.heap) {
             break;
         }
+        let loc = path[idx];
         let loc_val = match loc {
             ListenerTarget::Window => Value::Obj(global_obj),
             ListenerTarget::Document => Value::Obj(doc_obj),
@@ -206,26 +271,29 @@ pub(super) fn dispatch_ui_event_from_state(
             vm.heap.set_prop(ev, target_k, target_val);
         }
         vm.heap.set_prop(ev, cur_k, loc_val);
-        for func in funcs {
-            vm.call_callback_with_this(func, loc_val, vec![ev_val]);
+        vm.heap.set_prop(ev, phase_k, Value::Int(phase));
+        for (func, capture) in &batches[idx].1 {
+            if (phase == 1 && !capture) || (phase == 3 && *capture) {
+                continue;
+            }
+            vm.call_callback_with_this(*func, loc_val, vec![ev_val]);
             if let Some(err) = vm.last_error.take() {
                 return Err(err);
             }
+            if vm
+                .heap
+                .get_prop(ev, stop_imm_k)
+                .is_some_and(|(v, _)| v.to_bool(&vm.heap))
+            {
+                break;
+            }
         }
-        // IDL event handler attributes (onanimationstart, onclick, ...):
-        // the handler is a plain property on the (identity-cached) wrapper.
-        let on_key = vm.heap.intern(&format!("on{event_type}"));
-        if let Ok(Value::Func(handler)) = vm
-            .heap
-            .get_prop(
-                match loc_val {
-                    Value::Obj(o) => o,
-                    _ => continue,
-                },
-                on_key,
-            )
-            .map(|(v, _)| v)
-            .ok_or(())
+        // IDL event handler attributes (onclick, ...) are bubble-phase
+        // listeners; they never fire during capture.
+        if phase != 1
+            && let Value::Obj(object) = loc_val
+            && let Some(Value::Func(handler)) =
+                super::dom_host_state::prop_by_name(object, &format!("on{event_type}"), &vm.heap)
         {
             vm.call_callback_with_this(handler, loc_val, vec![ev_val]);
             if let Some(err) = vm.last_error.take() {
@@ -233,6 +301,8 @@ pub(super) fn dispatch_ui_event_from_state(
             }
         }
     }
+    vm.heap.set_prop(ev, phase_k, Value::Int(0));
+    vm.heap.set_prop(ev, cur_k, Value::Null);
     let prevented = vm
         .heap
         .get_prop(ev, dpk)
@@ -240,73 +310,6 @@ pub(super) fn dispatch_ui_event_from_state(
     Ok(!prevented)
 }
 
-fn apply_extra_fields(vm: &mut Vm, ev: ObjId, extra: &UiEventFields) {
-    match extra {
-        UiEventFields::Simple | UiEventFields::Focus => {}
-        UiEventFields::Keyboard {
-            key,
-            code,
-            ctrl_key,
-            shift_key,
-            alt_key,
-            meta_key,
-            repeat,
-        } => {
-            set_str(vm, ev, "key", key);
-            set_str(vm, ev, "code", code);
-            set_bool(vm, ev, "ctrlKey", *ctrl_key);
-            set_bool(vm, ev, "shiftKey", *shift_key);
-            set_bool(vm, ev, "altKey", *alt_key);
-            set_bool(vm, ev, "metaKey", *meta_key);
-            set_bool(vm, ev, "repeat", *repeat);
-        }
-        UiEventFields::Input { data, input_type } => {
-            if let Some(d) = data {
-                set_str(vm, ev, "data", d);
-            } else {
-                let k = vm.heap.intern("data");
-                vm.heap.set_prop(ev, k, Value::Null);
-            }
-            set_str(vm, ev, "inputType", input_type);
-        }
-        UiEventFields::Composition { data } => set_str(vm, ev, "data", data),
-        UiEventFields::Animation {
-            animation_name,
-            elapsed_time,
-            pseudo_element,
-        } => {
-            set_str(vm, ev, "animationName", animation_name);
-            let ek = vm.heap.intern("elapsedTime");
-            vm.heap.set_prop(ev, ek, Value::from_f64(*elapsed_time));
-            set_str(vm, ev, "pseudoElement", pseudo_element);
-        }
-        UiEventFields::Transition {
-            property_name,
-            elapsed_time,
-            pseudo_element,
-        } => {
-            set_str(vm, ev, "propertyName", property_name);
-            let ek = vm.heap.intern("elapsedTime");
-            vm.heap.set_prop(ev, ek, Value::from_f64(*elapsed_time));
-            set_str(vm, ev, "pseudoElement", pseudo_element);
-        }
-    }
-}
-
-fn set_str(vm: &mut Vm, obj: ObjId, key: &str, val: &str) {
-    let k = vm.heap.intern(key);
-    let v = vm.heap.intern(val);
-    vm.heap.set_prop(obj, k, Value::Str(v));
-}
-
-fn set_bool(vm: &mut Vm, obj: ObjId, key: &str, val: bool) {
-    let k = vm.heap.intern(key);
-    vm.heap.set_prop(obj, k, Value::Bool(val));
-}
-
-/// Drains queued dialog `toggle`/`close` events (recorded by the dialog
-/// methods, which run below the VM layer) into listener callbacks.
-/// Returns how many callbacks were queued.
 pub(super) fn drain_dialog_events(
     vm: &mut Vm,
     doc: &Arc<Mutex<Document>>,
@@ -341,7 +344,7 @@ pub(super) fn drain_dialog_events(
             && let Some(Value::Func(handler)) =
                 super::dom_host_state::prop_by_name(object, &format!("on{ty}"), &vm.heap)
         {
-            funcs.push(handler);
+            funcs.push((handler, false));
         }
         if funcs.is_empty() {
             continue;
@@ -350,7 +353,7 @@ pub(super) fn drain_dialog_events(
         let type_key = vm.heap.intern("type");
         let type_id = vm.heap.intern(ty);
         vm.heap.set_prop(ev, type_key, Value::Str(type_id));
-        for func in funcs {
+        for (func, _) in funcs {
             vm.queue_callback(func, wrapper, vec![Value::Obj(ev)]);
             queued += 1;
         }
@@ -383,6 +386,7 @@ pub(super) fn event_constructor(vm: &mut Vm, this_val: Value, args: &[Value]) ->
         ("cancelable", Value::Bool(cancelable)),
         ("composed", Value::Bool(composed)),
         ("defaultPrevented", Value::Bool(false)),
+        ("eventPhase", Value::Int(0)),
     ] {
         let key = vm.heap.intern(name);
         vm.heap.set_prop(obj, key, value);

@@ -72,7 +72,7 @@ pub(super) fn queue_slotchange_events(
                     .listeners
                     .get(&(ListenerTarget::Node(slot), "slotchange".to_owned()))
             {
-                pending.extend(listeners.iter().map(|&func| (func, slot)));
+                pending.extend(listeners.iter().map(|&(func, _)| (func, slot)));
             }
         }
     }

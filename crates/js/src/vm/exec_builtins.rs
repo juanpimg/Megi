@@ -1129,6 +1129,88 @@ impl Vm {
                     let elements = vec![Value::Int(0); length.min(1_000_000)];
                     return Value::Obj(self.heap.alloc_array(elements));
                 }
+                // dispatchEvent reroutes here so listeners dispatched from
+                // it can themselves call host natives (the host is taken
+                // while WebDomHost::call frames this dispatch).
+                if id == 333
+                    && let Some((state, document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    let data = {
+                        let st = state
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        let target = super::dom_host_state::resolve_listener_target(
+                            this_val, &st, &self.heap,
+                        );
+                        match owned.first().copied() {
+                            Some(Value::Obj(ev_oid)) => {
+                                let tkey = self.heap.intern("type");
+                                let ty = self
+                                    .heap
+                                    .get_prop(ev_oid, tkey)
+                                    .map_or_else(String::new, |(v, _)| v.format(&self.heap));
+                                let bubbles = super::dom_host_state::prop_by_name(
+                                    ev_oid, "bubbles", &self.heap,
+                                )
+                                .is_some_and(|v| v.to_bool(&self.heap));
+                                Some((target, ev_oid, ty, bubbles))
+                            }
+                            other => {
+                                let ty = other.map_or_else(String::new, |v| v.format(&self.heap));
+                                if ty.is_empty() {
+                                    None
+                                } else {
+                                    let ev = self.heap.alloc_object(None);
+                                    let tk = self.heap.intern("type");
+                                    let tv = self.heap.intern(&ty);
+                                    self.heap.set_prop(ev, tk, Value::Str(tv));
+                                    Some((target, ev, ty, false))
+                                }
+                            }
+                        }
+                    };
+                    let Some((target, ev_oid, ty, bubbles)) = data else {
+                        return Value::Undefined;
+                    };
+                    return match super::dom_events::dispatch_existing_event(
+                        self, &document, &state, target, ev_oid, &ty, bubbles,
+                    ) {
+                        Ok(not_prevented) => Value::Bool(not_prevented),
+                        Err(error) => {
+                            self.last_error = Some(error);
+                            Value::Undefined
+                        }
+                    };
+                }
+                // Event control natives run inside listeners dispatched
+                // from a host call (dispatchEvent), when `self.host` is
+                // taken: handle them here like custom elements above.
+                if matches!(id, 431 | 432 | 1070) {
+                    if let Value::Obj(ev_oid) = this_val {
+                        let cancelable = {
+                            let k = self.heap.intern("cancelable");
+                            self.heap
+                                .get_prop(ev_oid, k)
+                                .is_none_or(|(v, _)| v.to_bool(&self.heap))
+                        };
+                        let allow = id != 431 || cancelable;
+                        if allow {
+                            let key_name = match id {
+                                431 => "defaultPrevented",
+                                432 => "__stopped",
+                                _ => "__stoppedImmediate",
+                            };
+                            let k = self.heap.intern(key_name);
+                            self.heap.set_prop(ev_oid, k, Value::Bool(true));
+                            if id == 1070 {
+                                let sk = self.heap.intern("__stopped");
+                                self.heap.set_prop(ev_oid, sk, Value::Bool(true));
+                            }
+                        }
+                    }
+                    return Value::Undefined;
+                }
                 if id >= 52 {
                     let owned = args.to_vec();
                     let mut host = self.host.take();

@@ -432,6 +432,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("removeChild", 331),
         ("addEventListener", 332),
         ("dispatchEvent", 333),
+        ("removeEventListener", 334),
         ("insertBefore", 338),
         ("replaceChild", 339),
         ("cloneNode", 340),

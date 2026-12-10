@@ -20,6 +20,7 @@ mod dom_browser_apis;
 mod dom_builtins;
 mod dom_canvas_ops;
 mod dom_custom_elements;
+mod dom_event_fields;
 mod dom_events;
 mod dom_factories;
 mod dom_fetch;
