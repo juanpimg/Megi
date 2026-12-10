@@ -131,14 +131,42 @@ execute 0,11). Acumulado tokio: 26,6 s → 9,3–12,4 s (**2,1–2,9×**).
 
 **0/100 PNG con md5 distinto** respecto a la baseline original.
 
+### Ronda 5: HTTP/2 multiplexado en el sondeo
+
+`fetch_h2_same_origin_batch` abre **una** sesión TLS/HTTP-2 por origen y envía
+varios streams para el sondeo de imágenes, en vez de un handshake por recurso.
+Solo aplica a grupos no-CORS, sin cookies/proxy/range, con URLs HTTPS
+deduplicadas; cualquier 3xx o error hace fallback al loader normal. El sondeo de
+tokio pasa de 4,8 s a **0,27 s** (17,7×) y el total de 9,3–12,4 s a **5,7–7,4 s**.
+IANA mantiene ~6,0–6,9 s y el sondeo baja a 0,11 s. md5 de tokio `ab8c68e2…` e
+IANA `455245…`, idénticos.
+
+### Comparación directa con Chrome y Firefox
+
+`tools/browser_bench.py` lanza cada navegador headless con captura 1024×768 en
+la misma máquina y mide pared, incluido el arranque; `about:blank` da el suelo
+de arranque (≈4,0 s Chrome, ≈4,4 s Firefox). Ejecución de referencia (1 pasada;
+el perfil de Chrome es nuevo y la red varía):
+
+| Sitio | Chrome | Firefox | Megi |
+|---|---:|---:|---:|
+| example.com | 4,32 s | 5,38 s | **0,27 s** |
+| tokio.rs | 6,3–29,0 s | 7,6–9,3 s | **5,7–6,4 s** |
+| iana.org/domains/root/db | 40,6 s | 22,1 s | **6,0–6,7 s** |
+
+Descontando el arranque, Megi es comparable a Chrome/Firefox en `example.com`,
+queda por detrás de Chrome en tokio y es más rápido que ambos en IANA en esta
+máquina. No es un benchmark riguroso: Chrome headless varía mucho (6,3–29 s en
+tokio) y el perfil/caché no se controla entre navegadores.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles`; tokio usa
-  5,1–8,3 s en `scripting` (red de scripts y sondeo solapados) y 0,6–0,8 s en
-  `images`. Las siguientes palancas son el pool/multiplexación HTTP/2, el
-  intérprete JS y el resto de la cascada (la pasada pre-script y la final siguen
-  siendo necesarias porque los scripts mutan el DOM).
+- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles`; tokio usa ~2,8 s en
+  `scripting` (carga de scripts) y 0,5 s en `images`. Las siguientes palancas son
+  extender el batch HTTP/2 a scripts/loader principal, el intérprete JS y el
+  resto de la cascada. La comparación con Chrome/Firefox es de pared y no
+  controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (193 tests) pasa.
