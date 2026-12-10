@@ -199,6 +199,14 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 &mut vm.heap,
             ),
+            id @ (560..=562) => super::dom_node_extras::handle_client_rect_api(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                &mut vm.heap,
+            ),
             id @ (401..=419 | 427..=430) => super::dom_net_canvas::handle_net_canvas_api(
                 id,
                 this_val,

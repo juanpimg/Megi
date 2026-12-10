@@ -23,6 +23,7 @@ mod dom_host_state;
 mod dom_interface_api;
 mod dom_interfaces;
 mod dom_net_canvas;
+mod dom_node_extras;
 mod dom_node_ops;
 mod dom_providers;
 pub mod dom_runtime;

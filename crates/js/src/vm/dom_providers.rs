@@ -48,6 +48,7 @@ pub(super) fn install_provider_apis(
         let k = heap.intern(name);
         heap.set_prop(node_proto, k, Value::NativeFunc(id));
     }
+    super::dom_node_extras::install_node_extras(heap, node_proto);
     install_accessor(heap, node_proto, "offsetWidth", Some(384), None);
     install_accessor(heap, node_proto, "offsetHeight", Some(385), None);
 
