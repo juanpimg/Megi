@@ -132,7 +132,7 @@ impl<'a> Parser<'a> {
                 };
             } else if self.cur.kind == TokenKind::LBracket {
                 self.advance()?;
-                let idx = self.parse_expr(0)?;
+                let idx = self.parse_comma_expr()?;
                 self.expect(TokenKind::RBracket)?;
                 callee = Expr::Index {
                     object: Box::new(callee),
@@ -191,7 +191,7 @@ impl<'a> Parser<'a> {
             }
             if self.cur.kind == TokenKind::LBracket {
                 self.advance()?;
-                let index = self.parse_expr(0)?;
+                let index = self.parse_comma_expr()?;
                 self.expect(TokenKind::RBracket)?;
                 return Ok(Some(Expr::OptionalIndex {
                     object: Box::new(lhs.clone()),
@@ -244,7 +244,7 @@ impl<'a> Parser<'a> {
             }
             TokenKind::LBracket => {
                 self.advance()?;
-                let idx = self.parse_expr(0)?;
+                let idx = self.parse_comma_expr()?;
                 self.expect(TokenKind::RBracket)?;
                 Ok(Some(Expr::Index {
                     object: Box::new(lhs.clone()),
@@ -394,6 +394,15 @@ impl<'a> Parser<'a> {
         Ok(Expr::Array(items))
     }
 
+    /// Parses a comma sequence inside a computed member index (§12.3.1).
+    fn parse_comma_expr(&mut self) -> Result<Expr, VmError> {
+        let mut expr = self.parse_expr(0)?;
+        while self.eat(TokenKind::Comma)? {
+            expr = self.parse_expr(0)?;
+        }
+        Ok(expr)
+    }
+
     fn parse_object_literal(&mut self) -> Result<Expr, VmError> {
         self.advance()?;
         let mut entries = Vec::new();
@@ -473,6 +482,11 @@ impl<'a> Parser<'a> {
                 TokenKind::String => {
                     let tok = self.advance()?;
                     (unescape_string(self.slice(tok.span)), false)
+                }
+                // ES2020 §12.2.1: keywords are valid property names.
+                TokenKind::True | TokenKind::False | TokenKind::Null => {
+                    let tok = self.advance()?;
+                    (decode_identifier(self.slice(tok.span)), false)
                 }
                 _ => {
                     return Err(VmError::Syntax {
