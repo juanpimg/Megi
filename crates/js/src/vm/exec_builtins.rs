@@ -120,6 +120,8 @@ impl Vm {
         let values_fn = self.heap.intern("values");
         self.heap
             .set_prop(obj_ctor, values_fn, Value::NativeFunc(118));
+        let is_fn = self.heap.intern("is");
+        self.heap.set_prop(obj_ctor, is_fn, Value::NativeFunc(522));
         let has_own_fn = self.heap.intern("hasOwn");
         self.heap
             .set_prop(obj_ctor, has_own_fn, Value::NativeFunc(124));
@@ -351,6 +353,20 @@ impl Vm {
             } else {
                 Value::Str(self.heap.intern(&value.format(&self.heap)))
             };
+        }
+        if id == 521 {
+            let description = match this_val {
+                Value::Obj(object) => self
+                    .heap
+                    .find_prop_name(object, "__symbolDesc")
+                    .map(|value| value.format(&self.heap))
+                    .unwrap_or_default(),
+                _ => String::new(),
+            };
+            return Value::Str(self.heap.intern(&format!("Symbol({description})")));
+        }
+        if id == 522 {
+            return object_builtin(id, this_val, args, &mut self.heap);
         }
         if id == 517 {
             let Value::Obj(object) = this_val else {

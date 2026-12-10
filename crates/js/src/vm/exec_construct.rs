@@ -224,6 +224,13 @@ impl Vm {
                 let id = self.heap.alloc_object(None);
                 let key = self.heap.intern("__megiSymbol");
                 self.heap.set_prop(id, key, Value::Bool(true));
+                let description = args
+                    .first()
+                    .map_or_else(String::new, |value| value.format(&self.heap));
+                let description_key = self.heap.intern("__symbolDesc");
+                let description_id = self.heap.intern(&description);
+                self.heap
+                    .set_prop(id, description_key, Value::Str(description_id));
                 Value::Obj(id)
             }
             259 => {

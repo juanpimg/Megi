@@ -628,6 +628,10 @@ impl Vm {
                         chunk.ic_slots[ic_idx as usize].slot = slot;
                     }
                     found
+                } else if self.heap.get_str(key) == "toString"
+                    && self.heap.find_prop_name(obj_id, "__megiSymbol").is_some()
+                {
+                    Value::NativeFunc(521)
                 } else if self.heap.get_str(key) == "hasOwnProperty" {
                     Value::NativeFunc(517)
                 } else {

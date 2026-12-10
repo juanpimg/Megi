@@ -10,6 +10,18 @@ use super::value::{Accessor, ObjId, StrId, Value};
 /// Dispatches ids 39 (`assign`), 116 (`fromEntries`) and 117 (`entries`).
 pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
     match id {
+        522 => {
+            let a = args.first().copied().unwrap_or(Value::Undefined);
+            let b = args.get(1).copied().unwrap_or(Value::Undefined);
+            let same = if a.strict_eq(b) {
+                let x = a.to_f64(heap);
+                let y = b.to_f64(heap);
+                x != 0.0 || y != 0.0 || x.is_sign_negative() == y.is_sign_negative()
+            } else {
+                a.to_f64(heap).is_nan() && b.to_f64(heap).is_nan()
+            };
+            return Value::Bool(same);
+        }
         116 => {
             let obj = heap.alloc_object(None);
             let pairs: Vec<(String, Value)> = if let Some(Value::Obj(entries)) =
