@@ -4684,8 +4684,8 @@ crates/js/src/native_vm_runtime/module_scan/asi.rs	177	src	F2	opencode-agent	202
 crates/js/src/native_vm_runtime/module_scan/comma_break.rs	132	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/modules.rs	394	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/providers.rs	466	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/native_vm_runtime/service_worker.rs	430	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/native_vm_runtime/service_worker_nav.rs	182	src	F2	opencode-agent	2026-12-11	covered		
+crates/js/src/native_vm_runtime/service_worker.rs	461	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/native_vm_runtime/service_worker_nav.rs	151	src	F2	opencode-agent	2026-12-11	covered		
 crates/js/src/native_vm_runtime/types.rs	268	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/workers.rs	374	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/native_vm_runtime/ws_poll.rs	84	src	F2	opencode-agent	2026-12-10	covered		
