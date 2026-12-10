@@ -104,6 +104,7 @@ pub(crate) fn run_resource_stage<'a>(
             (Arc::new(collection), summary, fonts)
         }
     };
+    let collect_done = Instant::now();
 
     // Inline `<svg>` elements become synthetic `<img>` data URLs after scripts (so DOM
     // mutations are honored) and before style resolution/layout; the existing SVG image
@@ -124,6 +125,7 @@ pub(crate) fn run_resource_stage<'a>(
     };
     warnings.extend(inline_svg_report.warnings.iter().cloned());
     warnings.extend(style_warnings);
+    let inline_done = Instant::now();
     // WHATWG DOM §4.8.6: shadow trees attached by scripts become regular
     // children so the style/layout/paint passes below see them. No-op unless
     // the document actually hosts a shadow root.
@@ -163,7 +165,16 @@ pub(crate) fn run_resource_stage<'a>(
                 .resolved_threads(options.parallel_threads),
         )
     };
+    let resolve_done = Instant::now();
     let styles_time = styles_start.elapsed();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "styles final: collection={:?} inline_svg={:?} resolve={:?} total={styles_time:?}",
+            collect_done.duration_since(styles_start),
+            inline_done.duration_since(collect_done),
+            resolve_done.duration_since(inline_done),
+        );
+    }
 
     super::final_stage::trace_phase("styles");
     let fonts_start = Instant::now();

@@ -111,6 +111,7 @@ pub(crate) fn run_script_stage<'a>(
         let pre_start = Instant::now();
         let stylesheet_signature_before = stylesheet_signature(&document);
         let pre_dom_sig = style_dom_signature(&document);
+        let collect_started = Instant::now();
         if let Ok(super::imports::AuthorsCollected {
             collection,
             summary,
@@ -127,7 +128,9 @@ pub(crate) fn run_script_stage<'a>(
             &mut pre_warnings,
         ) {
             styles_fetch = fetch_time;
+            let collect_time = collect_started.elapsed();
             let collection = Arc::new(collection);
+            let resolve_started = Instant::now();
             let (base_styles, base_pseudos) = resolve_base_styles_with_state_parallel(
                 &document,
                 &collection,
@@ -140,6 +143,7 @@ pub(crate) fn run_script_stage<'a>(
                     .execution_profile
                     .resolved_threads(options.parallel_threads),
             );
+            let resolve_time = resolve_started.elapsed();
             let base_styles_arc = Arc::new(base_styles);
             let base_pseudos_arc = Arc::new(base_pseudos);
             *cached_post_styles.lock().unwrap_or_else(|p| p.into_inner()) =
@@ -149,6 +153,7 @@ pub(crate) fn run_script_stage<'a>(
                     styles: Arc::clone(&base_styles_arc),
                     pseudo_styles: Arc::clone(&base_pseudos_arc),
                 });
+            let finalize_started = Instant::now();
             if needs_pre_script_finalization(&document, &collection) {
                 let mut finalized = (*base_styles_arc).clone();
                 let mut finalized_pseudos = (*base_pseudos_arc).clone();
@@ -173,6 +178,14 @@ pub(crate) fn run_script_stage<'a>(
                 }
             }
             reusable_stylesheets = Some((collection, summary, fonts, stylesheet_signature_before));
+            if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+                eprintln!(
+                    "styles pre-script: collect={collect_time:?} resolve={resolve_time:?} \
+                     finalize={:?} fetch={styles_fetch:?} total={:?}",
+                    finalize_started.elapsed(),
+                    pre_start.elapsed()
+                );
+            }
         }
         styles_pre_script = pre_start.elapsed().saturating_sub(styles_fetch);
     }
