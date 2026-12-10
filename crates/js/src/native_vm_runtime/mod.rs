@@ -2,6 +2,8 @@
 //! `--no-default-features --features native-vm`.
 
 mod frames;
+mod module_dynamic;
+mod module_rewrite;
 mod module_scan;
 pub mod modules;
 mod providers;
