@@ -616,6 +616,42 @@ fn intersection_observer_rejects_invalid_root_margin() {
 }
 
 #[test]
+fn compound_assignment_evaluates_target_reference_once() {
+    // ECMA-262 §13.15.2/§13.15.3: the LHS reference (base + key) is
+    // evaluated once, before the RHS, for both plain and compound
+    // assignment and for ++/--.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        (
+            "var o = {x: 1}; var c = 0; function getO() { c++; return o; } getO().x += 5; c + ',' + o.x",
+            "1,6",
+        ),
+        (
+            "var a = [1]; var c = 0; function idx() { c++; return 0; } a[idx()] += 10; c + ',' + a[0]",
+            "1,11",
+        ),
+        (
+            "var o2 = {x: 1}; var c2 = 0; function getO2() { c2++; return o2; } getO2().x++; c2 + ',' + o2.x",
+            "1,2",
+        ),
+        (
+            "var oo = {}; var log = ''; function base() { log += 'b'; return oo; } function rhs() { log += 'r'; return 9; } base().x = rhs(); log + ',' + oo.x",
+            "br,9",
+        ),
+        (
+            "var o3 = {x: 1}; var log3 = ''; function b3() { log3 += 'b'; return o3; } function r3() { log3 += 'r'; return 10; } b3().x += r3(); log3 + ',' + o3.x",
+            "br,11",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("assign script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn legacy_octal_literals_and_split_empty_separator() {
     // Annex B legacy octal (sloppy): 0123 = 83; 08/09 stay decimal.
     // String split("") splits into UTF-16 code units.

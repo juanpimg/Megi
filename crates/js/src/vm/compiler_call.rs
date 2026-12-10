@@ -6,6 +6,14 @@ use super::bytecode::Op;
 use super::compiler::Compiler;
 use super::fused::{WithDstLhs, integer_literal, local_assign_op, local_local_op};
 use super::token::VmError;
+use super::value::StrId;
+
+/// An evaluated assignment reference held across RHS evaluation.
+enum TargetRef {
+    Ident(String),
+    Member { obj: u16, key: StrId, ic: u16 },
+    Index { obj: u16, idx: u16 },
+}
 
 impl<'a> Compiler<'a> {
     pub(super) fn compile_logical(
@@ -110,8 +118,11 @@ impl<'a> Compiler<'a> {
             return Ok(());
         }
         if op == AssignOp::Assign {
+            // ECMA-262 §13.15.2: the LHS reference is evaluated before
+            // the RHS, and only once.
+            let reference = self.eval_target_ref(target)?;
             self.compile_expr_into(value, dst)?;
-            self.write_target(target, dst)?;
+            self.write_ref(&reference, dst)?;
             return Ok(());
         }
         if let AssignTarget::Ident(name) = target
@@ -124,7 +135,8 @@ impl<'a> Compiler<'a> {
         }
         let cur = self.alloc_temp();
         let rhs = self.alloc_temp();
-        self.read_target(target, cur)?;
+        let reference = self.eval_target_ref(target)?;
+        self.read_ref(&reference, cur)?;
         self.compile_expr_into(value, rhs)?;
         let compound = match op {
             AssignOp::AddAssign => Op::Add { dst, lhs: cur, rhs },
@@ -138,7 +150,7 @@ impl<'a> Compiler<'a> {
             AssignOp::Assign => unreachable!(),
         };
         self.chunk.emit(compound);
-        self.write_target(target, dst)
+        self.write_ref(&reference, dst)
     }
 
     pub(super) fn compile_update(
@@ -150,7 +162,8 @@ impl<'a> Compiler<'a> {
     ) -> Result<(), VmError> {
         let cur = self.alloc_temp();
         let next = self.alloc_temp();
-        self.read_target(target, cur)?;
+        let reference = self.eval_target_ref(target)?;
+        self.read_ref(&reference, cur)?;
         let op = if increment {
             Op::AddImm {
                 dst: next,
@@ -165,7 +178,7 @@ impl<'a> Compiler<'a> {
             }
         };
         self.chunk.emit(op);
-        self.write_target(target, next)?;
+        self.write_ref(&reference, next)?;
         self.chunk.emit(Op::Move {
             dst,
             src: if prefix { next } else { cur },
@@ -173,51 +186,79 @@ impl<'a> Compiler<'a> {
         Ok(())
     }
 
-    pub(super) fn read_target(&mut self, target: &AssignTarget, dst: u16) -> Result<(), VmError> {
+    /// An evaluated assignment target reference: base (and key/index)
+    /// compiled once into temps, reused for the read and the write
+    /// (ECMA-262 §13.15.2 evaluation order, single evaluation).
+    fn eval_target_ref(&mut self, target: &AssignTarget) -> Result<TargetRef, VmError> {
         match target {
-            AssignTarget::Ident(name) => self.load_ident_into(name, dst),
+            AssignTarget::Ident(name) => Ok(TargetRef::Ident(name.clone())),
             AssignTarget::Member { object, prop } => {
                 let obj = self.alloc_temp();
                 self.compile_expr_into(object, obj)?;
                 let key = self.heap.intern(prop);
                 let ic = self.chunk.alloc_ic();
-                self.chunk.emit(Op::GetProp { dst, obj, key, ic });
+                Ok(TargetRef::Member { obj, key, ic })
             }
             AssignTarget::Index { object, index } => {
                 let obj = self.alloc_temp();
                 let idx = self.alloc_temp();
                 self.compile_expr_into(object, obj)?;
                 self.compile_expr_into(index, idx)?;
-                self.chunk.emit(Op::GetIndex { dst, obj, idx });
+                Ok(TargetRef::Index { obj, idx })
             }
         }
-        Ok(())
     }
 
-    pub(super) fn write_target(&mut self, target: &AssignTarget, src: u16) -> Result<(), VmError> {
-        match target {
-            AssignTarget::Ident(name) => self.store_ident(name, src),
-            AssignTarget::Member { object, prop } => {
-                let obj = self.alloc_temp();
-                self.compile_expr_into(object, obj)?;
-                let key = self.heap.intern(prop);
-                let ic = self.chunk.alloc_ic();
-                self.chunk.emit(Op::SetProp {
-                    obj,
-                    key,
-                    val: src,
-                    ic,
-                });
+    fn read_ref(&mut self, reference: &TargetRef, dst: u16) -> Result<(), VmError> {
+        match reference {
+            TargetRef::Ident(name) => {
+                self.load_ident_into(name, dst);
+                Ok(())
             }
-            AssignTarget::Index { object, index } => {
-                let obj = self.alloc_temp();
-                let idx = self.alloc_temp();
-                self.compile_expr_into(object, obj)?;
-                self.compile_expr_into(index, idx)?;
-                self.chunk.emit(Op::SetIndex { obj, idx, val: src });
+            TargetRef::Member { obj, key, ic } => {
+                self.chunk.emit(Op::GetProp {
+                    dst,
+                    obj: *obj,
+                    key: *key,
+                    ic: *ic,
+                });
+                Ok(())
+            }
+            TargetRef::Index { obj, idx } => {
+                self.chunk.emit(Op::GetIndex {
+                    dst,
+                    obj: *obj,
+                    idx: *idx,
+                });
+                Ok(())
             }
         }
-        Ok(())
+    }
+
+    fn write_ref(&mut self, reference: &TargetRef, src: u16) -> Result<(), VmError> {
+        match reference {
+            TargetRef::Ident(name) => {
+                self.store_ident(name, src);
+                Ok(())
+            }
+            TargetRef::Member { obj, key, ic } => {
+                self.chunk.emit(Op::SetProp {
+                    obj: *obj,
+                    key: *key,
+                    val: src,
+                    ic: *ic,
+                });
+                Ok(())
+            }
+            TargetRef::Index { obj, idx } => {
+                self.chunk.emit(Op::SetIndex {
+                    obj: *obj,
+                    idx: *idx,
+                    val: src,
+                });
+                Ok(())
+            }
+        }
     }
 
     pub(super) fn compile_call(
