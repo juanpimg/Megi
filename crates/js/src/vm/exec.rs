@@ -413,6 +413,7 @@ impl Vm {
         };
         self.regs.resize(new_base + num_regs, Value::Undefined);
         self.regs[scratch] = Value::Undefined;
+        let arguments = self.heap.alloc_array(args.clone());
         for (index, arg) in args.into_iter().enumerate() {
             if index < num_regs {
                 self.regs[new_base + index] = arg;
@@ -430,7 +431,7 @@ impl Vm {
             func_id: Some(func_id),
             construct_obj: None,
             new_target: Value::Undefined,
-            arguments: None,
+            arguments: Some(arguments),
         });
         while self.frames.len() > caller_depth {
             let Some(&frame) = self.frames.last() else {

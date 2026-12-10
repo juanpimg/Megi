@@ -42,6 +42,40 @@ impl Vm {
                 // §7.1.1 step 6.d: an object result from @@toPrimitive throws.
                 return Err(self.type_error_value("Cannot convert object to primitive value"));
             }
+            Some(Value::Accessor(accessor)) => {
+                let exotic = self.invoke_getter(accessor, value);
+                if self.call_aborted() {
+                    return Ok(Value::Undefined);
+                }
+                match exotic {
+                    Value::Func(func) => {
+                        let hint = Value::Str(self.heap.intern("default"));
+                        let result = self.call_callback_with_this(func, value, vec![hint]);
+                        if self.call_aborted() {
+                            return Ok(Value::Undefined);
+                        }
+                        if self.is_primitive(result) {
+                            return Ok(result);
+                        }
+                        return Err(
+                            self.type_error_value("Cannot convert object to primitive value")
+                        );
+                    }
+                    Value::NativeFunc(native_id) => {
+                        let result = self.call_native(native_id, value, 0, 0);
+                        if self.call_aborted() {
+                            return Ok(Value::Undefined);
+                        }
+                        if self.is_primitive(result) {
+                            return Ok(result);
+                        }
+                        return Err(
+                            self.type_error_value("Cannot convert object to primitive value")
+                        );
+                    }
+                    _ => return Err(self.type_error_value("@@toPrimitive is not a function")),
+                }
+            }
             Some(Value::NativeFunc(native_id)) => {
                 let result = self.call_native(native_id, value, 0, 0);
                 if self.call_aborted() {
