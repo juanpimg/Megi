@@ -211,10 +211,12 @@ impl<'a> Compiler<'a> {
                 self.chunk.emit(Op::NewObject(dst));
                 let val_reg = self.alloc_temp();
                 for (k, v) in entries {
-                    self.compile_expr_into(v, val_reg)?;
                     if k == "\u{0}spread" {
+                        self.compile_strict_ref(v, val_reg)?;
                         self.chunk.emit(Op::SpreadObject { dst, src: val_reg });
                         continue;
+                    } else {
+                        self.compile_expr_into(v, val_reg)?;
                     }
                     if let Some(name) = k.strip_prefix("\u{0}get:") {
                         let key = self.heap.intern(name);
