@@ -36,6 +36,10 @@ pub(super) fn install_web_apis(
     install_location(heap, global_obj, url);
 
     let doc_obj = install_document_global(heap, global_obj, url);
+    // HTML §7.3.3: `document.defaultView` is the realm's WindowProxy. Without
+    // it, `ownerDocument.defaultView.getComputedStyle(...)` throws in scripts.
+    let default_view = heap.intern("defaultView");
+    heap.set_prop(doc_obj, default_view, Value::Obj(global_obj));
     for (name, id) in [("write", 362_u16), ("writeln", 363)] {
         let k = heap.intern(name);
         heap.set_prop(doc_obj, k, Value::NativeFunc(id));
