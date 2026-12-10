@@ -175,12 +175,13 @@ pub fn parse_fragment_with_options(
 /// children to `doc.root()` (WHATWG HTML §13.4 fragment parsing).
 ///
 /// This is the in-place building block used by [`crate::set_inner_html`],
-/// [`crate::set_outer_html`] and [`crate::document_write`]: it avoids creating a temporary
-/// document and copying nodes between arenas (the input is cloned into a temporary arena so a
-/// parser panic cannot erase the caller's DOM, #1454). Existing document content is left untouched;
-/// the new fragment children are appended as the last children of the document root (the
-/// caller usually moves them under the target element). Returns the
-/// [`LimitViolations`] hit while parsing the fragment.
+/// [`crate::set_outer_html`] and [`crate::document_write`]. The fragment is parsed into a
+/// temporary arena and only the new subtree is imported, so the cost is `O(fragment)`
+/// instead of cloning the whole caller document. A parser panic cannot erase the caller's
+/// DOM (#1454), and a failed import rolls back every node appended in this call. Existing
+/// document content is left untouched; the new fragment roots are appended as the last
+/// children of the document root (the caller usually moves them under the target element).
+/// Returns the [`LimitViolations`] hit while parsing or importing the fragment.
 pub fn parse_fragment_into(
     doc: &mut Document,
     input: &str,
@@ -189,34 +190,51 @@ pub fn parse_fragment_into(
     scripting_enabled: bool,
     options: &ParseOptions,
 ) -> LimitViolations {
-    // Parse into a clone: `doc` itself is never moved out, so a panic inside the parser
-    // leaves the caller's DOM completely intact (#1454).
-    let existing = doc.clone();
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let tb = TreeBuilder::with_document(scripting_enabled, *options, existing);
-        let tb = run_fragment_parser(
-            tb,
+    // Parse in a fresh arena first: a panic leaves the caller's DOM completely intact.
+    let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        parse_fragment_with_options(
             input,
             context_namespace,
             context_local_name,
             scripting_enabled,
             options,
-        );
-        let TreeBuilder {
-            doc: parsed,
-            limit_violations,
-            ..
-        } = tb;
-        (parsed, limit_violations)
+        )
+    }));
+    let Ok(outcome) = parsed else {
+        return LimitViolations::default();
+    };
+    let limit_violations = outcome.limit_violations;
+    // The caller refuses a partial fragment, so skip the import altogether.
+    if !limit_violations.is_empty() {
+        return limit_violations;
+    }
+    let fragment = outcome.document;
+    let fragment_children: Vec<megi_core::NodeId> = fragment.children(fragment.root()).collect();
+    let target = doc.root();
+    let mut imported: Vec<megi_core::NodeId> = Vec::new();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        for child in fragment_children {
+            let cloned = doc.clone_node_into(&fragment, child, true)?;
+            imported.push(cloned);
+            if !doc.append_child(target, cloned) {
+                return Err(megi_core::DomError::HierarchyRequest {
+                    parent: target,
+                    child: cloned,
+                });
+            }
+        }
+        Ok(())
     }));
     match result {
-        Ok((parsed, limit_violations)) => {
-            *doc = parsed;
-            limit_violations
-        }
-        Err(_) => {
-            // `doc` was never taken, so it still holds the original DOM (#1454).
-            LimitViolations::default()
+        Ok(Ok(())) => LimitViolations::default(),
+        _ => {
+            for node in imported {
+                doc.remove_subtree(node);
+            }
+            LimitViolations {
+                nodes_exceeded: 1,
+                ..LimitViolations::default()
+            }
         }
     }
 }
