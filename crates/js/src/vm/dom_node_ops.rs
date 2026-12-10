@@ -21,13 +21,14 @@ pub(super) fn call_dom(
     node_proto: ObjId,
     doc_mutex: &Arc<Mutex<Document>>,
     host_state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
+    vm: &mut super::Vm,
 ) -> Value {
     if let Some(value) =
-        super::extended::call_extended(id, this_val, args, node_proto, doc_mutex, host_state, heap)
+        super::extended::call_extended(id, this_val, args, node_proto, doc_mutex, host_state, vm)
     {
         return value;
     }
+    let heap = &mut vm.heap;
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     match id {
         300 => {

@@ -549,8 +549,9 @@ fn main_element_is_a_valid_shadow_host() {
 
 #[test]
 fn dialog_close_without_open_queues_no_events() {
-    // HTML §4.14.4: close() on a closed dialog is a no-op for events;
-    // show()/close() on an open one queue toggle (and close) events.
+    // HTML §4.14.4: show()/close() on a dialog in the wrong state throw
+    // InvalidStateError; show()/close() on an open one queue toggle (and
+    // close) events.
     let mut runtime = megi_js::JsRuntime::new().expect("runtime");
     runtime
         .eval(
@@ -558,13 +559,21 @@ fn dialog_close_without_open_queues_no_events() {
              globalThis.__log = ''; \
              d.addEventListener('toggle', function () { globalThis.__log += 'toggle;'; }); \
              d.addEventListener('close', function () { globalThis.__log += 'close;'; }); \
-             d.close(); d.show(); d.close(); d.close();",
+             try { d.close(); } catch (e) { globalThis.__log += e.name + ';'; } \
+             d.show(); \
+             try { d.show(); } catch (e) { globalThis.__log += e.name + ';'; } \
+             d.close();",
             "t",
         )
         .expect("dialog script");
     runtime.run_microtasks().expect("microtasks");
     let out = runtime.eval("globalThis.__log", "t").expect("dialog log");
-    assert_eq!(out, "toggle;toggle;close;");
+    // Throws are synchronous; toggle/close are queued tasks drained at
+    // the microtask checkpoint after the script.
+    assert_eq!(
+        out,
+        "InvalidStateError;InvalidStateError;toggle;toggle;close;"
+    );
 }
 
 #[test]

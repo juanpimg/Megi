@@ -7,9 +7,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, NodeId};
 
+use super::Vm;
 use super::dom_host_state::{NativeHostState, node_from};
+use super::dom_interfaces::throw_named;
 use super::extended_tree::insertion_roots;
-use super::heap::Heap;
 use super::value::Value;
 
 /// `Vm` handle to queue callbacks directly).
@@ -29,9 +30,10 @@ pub(super) fn call_extended_insert(
     args: &[Value],
     doc_mutex: &Arc<Mutex<Document>>,
     host_state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
+    vm: &mut Vm,
 ) -> Option<Value> {
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
+    let heap = &mut vm.heap;
     Some(match id {
         602 => {
             // DOM §4.2.8 insertAdjacentHTML(position, text): parse the markup
@@ -171,6 +173,21 @@ pub(super) fn call_extended_insert(
             // HTMLDialogElement.show()/showModal() (HTML §4.14.4): reveal by
             // setting `open`; showModal additionally records modal state so
             // the render pipeline paints ::backdrop and top-layer order.
+            // Showing an already-open dialog throws InvalidStateError.
+            let was_open = {
+                let guard = lock();
+                guard
+                    .try_node(nid)
+                    .and_then(|n| n.as_element())
+                    .is_some_and(|e| e.get_attribute("open").is_some())
+            };
+            if was_open {
+                return Some(throw_named(
+                    vm,
+                    "InvalidStateError",
+                    "The dialog is already open.",
+                ));
+            }
             {
                 let mut guard = lock();
                 if let Some(element) = guard.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
@@ -184,10 +201,8 @@ pub(super) fn call_extended_insert(
             Value::Undefined
         }
         730 => {
-            // HTMLDialogElement.close(returnValue): on a closed dialog the
-            // spec throws InvalidStateError; the extended-arm plumbing has
-            // no Vm handle to raise through, so it is a silent no-op here
-            // (still no events and no returnValue change).
+            // HTMLDialogElement.close(returnValue): closing a dialog that
+            // is not open throws InvalidStateError (§4.14.4).
             let was_open = {
                 let guard = lock();
                 guard
@@ -196,7 +211,11 @@ pub(super) fn call_extended_insert(
                     .is_some_and(|e| e.get_attribute("open").is_some())
             };
             if !was_open {
-                return Some(Value::Undefined);
+                return Some(throw_named(
+                    vm,
+                    "InvalidStateError",
+                    "The dialog is not open.",
+                ));
             }
             let return_value = args.first().map_or_else(String::new, |v| v.format(heap));
             {

@@ -21,27 +21,34 @@ pub(super) fn call_extended(
     node_proto: ObjId,
     doc_mutex: &Arc<Mutex<Document>>,
     host_state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
+    vm: &mut super::Vm,
 ) -> Option<Value> {
     // Document-level factories do not need a node receiver (the document
     // object is not a wrapped node in this VM).
     if let Some(value) =
-        super::dom_factories::call_factory(id, this_val, args, node_proto, doc_mutex, heap)
+        super::dom_factories::call_factory(id, this_val, args, node_proto, doc_mutex, &mut vm.heap)
     {
         return Some(value);
     }
-    let nid = node_from(this_val, heap)?;
+    let nid = node_from(this_val, &vm.heap)?;
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     if let Some(value) = super::extended_tree::call_extended_tree(
-        id, nid, args, node_proto, doc_mutex, host_state, heap,
+        id,
+        nid,
+        args,
+        node_proto,
+        doc_mutex,
+        host_state,
+        &mut vm.heap,
     ) {
         return Some(value);
     }
     if let Some(value) =
-        super::extended_insert::call_extended_insert(id, nid, args, doc_mutex, host_state, heap)
+        super::extended_insert::call_extended_insert(id, nid, args, doc_mutex, host_state, vm)
     {
         return Some(value);
     }
+    let heap = &mut vm.heap;
     Some(match id {
         377 | 378 | 379 | 460 | 461 => {
             // WHATWG DOM §4.4: sibling/parent accessors, with the element-only

@@ -390,7 +390,7 @@ impl VmHost for WebDomHost {
                 self.node_proto,
                 &self.doc,
                 &self.host_state,
-                &mut vm.heap,
+                vm,
             ),
         };
         // WHATWG DOM §4.8.4: a mutation may redistribute slotted nodes, and
