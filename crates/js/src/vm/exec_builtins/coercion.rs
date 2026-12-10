@@ -102,6 +102,11 @@ impl Vm {
                             self.type_error_value("Cannot convert object to primitive value")
                         );
                     }
+                    // GetMethod with a nullish result means no hook: fall
+                    // back to the ordinary object's string conversion.
+                    Value::Undefined | Value::Null => {
+                        return Ok(Value::Str(self.heap.intern("[object Object]")));
+                    }
                     _ => return Err(self.type_error_value("@@toPrimitive is not a function")),
                 }
             }
