@@ -54,8 +54,17 @@ pub(crate) fn probe_image_sizes(
     requests.truncate(limits.max_images);
 
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
-    for (node_id, url, density, use_cors) in requests {
-        let Ok(resource) = loader.load_with_mode_checked(&url, false, use_cors) else {
+    // Fetch all probed images as one bounded batch. The serial loop that preceded this
+    // paid one connection round trip per image before scripts could run; the batch uses
+    // the loader's existing concurrency and cache semantics, so bytes and sizes do not
+    // change.
+    let batch: Vec<(&Url, bool, bool)> = requests
+        .iter()
+        .map(|(_, url, _, use_cors)| (url, *use_cors, false))
+        .collect();
+    let loaded = loader.load_many_checked(&batch);
+    for ((node_id, _url, density, _use_cors), resource) in requests.into_iter().zip(loaded) {
+        let Ok(resource) = resource else {
             continue;
         };
         let decoded = match limits.max_image_dim {

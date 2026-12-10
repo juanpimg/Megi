@@ -15,8 +15,12 @@ const MAX_CODEPOINTS: usize = 65_536;
 pub(super) fn used_codepoint_ranges(document: &Document) -> Vec<(u32, u32)> {
     let mut seen = std::collections::BTreeSet::new();
     for id in document.descendants(document.root()) {
-        // Only text nodes carry drawn glyphs; `text_content` returns `""` for everything else.
-        for ch in document.text_content(id).chars() {
+        // Only text nodes carry drawn glyphs; reading the node directly avoids building a
+        // concatenated `String` (and walking the subtree again) for every element.
+        let Some(text) = document.node(id).as_text() else {
+            continue;
+        };
+        for ch in text.chars() {
             if ch.is_whitespace() {
                 continue;
             }

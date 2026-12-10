@@ -181,7 +181,13 @@ pub fn load_webfonts_for_document(
     system_fonts: bool,
     warnings: &mut Vec<String>,
 ) -> LoadedWebFonts {
-    let used_ranges = super::font_subsets::used_codepoint_ranges(document);
+    // With no `@font-face` rules there is nothing to filter; skip the whole-document
+    // codepoint walk that dominates this path on pages without webfonts.
+    let used_ranges = if faces.is_empty() {
+        Vec::new()
+    } else {
+        super::font_subsets::used_codepoint_ranges(document)
+    };
     let used_faces = super::font_subsets::used_face_keys(styles);
     load_webfonts_for_text(
         faces,
@@ -190,7 +196,7 @@ pub fn load_webfonts_for_document(
         limits,
         csp,
         system_fonts,
-        Some(&used_ranges),
+        (!faces.is_empty()).then_some(used_ranges.as_slice()),
         &used_faces,
         warnings,
     )

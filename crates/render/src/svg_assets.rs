@@ -130,7 +130,9 @@ pub(crate) fn render(
     fonts: Option<&megi_fonts::FontDatabase>,
 ) -> Result<RenderedSvg, SvgError> {
     let limits = render_limits();
+    let started = std::time::Instant::now();
     let intrinsic = megi_svg::intrinsic_size_with_limits(bytes, &limits)?;
+    let intrinsic_time = started.elapsed();
     let mut width = intrinsic.0.ceil().max(1.0);
     let mut height = intrinsic.1.ceil().max(1.0);
     // Browser logos (e.g. WHATWG's browser-logos/*.svg) declare a huge viewBox
@@ -158,6 +160,7 @@ pub(crate) fn render(
             limits.max_pixels
         )));
     }
+    let render_started = std::time::Instant::now();
     let raster = megi_svg::render_svg_with_limits_and_fonts(
         bytes,
         &SvgOptions {
@@ -168,6 +171,13 @@ pub(crate) fn render(
         fonts,
     )?
     .into_rgba_image()?;
+    if std::env::var_os("MEGI_SVG_TRACE").is_some() {
+        eprintln!(
+            "svg_assets: intrinsic={:?} render={:?}",
+            intrinsic_time,
+            render_started.elapsed()
+        );
+    }
     Ok(RenderedSvg { intrinsic, raster })
 }
 

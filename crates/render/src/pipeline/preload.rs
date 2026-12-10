@@ -154,7 +154,13 @@ pub(crate) fn preload_subresources(
         true,
         options.max_css_bytes_per_sheet,
     );
-    fetch_batch(loader, &batches.images, false, options.max_image_bytes);
+    // Images are not needed before parsing and the viewport band can still defer most
+    // of them after layout; fetching them here blocks the critical path on transfers
+    // the render may never consume. The image stage batches them on demand instead.
+    // `MEGI_PRELOAD_IMAGES=1` restores the old eager batch for A/B measurement.
+    if std::env::var_os("MEGI_PRELOAD_IMAGES").is_some_and(|value| value == "1") {
+        fetch_batch(loader, &batches.images, false, options.max_image_bytes);
+    }
 }
 
 /// Fetches one kind as a single batch, under the same per-response byte cap the
@@ -171,13 +177,6 @@ fn fetch_batch(loader: &mut ResourceLoader, urls: &[Url], active: bool, max_resp
         .filter(|url| !loader.cache_key_is_preloaded(url))
         .map(|url| (url, false, active))
         .collect();
-    eprintln!(
-        "DEBUG preload batch {:?} t={:?}",
-        urls,
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_micros())
-    );
     let previous = loader.set_max_response_bytes(max_response_bytes);
     let _ = loader.load_many_checked(&requests);
     loader.set_max_response_bytes(previous);
