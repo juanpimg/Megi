@@ -314,7 +314,7 @@ impl Heap {
     /// Reads an array element or stringified object property by index `Value`.
     #[must_use]
     /// Maps well-known Symbols to stable internal string keys.
-    fn index_key(&mut self, idx: Value) -> StrId {
+    pub(crate) fn index_key(&mut self, idx: Value) -> StrId {
         if let Value::Obj(id) = idx
             && self.find_prop_name(id, "__megiSymbolToPrimitive").is_some()
         {

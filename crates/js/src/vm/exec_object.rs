@@ -177,8 +177,7 @@ pub(super) fn object_proto_builtin(id: u16, args: &[Value], heap: &mut Heap) -> 
             ) else {
                 return args.first().copied().unwrap_or(Value::Undefined);
             };
-            let key_name = key_val.format(heap);
-            let key = heap.intern(&key_name);
+            let key = heap.index_key(key_val);
             define_one(heap, oid, key, did);
             Value::Obj(oid)
         }
