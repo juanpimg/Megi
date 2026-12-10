@@ -14,6 +14,7 @@ impl<'a> Compiler<'a> {
         is_decl: bool,
         iterable: &Expr,
         body: &Stmt,
+        is_await: bool,
     ) -> Result<(), VmError> {
         let src_reg = self.alloc_temp();
         self.compile_expr_into(iterable, src_reg)?;
@@ -34,6 +35,13 @@ impl<'a> Compiler<'a> {
             cond: done_reg,
             target: 0,
         });
+        if is_await && let Some(promise) = self.async_promise {
+            self.chunk.emit(Op::Await {
+                src: val_reg,
+                dst: val_reg,
+                promise,
+            });
+        }
         if is_decl {
             self.def_ident(var_name, val_reg);
         } else {

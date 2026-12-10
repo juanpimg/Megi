@@ -323,6 +323,13 @@ impl Heap {
         {
             return self.intern("__megiIterator");
         }
+        if let Value::Obj(id) = idx
+            && self
+                .find_prop_name(id, "__megiSymbolAsyncIterator")
+                .is_some()
+        {
+            return self.intern("__megiAsyncIterator");
+        }
         if let Value::Obj(symbol) = idx
             && self.find_prop_name(symbol, "__megiSymbol").is_some()
         {

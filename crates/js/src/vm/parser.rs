@@ -305,8 +305,17 @@ impl<'a> Parser<'a> {
 
     fn parse_for(&mut self) -> Result<Stmt, VmError> {
         self.advance()?;
+        let next_non_space = self.source[self.cur.span.end as usize..]
+            .bytes()
+            .find(|byte| !byte.is_ascii_whitespace());
+        let is_await = self.cur.kind == TokenKind::Ident
+            && self.slice(self.cur.span) == "await"
+            && next_non_space == Some(b'(');
+        if is_await {
+            self.advance()?;
+        }
         self.expect(TokenKind::LParen)?;
-        if let Some(stmt) = self.try_parse_for_in_of()? {
+        if let Some(stmt) = self.try_parse_for_in_of(is_await)? {
             return Ok(stmt);
         }
         self.no_in = true;
@@ -410,7 +419,7 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn try_parse_for_in_of(&mut self) -> Result<Option<Stmt>, VmError> {
+    fn try_parse_for_in_of(&mut self, is_await: bool) -> Result<Option<Stmt>, VmError> {
         let saved = self.clone();
         let is_decl = matches!(
             self.cur.kind,
@@ -446,6 +455,7 @@ impl<'a> Parser<'a> {
                 is_decl,
                 iterable,
                 body,
+                is_await,
             }));
         }
         *self = saved;

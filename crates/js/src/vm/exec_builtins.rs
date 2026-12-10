@@ -197,6 +197,14 @@ impl Vm {
         }
         let iterator_key = self.heap.intern("iterator");
         self.heap.set_prop(symbol_obj, iterator_key, iterator);
+        let async_iterator = self.construct_builtin(255, &[]);
+        if let Value::Obj(symbol_id) = async_iterator {
+            let marker = self.heap.intern("__megiSymbolAsyncIterator");
+            self.heap.set_prop(symbol_id, marker, Value::Bool(true));
+        }
+        let async_iterator_key = self.heap.intern("asyncIterator");
+        self.heap
+            .set_prop(symbol_obj, async_iterator_key, async_iterator);
         let to_primitive = self.construct_builtin(255, &[]);
         if let Value::Obj(symbol_id) = to_primitive {
             let marker = self.heap.intern("__megiSymbolToPrimitive");

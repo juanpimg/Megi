@@ -56,7 +56,8 @@ impl<'a> Compiler<'a> {
                 is_decl,
                 iterable,
                 body,
-            } => self.compile_for_of(var_name, *is_decl, iterable, body)?,
+                is_await,
+            } => self.compile_for_of(var_name, *is_decl, iterable, body, *is_await)?,
             Stmt::Return(expr) => {
                 let reg = self.alloc_temp();
                 if let Some(e) = expr {

@@ -495,8 +495,19 @@ impl<'a> Parser<'a> {
                 self.advance()?;
                 let key = self.parse_expr(0)?;
                 self.expect(TokenKind::RBracket)?;
-                self.expect(TokenKind::Colon)?;
-                let value = self.parse_expr(1)?;
+                let value = if self.cur.kind == TokenKind::LParen {
+                    let params = self.parse_param_list()?;
+                    let body = self.parse_func_body()?;
+                    Expr::Func(FunctionAst {
+                        name: None,
+                        params,
+                        body,
+                        is_async: false,
+                    })
+                } else {
+                    self.expect(TokenKind::Colon)?;
+                    self.parse_expr(1)?
+                };
                 entries.push((
                     "\u{0}computed".to_owned(),
                     Expr::ObjectComputed {

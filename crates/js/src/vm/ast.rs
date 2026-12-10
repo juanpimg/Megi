@@ -89,6 +89,7 @@ pub enum Stmt {
         is_decl: bool,
         iterable: Expr,
         body: Box<Stmt>,
+        is_await: bool,
     },
     Return(Option<Expr>),
     Break,

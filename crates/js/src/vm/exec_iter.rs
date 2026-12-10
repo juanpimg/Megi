@@ -71,7 +71,10 @@ impl Vm {
         if matches!(source, Value::Undefined | Value::Null) {
             return Err(self.not_iterable(source));
         }
-        let method = self.get_prop_value(source, "__megiIterator")?;
+        let mut method = self.get_prop_value(source, "__megiIterator")?;
+        if matches!(method, Value::Undefined | Value::Null) {
+            method = self.get_prop_value(source, "__megiAsyncIterator")?;
+        }
         if !matches!(method, Value::Undefined | Value::Null) {
             let iterator = self.call_value(method, source, "iterator method")?;
             if !matches!(iterator, Value::Obj(_)) {
@@ -135,7 +138,14 @@ impl Vm {
         }
         let target = self.record_prop(id, "__iter_target");
         let next = self.record_prop(id, "__iter_next");
-        let result = self.call_value(next, target, "next")?;
+        let mut result = self.call_value(next, target, "next")?;
+        if let (Value::Obj(id), true) = (
+            result,
+            matches!(result, Value::Obj(id) if self.heap.find_prop_name(id, "done").is_none()),
+        ) && let Some(value) = self.heap.find_prop_name(id, "__value")
+        {
+            result = value;
+        }
         let Value::Obj(result_id) = result else {
             return Err(self.type_error("Iterator result is not an object"));
         };
