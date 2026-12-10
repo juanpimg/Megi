@@ -258,6 +258,23 @@ celda. Para bajarlo hace falta memoizar entre filas con contexto equivalente
 (paridad/módulo de `:nth-child`) o reducir el índice de candidatos, no una caché
 por padre.
 
+### Ronda 11: caché entre filas con contexto de ancestros (descartada)
+
+Se probó la variante entre filas: clave `(regla, selector, firma de ancestros
+con paridad de índice/tipo, firma del sujeto)`, limitada a selectores sin
+combinadores de hermanos, sin pseudos posicionales en el sujeto y con
+`:nth-*(2n[/+1])` como único pseudo estructural.
+
+| IANA | Sin caché | Con caché entre filas |
+|---|---:|---:|
+| matching | 388 ms | **382–395 ms** |
+| `resolve` pre-script | 0,95 s | **1,14–1,17 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+No hay ganancia: el hashing de dos firmas (ancestros y sujeto) y de la clave de
+cuatro campos cuesta tanto como las evaluaciones que evita, y el matching ya
+ocurre una vez por fila. Revertida; árbol limpio.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
