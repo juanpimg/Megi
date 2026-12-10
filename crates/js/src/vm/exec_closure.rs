@@ -129,7 +129,7 @@ impl Vm {
         // Native error constructors have no function prototype object; their
         // instances carry `constructor` instead (ECMA-262 §19.2 / §13.10).
         if let (Value::Obj(object), Value::NativeFunc(id)) = (lhs_value, rhs_value)
-            && (90..=92).contains(&id)
+            && ((90..=92).contains(&id) || id == 261)
             && matches!(
                 self.heap.find_prop_name(object, "constructor"),
                 Some(Value::NativeFunc(constructor)) if constructor == id

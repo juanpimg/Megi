@@ -255,6 +255,26 @@ impl<'a> Compiler<'a> {
         Ok(())
     }
 
+    /// ECMA-262 §6.2.3: comparison/logical operands are strict references,
+    /// but locals must still resolve through their register slot.
+    fn compile_strict_ref(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
+        if let Expr::Ident(name) = expr {
+            let sid = self.heap.intern(name);
+            if !self.top_level
+                && !self.uses_env
+                && let Some(&register) = self.locals.get(&sid)
+            {
+                if register != dst {
+                    self.chunk.emit(Op::Move { dst, src: register });
+                }
+                return Ok(());
+            }
+            self.chunk.emit(Op::GetGlobalStrict { dst, name: sid });
+            return Ok(());
+        }
+        self.compile_expr_into(expr, dst)
+    }
+
     fn compile_binary(
         &mut self,
         op: BinOp,
@@ -272,8 +292,13 @@ impl<'a> Compiler<'a> {
         }
         let l = self.alloc_temp();
         let r = self.alloc_temp();
-        self.compile_expr_into(lhs, l)?;
-        self.compile_expr_into(rhs, r)?;
+        if matches!(op, BinOp::StrictEq | BinOp::StrictNe | BinOp::Add) {
+            self.compile_strict_ref(lhs, l)?;
+            self.compile_strict_ref(rhs, r)?;
+        } else {
+            self.compile_expr_into(lhs, l)?;
+            self.compile_expr_into(rhs, r)?;
+        }
         let instr = match op {
             BinOp::Add => Op::Add {
                 dst,
@@ -397,7 +422,7 @@ impl<'a> Compiler<'a> {
         rhs: &Expr,
         dst: u16,
     ) -> Result<(), VmError> {
-        self.compile_expr_into(lhs, dst)?;
+        self.compile_strict_ref(lhs, dst)?;
         let jskip = match op {
             LogicalOp::And => self.chunk.emit(Op::JumpIfFalse {
                 cond: dst,
