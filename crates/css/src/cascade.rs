@@ -182,6 +182,8 @@ pub use chunk4::resolve_document_styles_with_pseudos;
 #[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_with_viewport;
 #[allow(unused_imports)]
+pub use chunk4::resolve_styles_for_nodes_from_collection;
+#[allow(unused_imports)]
 pub(crate) use chunk4::style_cache_key;
 #[allow(unused_imports)]
 pub use chunk4::{

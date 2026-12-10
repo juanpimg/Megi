@@ -192,6 +192,67 @@ pub fn resolve_document_styles_from_collection(
     resolve_document_styles_from_collection_inner(doc, collection, true)
 }
 
+/// Resolves computed styles for `nodes` and their ancestor chains only.
+///
+/// The result is a subset of a full document pass: every ancestor needed for
+/// inheritance and `rem` resolution is present, but unrelated subtrees are never
+/// matched or computed. Callers that need a handful of host styles (inline SVG
+/// replacement, DevTools probes) avoid paying a second full cascade.
+pub fn resolve_styles_for_nodes_from_collection(
+    doc: &Document,
+    collection: &StyleCollection,
+    nodes: &[NodeId],
+) -> HashMap<NodeId, crate::properties::ComputedStyle> {
+    if nodes.is_empty() {
+        return HashMap::new();
+    }
+    // `:nth-*` matching uses the same per-pass sibling index as a full document pass.
+    let _sibling_scope = crate::selector::document_scope();
+    let mut scratch = StyleResolutionScratch::new();
+    let ctx = StyleResolveCtx {
+        doc,
+        collection,
+        check_pseudos: false,
+        root_element: document_element_id(doc),
+        shared_styles: None,
+        shared_keys: None,
+        // A sparse set has no top-down sibling stream to share; computing each node
+        // directly yields the same values without aliasing unrelated subtrees.
+        use_style_cache: false,
+    };
+    let mut resolved: std::collections::HashSet<NodeId> = std::collections::HashSet::new();
+    if let Some(root_element) = ctx.root_element {
+        resolve_ancestor_chain(ctx, root_element, &mut scratch, &mut resolved);
+    }
+    for &node in nodes {
+        resolve_ancestor_chain(ctx, node, &mut scratch, &mut resolved);
+    }
+    scratch.styles
+}
+
+/// Resolves the still-missing ancestors of `node` from the root down.
+fn resolve_ancestor_chain(
+    ctx: StyleResolveCtx<'_>,
+    node: NodeId,
+    scratch: &mut StyleResolutionScratch,
+    resolved: &mut std::collections::HashSet<NodeId>,
+) {
+    let mut chain = Vec::new();
+    let mut current = Some(node);
+    while let Some(id) = current {
+        if !resolved.insert(id) {
+            break;
+        }
+        chain.push(id);
+        current = ctx.doc.node(id).parent;
+    }
+    for &id in chain.iter().rev() {
+        if ctx.doc.node(id).as_element().is_some() {
+            resolve_single_element(ctx, id, scratch);
+        }
+    }
+}
+
 /// Resolves computed styles with a fully specified [`MediaContext`] for `@media` evaluation.
 pub fn resolve_document_styles_with_media(
     doc: &Document,
@@ -256,5 +317,60 @@ pub fn previous_style_slot_lookup<'a>(
                 .map(|(id, style)| (id.slot(), style))
                 .collect(),
         )
+    }
+}
+
+#[cfg(test)]
+mod subset_resolution_tests {
+    use super::*;
+
+    #[test]
+    fn subset_resolution_matches_the_full_pass_for_requested_nodes() {
+        let mut doc = Document::new();
+        let html = doc.create_element(megi_core::Namespace::Html, "html", vec![]);
+        let body = doc.create_element(megi_core::Namespace::Html, "body", vec![]);
+        let wrap = doc.create_element(
+            megi_core::Namespace::Html,
+            "div",
+            vec![
+                megi_core::Attribute::new("class", "wrap"),
+                megi_core::Attribute::new("style", "color: rgb(1, 2, 3); font-size: 2rem"),
+            ],
+        );
+        let svg = doc.create_element(
+            megi_core::Namespace::Svg,
+            "svg",
+            vec![
+                megi_core::Attribute::new("class", "icon"),
+                megi_core::Attribute::new("width", "16"),
+            ],
+        );
+        let unrelated = doc.create_element(
+            megi_core::Namespace::Html,
+            "p",
+            vec![megi_core::Attribute::new("class", "other")],
+        );
+        doc.append_child(doc.root(), html);
+        doc.append_child(html, body);
+        doc.append_child(body, wrap);
+        doc.append_child(wrap, svg);
+        doc.append_child(wrap, unrelated);
+
+        let mut collection = crate::user_agent::create_user_agent_style_collection();
+        collection.add_css(
+            "html { font-size: 20px } body { font-size: 10px } \
+             .wrap { color: #123456 } svg { width: 20px } \
+             .wrap svg:nth-child(1) { height: 22px } .other { color: #ff0000 }",
+            Origin::Author,
+        );
+        let full = resolve_document_styles_from_collection(&doc, &collection).0;
+        let subset = resolve_styles_for_nodes_from_collection(&doc, &collection, &[svg]);
+        for id in [html, body, wrap, svg] {
+            assert_eq!(subset.get(&id), full.get(&id), "node {id:?}");
+        }
+        assert!(
+            !subset.contains_key(&unrelated),
+            "unrelated subtrees must not be resolved"
+        );
     }
 }
