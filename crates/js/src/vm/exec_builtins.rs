@@ -713,6 +713,17 @@ impl Vm {
                     let owned = args.to_vec();
                     return array_callback_builtin(id, this_val, owned, self);
                 }
+                // Custom-element APIs are dispatched directly from the VM so
+                // calls made from inside a Proxy trap remain re-entrant: a
+                // host call would find `self.host` taken (ECMA-262 §10.5.8).
+                if (975..=978).contains(&id)
+                    && let Some((state, document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    return super::dom_custom_elements::handle_custom_element_api(
+                        id, &owned, &state, &document, self,
+                    );
+                }
                 if id >= 52 {
                     let owned = args.to_vec();
                     let mut host = self.host.take();

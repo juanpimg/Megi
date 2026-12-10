@@ -66,6 +66,7 @@ impl DomRuntime {
         );
         super::dom_browser_apis::install_browser_apis(&mut vm.heap, vm.global_obj, doc_obj);
         let host_state = Arc::new(Mutex::new(state));
+        vm.dom_state = Some((Arc::clone(&host_state), Arc::clone(&doc)));
         vm = vm.with_host(Box::new(super::dom_vm_host::WebDomHost::new(
             Arc::clone(&doc),
             node_proto,

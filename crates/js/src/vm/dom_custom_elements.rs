@@ -125,6 +125,30 @@ fn define(
     doc: &Arc<Mutex<Document>>,
     vm: &mut Vm,
 ) -> Value {
+    // HTML §4.13.5.1: the definition-running flag is set for the whole
+    // algorithm, including OrdinaryGet of callbacks. Save/restore makes a
+    // nested define from a Proxy trap behave correctly.
+    let previous = {
+        let mut state = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+        let previous = state.custom_element_definition_running;
+        state.custom_element_definition_running = true;
+        previous
+    };
+    let result = define_inner(args, host_state, doc, vm, !previous);
+    host_state
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .custom_element_definition_running = previous;
+    result
+}
+
+fn define_inner(
+    args: &[Value],
+    host_state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
+    vm: &mut Vm,
+    flag_set_by_caller: bool,
+) -> Value {
     let name = args
         .first()
         .map_or_else(String::new, |value| value.format(&vm.heap));
@@ -164,7 +188,7 @@ fn define(
             );
         }
         // Step 5: element definition is running.
-        if state.custom_element_definition_running {
+        if state.custom_element_definition_running && !flag_set_by_caller {
             drop(state);
             return throw_named(
                 vm,

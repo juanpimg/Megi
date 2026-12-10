@@ -1,6 +1,11 @@
 //! Safe-Rust VM state, budget enforcement, lazy compilation trigger, and arena GC.
 
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use megi_core::Document;
+
+use super::dom_host_state::NativeHostState;
 
 use super::compiler::{compile_function, compile_program};
 use super::exec_async::{Microtask, PromiseSubscriber};
@@ -73,6 +78,9 @@ pub(super) struct TryHandler {
     pub(super) catch_reg: u16,
 }
 
+/// DOM state shared with native APIs that must be callable re-entrantly.
+pub(super) type DomState = (Arc<Mutex<NativeHostState>>, Arc<Mutex<Document>>);
+
 /// Safe-Rust bytecode virtual machine for Megi's native JS engine.
 pub struct Vm {
     pub heap: Heap,
@@ -105,6 +113,9 @@ pub struct Vm {
     pub(super) promise_resolution: Option<Value>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
     pub(super) host: Option<Box<dyn VmHost>>,
+    /// DOM state accessed directly by re-entrant native APIs (e.g. custom
+    /// elements invoked from a Proxy trap while `host` is taken).
+    pub(super) dom_state: Option<DomState>,
 }
 
 impl Default for Vm {
@@ -138,6 +149,7 @@ impl Vm {
             promise_proto: None,
             promise_resolution: None,
             host: None,
+            dom_state: None,
         };
         vm.install_builtins();
         super::exec_object::install_proto_builtins(&mut vm.heap, vm.global_obj);
