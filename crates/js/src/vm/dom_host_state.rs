@@ -18,6 +18,17 @@ pub enum ListenerTarget {
     Node(NodeId),
 }
 
+/// A fetch deferred to the microtask checkpoint because it carries an
+/// AbortSignal: the provider call (and the aborted check) happens when the
+/// checkpoint drains, matching the Boa fetch wrapper's timing — an abort()
+/// issued synchronously after fetch() must reject the promise.
+#[cfg(any(feature = "js", feature = "native-vm"))]
+pub(super) struct PendingFetch {
+    pub promise: ObjId,
+    pub request: crate::host::FetchRequest,
+    pub signal: ObjId,
+}
+
 pub(super) struct XhrEntry {
     pub method: String,
     pub url: String,
@@ -130,6 +141,8 @@ pub struct NativeHostState {
     pub fetch: Option<crate::providers::FetchProvider>,
     #[cfg(any(feature = "js", feature = "native-vm"))]
     pub websocket: Option<crate::providers::WebSocketProvider>,
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    pub(super) pending_fetches: Vec<PendingFetch>,
 }
 
 impl NativeHostState {
@@ -215,6 +228,8 @@ impl NativeHostState {
             fetch: None,
             #[cfg(any(feature = "js", feature = "native-vm"))]
             websocket: None,
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            pending_fetches: Vec::new(),
         }
     }
 }

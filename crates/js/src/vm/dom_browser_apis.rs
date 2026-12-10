@@ -15,6 +15,10 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));
     }
+    for (name, id) in [("AbortController", 621_u16), ("FormData", 626)] {
+        let k = heap.intern(name);
+        heap.set_prop(global_obj, k, Value::NativeFunc(id));
+    }
 
     let perms = heap.alloc_object(None);
     let qk = heap.intern("query");

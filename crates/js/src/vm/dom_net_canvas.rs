@@ -46,6 +46,84 @@ pub(super) fn handle_net_canvas_api(
             st.raf_timers.retain(|(id, _)| *id as i32 != rid);
             Value::Undefined
         }
+        621 => {
+            // AbortController constructor (DOM §4.1): { signal, abort() }.
+            let signal = vm.heap.alloc_object(None);
+            let aborted_key = vm.heap.intern("aborted");
+            vm.heap.set_prop(signal, aborted_key, Value::Bool(false));
+            let controller = vm.heap.alloc_object(None);
+            let signal_key = vm.heap.intern("signal");
+            vm.heap.set_prop(controller, signal_key, Value::Obj(signal));
+            let abort_key = vm.heap.intern("abort");
+            vm.heap
+                .set_prop(controller, abort_key, Value::NativeFunc(622));
+            Value::Obj(controller)
+        }
+        622 => {
+            if let Value::Obj(controller) = this_val
+                && let Some(Value::Obj(signal)) = prop_by_name(controller, "signal", &vm.heap)
+            {
+                let aborted_key = vm.heap.intern("aborted");
+                vm.heap.set_prop(signal, aborted_key, Value::Bool(true));
+            }
+            Value::Undefined
+        }
+        623 => {
+            // ReadableStream.getReader(): reader over the buffered bytes.
+            let Value::Obj(stream) = this_val else {
+                return Value::Undefined;
+            };
+            let reader = vm.heap.alloc_object(None);
+            let stream_key = vm.heap.intern("__stream");
+            vm.heap.set_prop(reader, stream_key, Value::Obj(stream));
+            let pos_key = vm.heap.intern("__pos");
+            vm.heap.set_prop(reader, pos_key, Value::Int(0));
+            for (name, id) in [("read", 624_u16), ("cancel", 625)] {
+                let key = vm.heap.intern(name);
+                vm.heap.set_prop(reader, key, Value::NativeFunc(id));
+            }
+            Value::Obj(reader)
+        }
+        624 => {
+            // ReadableStream reader.read(): one buffered chunk, then done.
+            let Value::Obj(reader) = this_val else {
+                return fulfilled_promise(Value::Undefined, &mut vm.heap);
+            };
+            let pos = prop_by_name(reader, "__pos", &vm.heap)
+                .map_or(0, |v| v.to_i32(&vm.heap))
+                .max(0) as usize;
+            let bytes_value = prop_by_name(reader, "__stream", &vm.heap).and_then(|v| match v {
+                Value::Obj(stream) => prop_by_name(stream, "__bytes", &vm.heap),
+                _ => None,
+            });
+            let bytes: Vec<Value> = match bytes_value {
+                Some(Value::Obj(array)) => vm
+                    .heap
+                    .array_elements(array)
+                    .map_or_else(Vec::new, <[Value]>::to_vec),
+                _ => Vec::new(),
+            };
+            let result = vm.heap.alloc_object(None);
+            if pos < bytes.len() {
+                let pos_key = vm.heap.intern("__pos");
+                vm.heap
+                    .set_prop(reader, pos_key, Value::Int(bytes.len() as i32));
+                let chunk = vm.heap.alloc_array(bytes);
+                let done_key = vm.heap.intern("done");
+                vm.heap.set_prop(result, done_key, Value::Bool(false));
+                let value_key = vm.heap.intern("value");
+                vm.heap.set_prop(result, value_key, Value::Obj(chunk));
+            } else {
+                let done_key = vm.heap.intern("done");
+                vm.heap.set_prop(result, done_key, Value::Bool(true));
+                let value_key = vm.heap.intern("value");
+                vm.heap.set_prop(result, value_key, Value::Undefined);
+            }
+            fulfilled_promise(Value::Obj(result), &mut vm.heap)
+        }
+        625 => fulfilled_promise(Value::Undefined, &mut vm.heap),
+        626 => create_form_data(args, doc, &mut vm.heap),
+        627..=632 => handle_form_data_method(id, this_val, args, &mut vm.heap),
         _ => Value::Undefined,
     }
 }
@@ -89,12 +167,32 @@ fn handle_fetch(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm
         .clone();
     #[cfg(any(feature = "js", feature = "native-vm"))]
     if let Some(fetch_fn) = prov {
-        let (method, body, headers) = if let Some(Value::Obj(init)) = args.get(1).copied() {
+        let (method, body, headers, signal) = if let Some(Value::Obj(init)) = args.get(1).copied() {
             let m = read_prop_str(init, "method", &vm.heap).unwrap_or_else(|| "GET".to_owned());
-            let b = read_prop_str(init, "body", &vm.heap).map(String::into_bytes);
-            (m, b, Vec::new())
+            let signal = prop_by_name(init, "signal", &vm.heap).and_then(|v| match v {
+                Value::Obj(id) => Some(id),
+                _ => None,
+            });
+            let (b, hdrs) = match prop_by_name(init, "body", &vm.heap) {
+                Some(Value::Obj(body_obj))
+                    if prop_by_name(body_obj, "__megiFormData", &vm.heap)
+                        .is_some_and(|v| v.to_bool(&vm.heap)) =>
+                {
+                    let bytes = serialize_form_data(body_obj, &vm.heap);
+                    (
+                        Some(bytes),
+                        vec![(
+                            "content-type".to_owned(),
+                            "multipart/form-data; boundary=----megiformboundary".to_owned(),
+                        )],
+                    )
+                }
+                Some(other) => (Some(other.format(&vm.heap).into_bytes()), Vec::new()),
+                None => (None, Vec::new()),
+            };
+            (m, b, hdrs, signal)
         } else {
-            ("GET".to_owned(), None, Vec::new())
+            ("GET".to_owned(), None, Vec::new(), None)
         };
         let req = crate::host::FetchRequest {
             url: url.clone(),
@@ -104,6 +202,22 @@ fn handle_fetch(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm
             redirect: None,
             credentials: None,
         };
+        if let Some(signal) = signal {
+            // Deferred fetch (Fetch §2.2): the request runs at the microtask
+            // checkpoint, so a synchronous abort() after fetch() rejects
+            // before the provider is ever called.
+            let promise = vm.new_pending_promise();
+            state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .pending_fetches
+                .push(super::dom_host_state::PendingFetch {
+                    promise,
+                    request: req,
+                    signal,
+                });
+            return Value::Obj(promise);
+        }
         match fetch_fn(req) {
             Ok(res) => {
                 let resp = build_fetch_response_obj(
@@ -165,7 +279,285 @@ fn build_fetch_response_obj(
     heap.set_prop(obj, tk, Value::NativeFunc(402));
     let jk = heap.intern("json");
     heap.set_prop(obj, jk, Value::NativeFunc(403));
+    // Response.body: a buffered ReadableStream readable via getReader().
+    let bytes: Vec<Value> = body
+        .bytes()
+        .map(|byte| Value::Int(i32::from(byte)))
+        .collect();
+    let bytes_array = heap.alloc_array(bytes);
+    let stream = heap.alloc_object(None);
+    let bk = heap.intern("__bytes");
+    heap.set_prop(stream, bk, Value::Obj(bytes_array));
+    let gk = heap.intern("getReader");
+    heap.set_prop(stream, gk, Value::NativeFunc(623));
+    let body_key = heap.intern("body");
+    heap.set_prop(obj, body_key, Value::Obj(stream));
     Value::Obj(obj)
+}
+
+/// Reads a FormData object's entries as (name, value) string pairs.
+fn form_data_entries(obj: ObjId, heap: &Heap) -> Vec<(String, String)> {
+    let Some(Value::Obj(entries)) = prop_by_name(obj, "__entries", heap) else {
+        return Vec::new();
+    };
+    let Some(rows) = heap.array_elements(entries) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for row in rows {
+        if let Value::Obj(row_obj) = row
+            && let Some(parts) = heap.array_elements(*row_obj)
+            && parts.len() >= 2
+        {
+            out.push((parts[0].format(heap), parts[1].format(heap)));
+        }
+    }
+    out
+}
+
+fn store_form_data_entries(obj: ObjId, heap: &mut Heap, entries: &[(String, String)]) {
+    let mut rows = Vec::with_capacity(entries.len());
+    for (name, value) in entries {
+        let name_id = heap.intern(name);
+        let value_id = heap.intern(value);
+        let row = heap.alloc_array(vec![Value::Str(name_id), Value::Str(value_id)]);
+        rows.push(Value::Obj(row));
+    }
+    let array = heap.alloc_array(rows);
+    let key = heap.intern("__entries");
+    heap.set_prop(obj, key, Value::Obj(array));
+}
+
+/// Serializes entries as multipart/form-data with the historical boundary.
+fn serialize_form_data(obj: ObjId, heap: &Heap) -> Vec<u8> {
+    const BOUNDARY: &str = "----megiformboundary";
+    let mut out = String::new();
+    for (name, value) in form_data_entries(obj, heap) {
+        out.push_str(&format!(
+            "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+        ));
+    }
+    out.push_str(&format!("--{BOUNDARY}--\r\n"));
+    out.into_bytes()
+}
+
+fn create_form_data(args: &[Value], doc: &Arc<Mutex<Document>>, heap: &mut Heap) -> Value {
+    let obj = heap.alloc_object(None);
+    let marker = heap.intern("__megiFormData");
+    heap.set_prop(obj, marker, Value::Bool(true));
+    for (name, id) in [
+        ("append", 627_u16),
+        ("set", 628),
+        ("get", 629),
+        ("getAll", 630),
+        ("has", 631),
+        ("delete", 632),
+    ] {
+        let key = heap.intern(name);
+        heap.set_prop(obj, key, Value::NativeFunc(id));
+    }
+    let mut entries: Vec<(String, String)> = Vec::new();
+    if let Some(form) = args.first().and_then(|v| node_from(*v, heap)) {
+        // FormData(form) (HTML §4.10.21.3): successful controls in tree order.
+        let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        for nid in guard.descendants(form) {
+            let Some(el) = guard.try_node(nid).and_then(|n| n.as_element()) else {
+                continue;
+            };
+            let tag = el.local_name.to_ascii_lowercase();
+            if !matches!(tag.as_str(), "input" | "textarea" | "select") {
+                continue;
+            }
+            let Some(name) = el.get_attribute("name").filter(|n| !n.is_empty()) else {
+                continue;
+            };
+            let name = name.to_owned();
+            if el.get_attribute("disabled").is_some() {
+                continue;
+            }
+            let value = match tag.as_str() {
+                "textarea" => guard.text_content(nid),
+                "select" => {
+                    let mut chosen = String::new();
+                    for child in guard.descendants(nid) {
+                        let Some(opt) = guard.try_node(child).and_then(|n| n.as_element()) else {
+                            continue;
+                        };
+                        if !opt.local_name.eq_ignore_ascii_case("option") {
+                            continue;
+                        }
+                        if chosen.is_empty() || opt.get_attribute("selected").is_some() {
+                            chosen = opt
+                                .get_attribute("value")
+                                .map(str::to_owned)
+                                .unwrap_or_else(|| guard.text_content(child));
+                        }
+                        if opt.get_attribute("selected").is_some() {
+                            break;
+                        }
+                    }
+                    chosen
+                }
+                _ => {
+                    let ty = el
+                        .get_attribute("type")
+                        .unwrap_or("text")
+                        .to_ascii_lowercase();
+                    match ty.as_str() {
+                        "submit" | "button" | "reset" | "file" | "image" => continue,
+                        "checkbox" | "radio" => {
+                            if el.get_attribute("checked").is_none() {
+                                continue;
+                            }
+                            el.get_attribute("value").unwrap_or("on").to_owned()
+                        }
+                        _ => el.get_attribute("value").unwrap_or("").to_owned(),
+                    }
+                }
+            };
+            entries.push((name, value));
+        }
+    }
+    store_form_data_entries(obj, heap, &entries);
+    Value::Obj(obj)
+}
+
+fn handle_form_data_method(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
+    let Value::Obj(obj) = this_val else {
+        return Value::Undefined;
+    };
+    let name = args.first().map_or_else(String::new, |v| v.format(heap));
+    let mut entries = form_data_entries(obj, heap);
+    match id {
+        627 => {
+            let value = args.get(1).map_or_else(String::new, |v| v.format(heap));
+            entries.push((name, value));
+            store_form_data_entries(obj, heap, &entries);
+            Value::Undefined
+        }
+        628 => {
+            let value = args.get(1).map_or_else(String::new, |v| v.format(heap));
+            let replaced_entries: Vec<(String, String)> = {
+                let mut out = Vec::with_capacity(entries.len());
+                let mut replaced = false;
+                for (n, v) in entries {
+                    if n == name {
+                        if !replaced {
+                            out.push((n, value.clone()));
+                            replaced = true;
+                        }
+                    } else {
+                        out.push((n, v));
+                    }
+                }
+                if !replaced {
+                    out.push((name.clone(), value));
+                }
+                out
+            };
+            entries = replaced_entries;
+            store_form_data_entries(obj, heap, &entries);
+            Value::Undefined
+        }
+        629 => entries
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map_or(Value::Null, |(_, v)| {
+                let id = heap.intern(v);
+                Value::Str(id)
+            }),
+        630 => {
+            let values: Vec<Value> = entries
+                .iter()
+                .filter(|(n, _)| *n == name)
+                .map(|(_, v)| {
+                    let id = heap.intern(v);
+                    Value::Str(id)
+                })
+                .collect();
+            Value::Obj(heap.alloc_array(values))
+        }
+        631 => Value::Bool(entries.iter().any(|(n, _)| *n == name)),
+        _ => {
+            entries.retain(|(n, _)| *n != name);
+            store_form_data_entries(obj, heap, &entries);
+            Value::Undefined
+        }
+    }
+}
+
+/// Drains fetches deferred for AbortSignal handling: aborted signals reject
+/// with AbortError without touching the provider; others run now.
+pub(super) fn drain_pending_fetches(vm: &mut Vm, state: &Arc<Mutex<NativeHostState>>) -> usize {
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    {
+        let jobs = {
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            std::mem::take(&mut st.pending_fetches)
+        };
+        if jobs.is_empty() {
+            return 0;
+        }
+        let provider = state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .fetch
+            .clone();
+        let count = jobs.len();
+        for job in jobs {
+            let aborted =
+                prop_by_name(job.signal, "aborted", &vm.heap).is_some_and(|v| v.to_bool(&vm.heap));
+            if aborted {
+                let message = Value::Str(vm.heap.intern("The user aborted a request."));
+                let error = super::exec_collections::error_builtin(
+                    90,
+                    Value::Undefined,
+                    &[message],
+                    &mut vm.heap,
+                );
+                if let Value::Obj(err_obj) = error {
+                    let name_key = vm.heap.intern("name");
+                    let name_val = vm.heap.intern("AbortError");
+                    vm.heap.set_prop(err_obj, name_key, Value::Str(name_val));
+                }
+                vm.settle_promise(job.promise, error, true);
+                continue;
+            }
+            match provider
+                .as_ref()
+                .and_then(|f| f(job.request).ok().map(Some).unwrap_or(None))
+            {
+                Some(res) => {
+                    let resp = build_fetch_response_obj(
+                        res.status,
+                        &res.status_text,
+                        &res.url,
+                        &String::from_utf8_lossy(&res.body),
+                        &res.headers,
+                        &mut vm.heap,
+                    );
+                    vm.settle_promise(job.promise, resp, false);
+                }
+                None => {
+                    let message =
+                        Value::Str(vm.heap.intern("fetch failed: aborted or no provider"));
+                    let error = super::exec_collections::error_builtin(
+                        91,
+                        Value::Undefined,
+                        &[message],
+                        &mut vm.heap,
+                    );
+                    vm.settle_promise(job.promise, error, true);
+                }
+            }
+        }
+        count
+    }
+    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    {
+        let _ = (vm, state);
+        0
+    }
 }
 
 fn handle_fetch_response_method(id: u16, this_val: Value, heap: &mut Heap) -> Value {
