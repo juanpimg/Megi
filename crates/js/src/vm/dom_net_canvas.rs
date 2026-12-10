@@ -66,28 +66,13 @@ fn read_prop_str(obj: ObjId, key: &str, heap: &Heap) -> Option<String> {
 /// WHATWG URL §5: resolve a same-origin path against the document URL. The
 /// JS crate has no `net` dependency (DAG §3), so only the base origin is needed
 /// here; the embedder's provider parses and validates the full URL.
-fn resolve_fetch_url(base: &str, input: &str) -> String {
-    if input.contains("://") || input.starts_with("data:") || input.starts_with("file:") {
-        return input.to_owned();
-    }
-    if let Some(marker) = base.find("://")
-        && let Some(slash) = base[marker + 3..].find('/')
-    {
-        let origin = &base[..marker + 3 + slash];
-        if let Some(path) = input.strip_prefix('/') {
-            return format!("{origin}/{path}");
-        }
-    }
-    input.to_owned()
-}
-
 fn handle_fetch(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm) -> Value {
     let raw_url = args
         .first()
         .map_or_else(String::new, |v| v.format(&vm.heap));
     let url = {
         let host = state.lock().unwrap_or_else(PoisonError::into_inner);
-        resolve_fetch_url(&host.url, &raw_url)
+        crate::host::resolve_url_against(&host.url, &raw_url)
     };
     #[cfg(any(feature = "js", feature = "native-vm"))]
     let prov = state
