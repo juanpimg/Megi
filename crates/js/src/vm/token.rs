@@ -94,6 +94,8 @@ pub enum TokenKind {
     // Literals & Identifiers
     Number,
     String,
+    /// Regex literal `/pattern/flags` (ECMA-262 §12.8.5).
+    RegExp,
     Template,
     Ident,
 

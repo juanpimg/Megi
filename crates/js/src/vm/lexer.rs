@@ -8,6 +8,8 @@ pub struct Lexer<'a> {
     src: &'a [u8],
     pos: usize,
     line_before: bool,
+    /// Previous token kind, used to distinguish `/regex/` from division.
+    prev: Option<TokenKind>,
 }
 
 impl<'a> Lexer<'a> {
@@ -18,6 +20,7 @@ impl<'a> Lexer<'a> {
             src: source.as_bytes(),
             pos: 0,
             line_before: false,
+            prev: None,
         }
     }
 
@@ -28,6 +31,7 @@ impl<'a> Lexer<'a> {
             src: source.as_bytes(),
             pos: offset.min(source.len()),
             line_before: true,
+            prev: None,
         }
     }
 
@@ -57,6 +61,12 @@ impl<'a> Lexer<'a> {
         } else if b == b'`' {
             self.scan_template_raw()?;
             TokenKind::Template
+        } else if b == b'/'
+            && !matches!(self.src.get(self.pos + 1), Some(b'/' | b'*'))
+            && !self.prev.is_some_and(is_operand_end)
+        {
+            self.scan_regex_literal()?;
+            TokenKind::RegExp
         } else if b.is_ascii_digit() || (b == b'.' && self.peek_is_digit(1)) {
             self.scan_number()?;
             TokenKind::Number
@@ -69,6 +79,7 @@ impl<'a> Lexer<'a> {
             self.scan_punct(b)?
         };
 
+        self.prev = Some(kind);
         Ok(Token {
             kind,
             span: Span::new(start, self.pos as u32),
@@ -347,6 +358,39 @@ impl<'a> Lexer<'a> {
         TokenKind::keyword(slice).unwrap_or(TokenKind::Ident)
     }
 
+    /// Consumes a regex literal, including character classes and escapes.
+    fn scan_regex_literal(&mut self) -> Result<(), VmError> {
+        self.pos += 1; // opening '/'
+        let mut in_class = false;
+        let mut closed = false;
+        while let Some(&byte) = self.src.get(self.pos) {
+            self.pos += 1;
+            match byte {
+                b'\\' => {
+                    self.pos = (self.pos + 1).min(self.src.len());
+                }
+                b'[' => in_class = true,
+                b']' => in_class = false,
+                b'/' if !in_class => {
+                    closed = true;
+                    break;
+                }
+                b'\n' | b'\r' => break,
+                _ => {}
+            }
+        }
+        if !closed {
+            return Err(VmError::Syntax {
+                message: "unterminated regular expression".to_owned(),
+                offset: self.pos as u32,
+            });
+        }
+        while self.src.get(self.pos).is_some_and(u8::is_ascii_alphabetic) {
+            self.pos += 1;
+        }
+        Ok(())
+    }
+
     fn scan_punct(&mut self, b: u8) -> Result<TokenKind, VmError> {
         let b1 = self.src.get(self.pos + 1).copied().unwrap_or(0);
         let b2 = self.src.get(self.pos + 2).copied().unwrap_or(0);
@@ -406,6 +450,24 @@ impl<'a> Lexer<'a> {
         self.pos += len;
         Ok(kind)
     }
+}
+
+fn is_operand_end(kind: TokenKind) -> bool {
+    matches!(
+        kind,
+        TokenKind::Ident
+            | TokenKind::Number
+            | TokenKind::String
+            | TokenKind::Template
+            | TokenKind::RegExp
+            | TokenKind::RParen
+            | TokenKind::RBracket
+            | TokenKind::RBrace
+            | TokenKind::True
+            | TokenKind::False
+            | TokenKind::Null
+            | TokenKind::This
+    )
 }
 
 fn is_ident_start(b: u8) -> bool {
