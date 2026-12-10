@@ -519,6 +519,36 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn array_constructor_treats_single_numeric_argument_as_length() {
+    // ECMA-262 §22.1.1: Array(len) creates that many holes; a single
+    // non-length number (or negative) throws RangeError; any other
+    // argument list is the element list.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("new Array(3).length", "3"),
+        ("Array(3).length", "3"),
+        ("new Array(3)[0]", "undefined"),
+        ("Array(1, 2).join(',')", "1,2"),
+        ("Array('x').length", "1"),
+        ("new Array().length", "0"),
+        (
+            "(function () { try { new Array(1.5); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "RangeError",
+        ),
+        (
+            "(function () { try { Array(-1); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "RangeError",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("Array ctor script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn canvas_get_image_data_pads_outside_surface_and_rejects_zero_size() {
     // WHATWG HTML §4.12.5.1.3: rectangles extending past the canvas read
     // transparent black outside; zero width/height throws IndexSizeError.

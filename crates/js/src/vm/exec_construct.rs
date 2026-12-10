@@ -266,7 +266,44 @@ impl Vm {
                 }
                 _ => Value::Obj(self.heap.alloc_object(None)),
             },
-            242 => Value::Obj(self.heap.alloc_array(args.to_vec())),
+            242 => {
+                // ECMA-262 §22.1.1: a single numeric argument is a length
+                // (RangeError unless it is a uint32); anything else is the
+                // element list. Allocation caps mirror the typed-array
+                // path (id 550): absurd lengths truncate instead of OOM.
+                if args.len() == 1
+                    && let Some(&only) = args.first()
+                    && matches!(only, Value::Int(_) | Value::Num(_))
+                {
+                    let length = match only {
+                        Value::Int(n) => Some(i64::from(n)),
+                        Value::Num(f) if f.is_finite() && f.fract() == 0.0 => Some(f as i64),
+                        _ => None,
+                    };
+                    {
+                        return match length {
+                            Some(n) if (0..=1_000_000).contains(&n) => Value::Obj(
+                                self.heap.alloc_array(vec![Value::Undefined; n as usize]),
+                            ),
+                            Some(n) if n > 0 => {
+                                Value::Obj(self.heap.alloc_array(vec![Value::Undefined; 1_000_000]))
+                            }
+                            _ => {
+                                let message = Value::Str(self.heap.intern("Invalid array length"));
+                                let error = super::exec_collections::error_builtin(
+                                    92,
+                                    Value::Undefined,
+                                    &[message],
+                                    &mut self.heap,
+                                );
+                                self.last_error = Some(VmError::Thrown(error));
+                                Value::Undefined
+                            }
+                        };
+                    }
+                }
+                Value::Obj(self.heap.alloc_array(args.to_vec()))
+            }
             243 => Value::NativeFunc(244), // an empty callable function
             245 => {
                 let id = self.heap.alloc_object(None);
