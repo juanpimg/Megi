@@ -296,6 +296,7 @@ fn call_node(
                 #[cfg(any(feature = "js", feature = "native-vm"))]
                 if let Some(el) = doc.try_node(cid).and_then(|n| n.as_element())
                     && el.local_name.eq_ignore_ascii_case("script")
+                    && el.get_attribute("nomodule").is_none()
                 {
                     let src = el.get_attribute("src").map(str::to_owned);
                     let is_module = el

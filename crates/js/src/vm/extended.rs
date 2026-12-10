@@ -123,6 +123,43 @@ pub(super) fn call_extended(
             let inserted = lock()
                 .insert_before_child(nid, new_node, reference)
                 .unwrap_or(new_node);
+            // Script insertion steps (HTML §4.12.1) apply to insertBefore too.
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            {
+                let pending = {
+                    let doc = lock();
+                    doc.try_node(inserted)
+                        .and_then(|n| n.as_element())
+                        .filter(|el| {
+                            el.local_name.eq_ignore_ascii_case("script")
+                                && el.get_attribute("nomodule").is_none()
+                        })
+                        .map(|el| {
+                            let src = el.get_attribute("src").map(str::to_owned);
+                            let text = if src.is_none() {
+                                doc.text_content(inserted)
+                            } else {
+                                String::new()
+                            };
+                            crate::host::PendingScript {
+                                node: inserted,
+                                src,
+                                text,
+                                is_module: el
+                                    .get_attribute("type")
+                                    .is_some_and(|t| t.eq_ignore_ascii_case("module")),
+                                integrity: el.get_attribute("integrity").map(str::to_owned),
+                            }
+                        })
+                };
+                if let Some(script) = pending {
+                    host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .pending_scripts
+                        .push(script);
+                }
+            }
             wrap_node(inserted, node_proto, heap)
         }
         339 => {
@@ -300,6 +337,35 @@ pub(super) fn call_extended(
                     element.remove_attribute("lang");
                 } else {
                     element.set_attribute(Attribute::new("lang", &value), true);
+                }
+            }
+            Value::Undefined
+        }
+        617 => {
+            // HTMLScriptElement.text: concatenated text child data.
+            let text = lock().text_content(nid);
+            Value::Str(heap.intern(&text))
+        }
+        618 => {
+            // HTMLScriptElement.text setter replaces the script's children
+            // with a single text node (WHATWG HTML §4.12.1).
+            let value = args.first().map_or_else(String::new, |v| v.format(heap));
+            let _ = lock().set_text_content(nid, &value);
+            Value::Undefined
+        }
+        619 => Value::Bool(
+            lock()
+                .try_node(nid)
+                .and_then(|n| n.as_element())
+                .is_some_and(|e| e.get_attribute("nomodule").is_some()),
+        ),
+        620 => {
+            let present = args.first().is_some_and(|v| v.to_bool(heap));
+            if let Some(element) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                if present {
+                    element.set_attribute(Attribute::new("nomodule", ""), true);
+                } else {
+                    element.remove_attribute("nomodule");
                 }
             }
             Value::Undefined

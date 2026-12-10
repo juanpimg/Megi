@@ -56,6 +56,7 @@ const TAG_INTERFACES: &[(&str, &str)] = &[
     ("p", "HTMLParagraphElement"),
     ("slot", "HTMLSlotElement"),
     ("span", "HTMLSpanElement"),
+    ("script", "HTMLScriptElement"),
     ("style", "HTMLStyleElement"),
     ("template", "HTMLTemplateElement"),
 ];
@@ -253,6 +254,14 @@ pub(super) fn install_interfaces(
         );
         let key = heap.intern(tag);
         heap.set_prop(tag_protos, key, Value::Obj(tag_proto));
+        if tag == "script" {
+            // HTMLScriptElement IDL reflections (§4.12.1): `text` mirrors the
+            // text child (scripts set it before insertion), `noModule`
+            // reflects the nomodule boolean attribute. `src` already
+            // reflects via the shared node_proto accessor.
+            install_accessor(heap, tag_proto, "text", Some(617), Some(618));
+            install_accessor(heap, tag_proto, "noModule", Some(619), Some(620));
+        }
     }
     install_node_constants(heap, global_obj);
     protos
