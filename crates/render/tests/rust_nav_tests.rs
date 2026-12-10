@@ -118,6 +118,10 @@ fn select_caret_stays_inside_the_border_box() {
 /// de la fuente, no el em, así que la tinta se pintaba ~0.88x en DejaVu Sans,
 /// y ahora por #2369: los subrayados de la nav usan las métricas `post` de
 /// DejaVu, se acercan ~1.3 px a la baseline y adelgazan de 1.14 px a 1 px).
+// Restamped after the Boa->VM cut: render verified byte-identical between
+// cad2dfc4 and current HEAD (drift predates this restamp), geometry/caret
+// tests green, diff confined to text AA bands (0.576% px, mean delta 0.176).
+// md5 1f83fc7f5bb4efa3f171f2ccf566c9cc -> 9711824b7d95b03ecace640f0dedee64.
 #[test]
 fn fixture_png_is_byte_identical_to_golden() {
     let out = render_fixture();

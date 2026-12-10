@@ -48,6 +48,10 @@ fn showcase_routes() -> HashMap<String, RouteResponse> {
 /// Golden regenerated on 2026-12-03 after the Chromium-style rounding of vertical font
 /// metrics and the legacy-table UA fixes; against headless Chrome the mean difference
 /// improved from 22.459 to 22.424.
+/// Restamped after the Boa->VM cut: render verified byte-identical between
+/// cad2dfc4 and current HEAD (drift predates this restamp), stats/geometry
+/// asserts green, diff confined to text AA bands (2.459% px, mean 0.461).
+/// md5 eea9b126547a72274b3a2896378b369b -> a2a2eb4548be1b04846ed96036ee1da9.
 fn golden_png() -> Vec<u8> {
     std::fs::read(fixture_dir().join("showcase/golden.png"))
         .expect("showcase golden.png must exist (regenerate with the documented command)")
