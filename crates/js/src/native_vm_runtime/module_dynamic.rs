@@ -60,28 +60,185 @@ fn is_import_call_boundary(body: &str, index: usize) -> bool {
 }
 
 /// Index of the `)` matching the first `(` of `expression` (which starts
-/// just after the opening paren), honouring nesting and quoted strings.
+/// just after the opening paren). Scanner-aware: bracket depth is only
+/// counted in code, skipping strings (with escapes), template literals
+/// (including `${}` substitutions), line/block comments, and regexp
+/// literals (heuristic: `/` starts a regexp unless the previous
+/// significant token ends an operand).
 fn matching_paren(expression: &str) -> Option<usize> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Mode {
+        Code,
+        Str(u8),
+        Template,
+        LineComment,
+        BlockComment,
+        Regex,
+        RegexClass,
+    }
+    let bytes = expression.as_bytes();
+    let mut mode = Mode::Code;
     let mut depth = 1usize;
-    let mut quote: Option<char> = None;
-    for (offset, ch) in expression.char_indices() {
-        if let Some(active) = quote {
-            if ch == active {
-                quote = None;
-            }
-            continue;
-        }
-        match ch {
-            '\'' | '"' | '`' => quote = Some(ch),
-            '(' | '[' | '{' => depth += 1,
-            ')' | ']' | '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(offset);
+    // Bracket depths at which a `${` substitution opened; the matching
+    // `}` (depth falling back to depth-1) resumes template mode.
+    let mut subst_depths: Vec<usize> = Vec::new();
+    let mut prev: Option<u8> = None;
+    let mut word = String::new();
+    let mut i = 0_usize;
+    while i < bytes.len() {
+        let b = bytes[i];
+        match mode {
+            Mode::Code => match b {
+                b'\'' | b'"' => {
+                    mode = Mode::Str(b);
+                    prev = Some(b'"');
+                    word.clear();
+                }
+                b'`' => {
+                    mode = Mode::Template;
+                    prev = Some(b'`');
+                    word.clear();
+                }
+                b'/' if bytes.get(i + 1) == Some(&b'/') => {
+                    mode = Mode::LineComment;
+                    i += 1;
+                }
+                b'/' if bytes.get(i + 1) == Some(&b'*') => {
+                    mode = Mode::BlockComment;
+                    i += 1;
+                }
+                b'/' => {
+                    let regex_allowed = match prev {
+                        None => true,
+                        Some(p) => {
+                            matches!(
+                                p,
+                                b'(' | b','
+                                    | b'='
+                                    | b':'
+                                    | b'['
+                                    | b'!'
+                                    | b'&'
+                                    | b'|'
+                                    | b'?'
+                                    | b'{'
+                                    | b';'
+                                    | b'+'
+                                    | b'-'
+                                    | b'*'
+                                    | b'%'
+                                    | b'<'
+                                    | b'>'
+                                    | b'^'
+                                    | b'~'
+                            ) || matches!(
+                                word.as_str(),
+                                "return"
+                                    | "typeof"
+                                    | "case"
+                                    | "delete"
+                                    | "void"
+                                    | "in"
+                                    | "of"
+                                    | "instanceof"
+                                    | "new"
+                                    | "do"
+                                    | "else"
+                                    | "yield"
+                                    | "await"
+                            )
+                        }
+                    };
+                    if regex_allowed {
+                        mode = Mode::Regex;
+                    }
+                    prev = Some(b'/');
+                    word.clear();
+                }
+                b'(' | b'[' | b'{' => {
+                    depth += 1;
+                    prev = Some(b);
+                    word.clear();
+                }
+                b')' | b']' | b'}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(i);
+                    }
+                    if b == b'}' && subst_depths.last() == Some(&(depth + 1)) {
+                        subst_depths.pop();
+                        mode = Mode::Template;
+                    }
+                    prev = Some(b);
+                    word.clear();
+                }
+                _ => {
+                    if !b.is_ascii_whitespace() {
+                        if b.is_ascii_alphanumeric() || b == b'_' || b == b'$' {
+                            word.push(b as char);
+                        } else {
+                            word.clear();
+                        }
+                        prev = Some(b);
+                    }
+                }
+            },
+            Mode::Str(quote) => {
+                if b == b'\\' {
+                    i += 1;
+                } else if b == quote {
+                    mode = Mode::Code;
                 }
             }
-            _ => {}
+            Mode::Template => {
+                if b == b'\\' {
+                    i += 1;
+                } else if b == b'`' {
+                    mode = Mode::Code;
+                    prev = Some(b'`');
+                    word.clear();
+                } else if b == b'$' && bytes.get(i + 1) == Some(&b'{') {
+                    depth += 1;
+                    subst_depths.push(depth);
+                    mode = Mode::Code;
+                    prev = Some(b'{');
+                    word.clear();
+                    i += 1;
+                }
+            }
+            Mode::LineComment => {
+                if b == b'\n' {
+                    mode = Mode::Code;
+                }
+            }
+            Mode::BlockComment => {
+                if b == b'*' && bytes.get(i + 1) == Some(&b'/') {
+                    mode = Mode::Code;
+                    i += 1;
+                }
+            }
+            Mode::Regex => {
+                if b == b'\\' {
+                    i += 1;
+                } else if b == b'[' {
+                    mode = Mode::RegexClass;
+                } else if b == b'/' {
+                    mode = Mode::Code;
+                    prev = Some(b'/');
+                    word.clear();
+                } else if b == b'\n' {
+                    mode = Mode::Code;
+                }
+            }
+            Mode::RegexClass => {
+                if b == b'\\' {
+                    i += 1;
+                } else if b == b']' {
+                    mode = Mode::Regex;
+                }
+            }
         }
+        i += 1;
     }
     None
 }
@@ -174,4 +331,30 @@ fn settle_dynamic_import(
         .ok_or_else(|| "module registry missing".to_owned())?;
     crate::vm::prop_by_name(mods, &url, &rt.vm.heap)
         .ok_or_else(|| format!("module `{url}` not in registry"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::matching_paren;
+
+    #[test]
+    fn matching_paren_skips_strings_comments_templates_and_regexps() {
+        // Escaped quote does not end the string.
+        assert_eq!(matching_paren("\"a\\\")b\")"), Some(7));
+        // Block comment parens do not count.
+        assert_eq!(matching_paren("/* ) */ x)"), Some(9));
+        // Line comment parens do not count.
+        assert_eq!(matching_paren("// )\n)"), Some(5));
+        // Regexp literal paren does not count.
+        assert_eq!(matching_paren("/)/.test(x))"), Some(11));
+        // Char class inside a regexp.
+        assert_eq!(matching_paren("/[(]/.test(x))"), Some(13));
+        // Template substitution code counts; its strings do not.
+        assert_eq!(matching_paren("`a${f(')')}b`)"), Some(13));
+        // Division after an operand is not a regexp.
+        assert_eq!(matching_paren("a / b / c)"), Some(9));
+        // Plain nesting.
+        assert_eq!(matching_paren("f(x))"), Some(4));
+        assert_eq!(matching_paren("f(x"), None);
+    }
 }

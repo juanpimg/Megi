@@ -20,10 +20,14 @@ impl<'a> Lexer<'a> {
                 _ => {}
             }
         }
+        let int_start = self.pos;
         self.scan_digits();
+        self.check_separators(int_start)?;
         if self.src.get(self.pos) == Some(&b'.') {
             self.pos += 1;
+            let frac_start = self.pos;
             self.scan_digits();
+            self.check_separators(frac_start)?;
         }
         if matches!(self.src.get(self.pos), Some(b'e' | b'E')) {
             self.pos += 1;
@@ -36,7 +40,9 @@ impl<'a> Lexer<'a> {
                     offset: self.pos as u32,
                 });
             }
+            let exp_start = self.pos;
             self.scan_digits();
+            self.check_separators(exp_start)?;
         }
         // ECMA-262 §12.9: the `n` suffix makes a decimal literal a BigInt.
         if self.src.get(self.pos) == Some(&b'n') {
@@ -62,9 +68,26 @@ impl<'a> Lexer<'a> {
                 offset: start,
             });
         }
+        self.check_separators(begin)?;
         // BigInt suffix on hexadecimal/binary/octal literals.
         if self.src.get(self.pos) == Some(&b'n') {
             self.pos += 1;
+        }
+        Ok(())
+    }
+
+    /// ECMA-262 §12.9: `_` separators may only sit between digits inside
+    /// one digit run (never leading, trailing, or doubled).
+    fn check_separators(&self, start: usize) -> Result<(), VmError> {
+        let run = &self.src[start..self.pos];
+        let invalid = run.first() == Some(&b'_')
+            || run.last() == Some(&b'_')
+            || run.windows(2).any(|pair| pair == b"__");
+        if invalid {
+            return Err(VmError::Syntax {
+                message: "invalid digit separator in numeric literal".to_owned(),
+                offset: start as u32,
+            });
         }
         Ok(())
     }

@@ -640,6 +640,31 @@ fn object_spread_copies_array_and_string_indices() {
 }
 
 #[test]
+fn numeric_literal_separators_must_sit_between_digits() {
+    // ECMA-262 §12.9: `_` in numeric literals only between digits.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("1_000", "1000"),
+        ("0xFF_FF", "65535"),
+        ("0b1010_1010", "170"),
+        ("1_0.5", "10.5"),
+        ("1e1_0", "10000000000"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("valid literal"),
+            expected,
+            "{script}"
+        );
+    }
+    for script in ["1__2", "1_", "1_.5", "1._5", "1e_5", "0x_FF", "0xFF_"] {
+        assert!(
+            runtime.eval(script, "t").is_err(),
+            "{script} must be a syntax error"
+        );
+    }
+}
+
+#[test]
 fn timer_callbacks_validate_callable_and_clear_returns_undefined() {
     // HTML §8.1.5: clearTimeout/clearInterval return undefined; scheduling
     // a non-callable (other than a string) throws TypeError.
