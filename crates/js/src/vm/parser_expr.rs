@@ -10,6 +10,24 @@ impl<'a> Parser<'a> {
     pub(super) fn parse_expr(&mut self, min_bp: u8) -> Result<Expr, VmError> {
         let mut lhs = self.parse_prefix()?;
         loop {
+            // ES2020 §12.3.5: a template literal may tag a regular call
+            // result (optional chains are rejected earlier).
+            if self.cur.kind == TokenKind::Template
+                && !matches!(
+                    lhs,
+                    Expr::OptionalMember { .. }
+                        | Expr::OptionalIndex { .. }
+                        | Expr::OptionalCall { .. }
+                )
+            {
+                let tok = self.advance()?;
+                let template = self.parse_template_literal(tok.span)?;
+                lhs = Expr::Call {
+                    callee: Box::new(lhs),
+                    args: vec![template],
+                };
+                continue;
+            }
             if let Some(next_lhs) = self.try_postfix(&lhs)? {
                 // ECMA-262 §12.3.1: an OptionalChain cannot be a template tag.
                 if matches!(
