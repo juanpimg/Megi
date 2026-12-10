@@ -94,18 +94,21 @@ pub fn build_search_html(query: &str, cards: &[YtVideoCard]) -> String {
         }
     }
     body.push_str("</div>");
-    let page_title = format!("{escaped_q} - YouTube");
+    // wrap_page escapes the title itself but inserts the search value raw
+    // into an attribute: title takes raw text, search value takes escaped.
+    let page_title = format!("{query} - YouTube");
     wrap_page(&page_title, &escaped_q, &body)
 }
 
 /// Renders a YouTube Channel HTML page.
 #[must_use]
 pub fn build_channel_html(channel: &YtChannelPage) -> String {
-    let name = escape_html(if channel.name.is_empty() {
+    let raw_name = if channel.name.is_empty() {
         "Canal de YouTube"
     } else {
         &channel.name
-    });
+    };
+    let name = escape_html(raw_name);
     let subs = escape_html(&channel.subscribers_text);
     let handle = escape_html(&channel.handle);
     let desc = escape_html(&truncate_chars(&channel.description, 260));
@@ -124,7 +127,7 @@ pub fn build_channel_html(channel: &YtChannelPage) -> String {
         write_grid_card(&mut body, card);
     }
     body.push_str("</div></div>");
-    wrap_page(&format!("{name} - YouTube"), "", &body)
+    wrap_page(&format!("{raw_name} - YouTube"), "", &body)
 }
 
 /// Renders the YouTube Watch / Shorts page with a native `<video id="megi-yt-player">` slot.
@@ -136,11 +139,12 @@ pub fn build_watch_html(
     active_height: u32,
     start_secs: u64,
 ) -> String {
-    let title = escape_html(if meta.title.is_empty() {
+    let raw_title = if meta.title.is_empty() {
         "Reproducción de vídeo"
     } else {
         &meta.title
-    });
+    };
+    let title = escape_html(raw_title);
     let channel = escape_html(if meta.channel.is_empty() {
         "YouTube"
     } else {
@@ -228,7 +232,7 @@ pub fn build_watch_html(
   </div>
 </div>"#
     );
-    wrap_page(&format!("{title} - YouTube"), "", &body)
+    wrap_page(&format!("{raw_title} - YouTube"), "", &body)
 }
 
 /// Renders an honest, clear error page when a YouTube video or feed cannot play.

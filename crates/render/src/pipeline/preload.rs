@@ -171,13 +171,6 @@ fn fetch_batch(loader: &mut ResourceLoader, urls: &[Url], active: bool, max_resp
         .filter(|url| !loader.cache_key_is_preloaded(url))
         .map(|url| (url, false, active))
         .collect();
-    eprintln!(
-        "DEBUG preload batch {:?} t={:?}",
-        urls,
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_micros())
-    );
     let previous = loader.set_max_response_bytes(max_response_bytes);
     let _ = loader.load_many_checked(&requests);
     loader.set_max_response_bytes(previous);
