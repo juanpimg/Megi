@@ -288,6 +288,23 @@ impl Vm {
         argc: usize,
     ) -> Value {
         let args = &self.regs[args_begin..args_begin + argc];
+        if id == 515 || id == 516 {
+            let value = self
+                .heap
+                .find_prop_name(
+                    match this_val {
+                        Value::Obj(object) => object,
+                        _ => return Value::Undefined,
+                    },
+                    "value",
+                )
+                .unwrap_or(Value::Undefined);
+            return if id == 515 {
+                value
+            } else {
+                Value::Str(self.heap.intern(&value.format(&self.heap)))
+            };
+        }
         if (125..=140).contains(&id) {
             return math_builtin(&mut self.heap, id, args);
         }
@@ -614,11 +631,20 @@ impl Vm {
             }
         }
         for name in ["valueOf", "toString"] {
-            if let Some(Value::Func(func)) = self.heap.find_prop_name(id, name) {
-                let result = self.call_callback(func, Vec::new());
-                if !matches!(result, Value::Obj(_)) {
-                    return Ok(result);
+            match self.heap.find_prop_name(id, name) {
+                Some(Value::Func(func)) => {
+                    let result = self.call_callback(func, Vec::new());
+                    if !matches!(result, Value::Obj(_)) {
+                        return Ok(result);
+                    }
                 }
+                Some(Value::NativeFunc(native_id)) => {
+                    let result = self.call_native(native_id, value, 0, 0);
+                    if !matches!(result, Value::Obj(_)) {
+                        return Ok(result);
+                    }
+                }
+                _ => {}
             }
         }
         // ECMA-262 §7.1.1: both hints returned an object.

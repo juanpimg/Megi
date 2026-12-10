@@ -42,6 +42,13 @@ impl Vm {
                 let wrapper = self.heap.alloc_object(None);
                 let key = self.heap.intern("value");
                 self.heap.set_prop(wrapper, key, primitive);
+                // ES2020 §20/§21: wrapper objects expose valueOf/toString.
+                let value_of_key = self.heap.intern("valueOf");
+                self.heap
+                    .set_prop(wrapper, value_of_key, Value::NativeFunc(515));
+                let to_string_key = self.heap.intern("toString");
+                self.heap
+                    .set_prop(wrapper, to_string_key, Value::NativeFunc(516));
                 self.regs[base + dst as usize] = Value::Obj(wrapper);
                 Ok(())
             }
