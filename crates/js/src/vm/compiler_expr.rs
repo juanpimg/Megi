@@ -460,16 +460,16 @@ impl<'a> Compiler<'a> {
         dst: u16,
     ) -> Result<(), VmError> {
         let creg = self.alloc_temp();
-        self.compile_expr_into(cond, creg)?;
+        self.compile_strict_ref(cond, creg)?;
         let jfalse = self.chunk.emit(Op::JumpIfFalse {
             cond: creg,
             target: 0,
         });
-        self.compile_expr_into(then_expr, dst)?;
+        self.compile_strict_ref(then_expr, dst)?;
         let jend = self.chunk.emit(Op::Jump(0));
         let else_pc = self.chunk.code.len() as u32;
         self.chunk.patch_jump(jfalse, else_pc);
-        self.compile_expr_into(else_expr, dst)?;
+        self.compile_strict_ref(else_expr, dst)?;
         let end_pc = self.chunk.code.len() as u32;
         self.chunk.patch_jump(jend, end_pc);
         Ok(())
