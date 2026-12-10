@@ -275,14 +275,69 @@ No hay ganancia: el hashing de dos firmas (ancestros y sujeto) y de la clave de
 cuatro campos cuesta tanto como las evaluaciones que evita, y el matching ya
 ocurre una vez por fila. Revertida; árbol limpio.
 
+### Ronda 12: style sharing entre padres (filas equivalentes)
+
+El perfil mostró que el style sharing solo reutilizaba hermanos con el **mismo
+padre**: en IANA resolvía 21.625 elementos y compartía 6.351, con 502.064
+candidatos y 91.982 reglas casadas. Cada fila volvía a resolver sus celdas
+idénticas.
+
+Se generalizó el sharing a padres distintos con dos condiciones exactas:
+
+1. La clave de estilo del padre coincide (mismo estilo heredado; la caché de
+   estilos ya usa esa igualdad para sus propios aciertos).
+2. Se revalidan en ambos elementos todos los selectores dependientes de
+   contexto de la **unión** de las dos listas de candidatos. La unión es
+   imprescindible: un ancestro puede estar podado por el Bloom de una lista y
+   el registro compartido llevar declaraciones que el otro elemento no debe
+   recibir (test `.muted span` incluido).
+
+El nodo compartido sustituye a la entrada de origen (es equivalente y es el
+hermano más reciente), y guarda los resultados de contexto ya probados. Para
+evitar reevaluar selectores cuyo contexto es idéntico, se calcula una clave de
+cadena de ancestros (tags, atributos y estado) y se omiten los selectores
+«seguros» (sin combinadores de hermanos, pseudos posicionales, `:has`,
+`:empty` ni shadow). La clave se calcula de forma perezosa, solo cuando hay una
+comparación entre padres.
+
+| IANA (27.976 elementos) | Antes | Ahora |
+|---|---:|---:|
+| elementos resueltos | 21.625 | **1.846** |
+| compartidos | 6.351 | **26.130** (24.482 entre padres) |
+| selectores casados | 91.982 | **9.030** |
+| matching | 388–404 ms | **44–46 ms** (−89 %) |
+| sharing | 90 ms | **350–360 ms** |
+| `resolve` pre-script | 0,92–0,95 s | **0,82–0,84 s** |
+| fase `styles` | 1,03–1,05 s | **0,86–0,88 s** (−16 %) |
+| PNG md5 | `455245…` | `455245…` |
+
+El coste se movió del matching al sharing: quedan ~169.000 evaluaciones de
+contexto, el 75 % de selectores «no seguros» (posicionales/estructurales) que
+todavía se revalidan. `sharing.rs` se dividió en `sharing/key.rs` (hashes de
+sujeto y ancestros) y `sharing/revalidate.rs` (revalidación), y el shim queda en
+362 líneas.
+
+**100 snapshots** (`--no-scripting`, 0/100 md5 distintos):
+
+| Métrica | Baseline | Ronda 12 | Ratio |
+|---|---:|---:|---:|
+| total mediana | 349,0 ms | **186,9–188,2 ms** | **1,85–1,87×** |
+| total suma | 48.155,7 ms | **27.757,0–28.369,0 ms** | 1,70–1,73× |
+| `styles` mediana | 23,0 ms | **10,5–11,2 ms** | 2,07–2,19× |
+| `styles` suma | 6.169,5 ms | **3.659,3–3.665,2 ms** | 1,68–1,69× |
+
+Tokio mantiene `ab8c68e2…`; IANA queda en 5,1–5,3 s de pared con `styles`
+0,86–0,88 s (las pasadas con carga alta llegan a 6,2 s, sobre todo por red).
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa ~1,0 s en `styles` (matching 388 ms);
-  tokio usa 0,4–0,6 s en `scripting` y 0,5–0,6 s en `images`. Las siguientes
-  palancas son memoizar el matching de reglas por contexto de fila, el
-  intérprete JS y la red de documentos principales. La comparación con
-  Chrome/Firefox es de pared y no controla perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa ~0,86 s en `styles` (matching 44 ms,
+  **sharing 350 ms**); tokio usa 0,4–0,6 s en `scripting` y 0,5–0,6 s en
+  `images`. Las siguientes palancas son claves de posición para los selectores
+  estructurales que aún se revalidan, el intérprete JS y la red de documentos
+  principales. La comparación con Chrome/Firefox es de pared y no controla
+  perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
