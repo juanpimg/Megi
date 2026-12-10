@@ -168,6 +168,9 @@ impl Value {
                 if let Some(elems) = heap.array_elements(id) {
                     let parts: Vec<String> = elems.iter().map(|v| v.format(heap)).collect();
                     parts.join(",")
+                } else if heap.find_prop_name(id, "__megiBigInt").is_some() {
+                    heap.find_prop_name(id, "__bigintValue")
+                        .map_or_else(|| "0".to_owned(), |value| value.format(heap))
                 } else {
                     "[object Object]".to_owned()
                 }

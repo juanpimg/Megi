@@ -17,6 +17,11 @@ impl Vm {
         let Value::Obj(id) = value else {
             return Ok(value);
         };
+        if self.heap.find_prop_name(id, "__megiBigInt").is_some() {
+            // BigInts are represented as marked objects; the marked object is
+            // the primitive itself for ToPrimitive (§6.1.5).
+            return Ok(value);
+        }
         if self.is_symbol(value) {
             // A Symbol object's ToPrimitive yields the symbol primitive via
             // Symbol.prototype.valueOf. The VM represents symbols as marked
@@ -88,6 +93,14 @@ impl Vm {
             s.push_str(&b.format(&self.heap));
             return Ok(Value::Str(self.heap.intern(&s)));
         }
+        // §13.15.3: mixing BigInt and Number operands is a TypeError.
+        let is_bigint = |value: Value| match value {
+            Value::Obj(id) => self.heap.find_prop_name(id, "__megiBigInt").is_some(),
+            _ => false,
+        };
+        if is_bigint(a) != is_bigint(b) {
+            return Err(self.type_error_value("Cannot mix BigInt and other types"));
+        }
         if let (Value::Int(x), Value::Int(y)) = (a, b)
             && let Some(sum) = x.checked_add(y)
         {
@@ -100,7 +113,10 @@ impl Vm {
     /// marked heap object (§6.1.5); every other object value is not primitive.
     fn is_primitive(&self, value: Value) -> bool {
         match value {
-            Value::Obj(id) => self.heap.find_prop_name(id, "__megiSymbol").is_some(),
+            Value::Obj(id) => {
+                self.heap.find_prop_name(id, "__megiSymbol").is_some()
+                    || self.heap.find_prop_name(id, "__megiBigInt").is_some()
+            }
             _ => true,
         }
     }
