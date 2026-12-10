@@ -282,7 +282,7 @@ impl Vm {
                 {
                     // ECMA-262 §12.2.1: CopyDataProperties invokes getters
                     // while enumerating own properties.
-                    let properties: Vec<(StrId, Value)> = self
+                    let properties: Vec<(StrId, u32, Value)> = self
                         .heap
                         .object(source)
                         .map(|object| {
@@ -295,12 +295,29 @@ impl Vm {
                                         .slots
                                         .get(slot as usize)
                                         .copied()
-                                        .map(|value| (key, value))
+                                        .map(|value| (key, slot, value))
                                 })
                                 .collect()
                         })
                         .unwrap_or_default();
-                    for (key, value) in properties {
+                    // ECMA-262 §20.1.3.2: integer indices first (ascending),
+                    // then string keys, then symbol keys.
+                    let mut properties: Vec<(u8, u64, u32, StrId, Value)> = properties
+                        .into_iter()
+                        .map(|(key, slot, value)| {
+                            let text = self.heap.get_str(key).to_owned();
+                            let (class, index) = if text.starts_with("\u{0}symbol:") {
+                                (2, 0)
+                            } else if let Ok(number) = text.parse::<u64>() {
+                                (0, number)
+                            } else {
+                                (1, 0)
+                            };
+                            (class, index, slot, key, value)
+                        })
+                        .collect();
+                    properties.sort_by_key(|item| (item.0, item.1, item.2));
+                    for (_, _, _, key, value) in properties {
                         if !self.heap.is_enumerable(source, key) {
                             continue;
                         }
