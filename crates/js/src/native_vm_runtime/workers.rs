@@ -81,7 +81,7 @@ pub(super) fn run_worker_tasks(
         if let Err(error) = vm.eval(&src) {
             // A worker whose top-level throws reports an error event to the
             // main thread (HTML §10.2.2) instead of failing the page load.
-            let _ = deliver_worker_error(main_rt, main_obj, &error, &mut vm);
+            let _ = deliver_worker_error(main_rt, main_obj, &error, &vm);
             continue;
         }
         workers.insert(
@@ -164,12 +164,12 @@ fn parse_message(vm: &mut Vm, json: &str) -> Value {
 
 /// Extracts a human-readable message from a thrown VM error.
 fn error_message(vm: &Vm, error: &crate::vm::VmError) -> String {
-    if let crate::vm::VmError::Thrown(Value::Obj(id)) = error {
-        if let Some(message) = crate::vm::prop_by_name(*id, "message", &vm.heap) {
-            let text = message.format(&vm.heap);
-            if !text.is_empty() {
-                return text;
-            }
+    if let crate::vm::VmError::Thrown(Value::Obj(id)) = error
+        && let Some(message) = crate::vm::prop_by_name(*id, "message", &vm.heap)
+    {
+        let text = message.format(&vm.heap);
+        if !text.is_empty() {
+            return text;
         }
     }
     error.to_string()
