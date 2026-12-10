@@ -956,9 +956,9 @@
       "status": "PASS"
     },
     {
-      "key": "f7a54ecbbb60995d695b0ad498d25967158662f9c16e8d4c7e95479a1eed3e2d",
+      "key": "f3493bcdb9f39fa187a43f117867f7b626ab8a1dab23b1a8dcd42b3615415fa7",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::btoa(undefined) == \"dW5kZWZpbmVk\"",
+      "subtest": "html/webappapis/atob/base64.html::btoa(null) == \"dW5kZWZpbmVk\"",
       "status": "PASS"
     },
     {
@@ -1022,9 +1022,9 @@
       "status": "PASS"
     },
     {
-      "key": "87511fdb1e088b5fa90ca58602cb423be67cd3c437765224f05d4222c33298a3",
+      "key": "16fed062118ecd790770fe89ab715b4df444bfa653e09d48e0c00e8faad56d7f",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::btoa(0) == \"MA==\" #2",
+      "subtest": "html/webappapis/atob/base64.html::btoa(-0) == \"LTA=\"",
       "status": "PASS"
     },
     {
@@ -2600,9 +2600,9 @@
       "status": "PASS"
     },
     {
-      "key": "3d4cf17d6f35d0a0d02adb41df2d51317e42c1da1564315258a76a0a5b8491ed",
+      "key": "8b6a6d2468e598ee7860aff27628ef887fa2d1d303c28d69291efdd7e358b1d3",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::btoa(\"\ud800\udc00\") must raise INVALID_CHARACTER_ERR",
+      "subtest": "html/webappapis/atob/base64.html::btoa(\"\ufffd\ufffd\") must raise INVALID_CHARACTER_ERR",
       "status": "PASS"
     },
     {
@@ -3080,15 +3080,15 @@
       "status": "PASS"
     },
     {
-      "key": "30422fd085e4f68641e1d10915f523698e8febe56467d007746349acae8e5314",
-      "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::atob(undefined)",
-      "status": "PASS"
-    },
-    {
       "key": "8281d3a3aeed19b15afa3a0867e2dd1f3aa1b257297afffddfbbb619276a837a",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
       "subtest": "html/webappapis/atob/base64.html::atob(null)",
+      "status": "PASS"
+    },
+    {
+      "key": "ed983b307e57c1afe05dd979f06542d969ddd947c7a81a68712dfd8e0f945434",
+      "test": "tests/wpt/html/webappapis/atob/base64.html",
+      "subtest": "html/webappapis/atob/base64.html::atob(null) #2",
       "status": "PASS"
     },
     {
@@ -3122,12 +3122,6 @@
       "status": "PASS"
     },
     {
-      "key": "ed983b307e57c1afe05dd979f06542d969ddd947c7a81a68712dfd8e0f945434",
-      "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::atob(null) #2",
-      "status": "PASS"
-    },
-    {
       "key": "05a7d6dd2f0300e72dee3a115e1f9dcfb503d9d476a14f0d6ea4f467b765b651",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
       "subtest": "html/webappapis/atob/base64.html::atob(null) #3",
@@ -3140,15 +3134,21 @@
       "status": "PASS"
     },
     {
+      "key": "dac10ec7b751579d80a2090b7a08cbbe094258d29f0738f30e3173e1e1163762",
+      "test": "tests/wpt/html/webappapis/atob/base64.html",
+      "subtest": "html/webappapis/atob/base64.html::atob(null) #5",
+      "status": "PASS"
+    },
+    {
       "key": "0d738d1788a70e1fc4db523a443a7e8283ecb28d9bee2c249320f91d3bd3dafc",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
       "subtest": "html/webappapis/atob/base64.html::atob(0)",
       "status": "PASS"
     },
     {
-      "key": "e22b1f40ab80ae9f6fcdf2870f55bfe444b410a86a7dc317a31128d7325e67a8",
+      "key": "b21756e01db085c396853da1298d9276f64a77d69f06ca0d3e17f5bdf0166454",
       "test": "tests/wpt/html/webappapis/atob/base64.html",
-      "subtest": "html/webappapis/atob/base64.html::atob(0) #2",
+      "subtest": "html/webappapis/atob/base64.html::atob(-0)",
       "status": "PASS"
     },
     {
