@@ -168,8 +168,19 @@ impl DomRuntime {
     }
 
     /// Runs queued microtasks without advancing macrotask timers.
+    ///
+    /// MutationObserver delivery is part of the microtask checkpoint
+    /// (DOM §4.4.1): poll registrations after draining, queue their
+    /// callbacks, and repeat until a full round produces no records
+    /// (bounded so a self-triggering callback cannot spin forever).
     pub fn run_microtasks(&mut self) {
-        self.vm.run_microtasks();
+        for _ in 0..100 {
+            self.vm.run_microtasks();
+            if super::dom_observers::poll_and_queue(&mut self.vm, &self.doc, &self.host_state) == 0
+            {
+                break;
+            }
+        }
     }
 
     /// Returns captured `console.log` lines.

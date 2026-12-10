@@ -183,14 +183,16 @@ impl VmHost for WebDomHost {
                 sync_storage_after(id, map, &self.host_state);
                 out
             }
-            id @ (350..=375 | 501..=512) => super::dom_web_apis::handle_web_api(
-                id,
-                this_val,
-                args,
-                &mut self.web_apis,
-                &self.doc,
-                &mut vm.heap,
-            ),
+            id @ (350..=375 | 501..=512 | 613 | 800..=859 | 900..=959) => {
+                super::dom_web_apis::handle_web_api(
+                    id,
+                    this_val,
+                    args,
+                    &mut self.web_apis,
+                    &self.doc,
+                    &mut vm.heap,
+                )
+            }
             id @ (380..=400 | 421..=426) => super::dom_providers::handle_provider_api(
                 id,
                 this_val,
@@ -248,7 +250,15 @@ impl VmHost for WebDomHost {
                 &mut vm.heap,
             ),
             451 => super::dom_shadow::attach_shadow(this_val, args, self.node_proto, &self.doc, vm),
-            id @ (960..=974 | 979..=984 | 987..=988) => {
+            id @ (614..=616) => super::dom_observers::handle_observer_method(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                vm,
+            ),
+            id @ (960..=974 | 979..=984 | 987..=989) => {
                 super::dom_interface_api::handle_interface_api(
                     id,
                     this_val,

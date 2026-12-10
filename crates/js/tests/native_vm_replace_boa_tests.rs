@@ -99,7 +99,7 @@ fn dom_runtime_web_apis_storage_location_base64_classlist_style_and_write() {
         .expect("web apis");
     assert_eq!(
         out,
-        "dark:1:42;TWVnaVZNIQ==;MegiVM!;https://app.megi.dev|/watch|?v=1|#top;b active open;true;true;3;red;color: red;ok"
+        "dark:1:42;TWVnaVZNIQ==;MegiVM!;https://app.megi.dev|/watch|?v=1|#top;b active open;true;true;3;red;color: red;;ok"
     );
 }
 

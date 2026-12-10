@@ -11,6 +11,87 @@ use super::dom_host_state::{install_accessor, node_from};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
+/// Camel-case CSS properties reflected onto the style object beyond the six
+/// legacy accessors (ids 501..=512). Getter id = 800 + index, setter = 900 +
+/// index; `handle_style` converts the name to kebab-case for the attribute.
+const STYLE_PROPS: &[&str] = &[
+    "marginTop",
+    "marginRight",
+    "marginBottom",
+    "marginLeft",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "fontFamily",
+    "lineHeight",
+    "letterSpacing",
+    "textAlign",
+    "textDecoration",
+    "textTransform",
+    "verticalAlign",
+    "position",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "visibility",
+    "zIndex",
+    "overflow",
+    "overflowX",
+    "overflowY",
+    "float",
+    "clear",
+    "cursor",
+    "pointerEvents",
+    "userSelect",
+    "whiteSpace",
+    "wordBreak",
+    "boxSizing",
+    "maxWidth",
+    "maxHeight",
+    "minWidth",
+    "minHeight",
+    "background",
+    "backgroundImage",
+    "border",
+    "borderRadius",
+    "borderWidth",
+    "borderColor",
+    "boxShadow",
+    "transform",
+    "transition",
+    "animation",
+    "flex",
+    "flexDirection",
+    "flexWrap",
+    "justifyContent",
+    "alignItems",
+    "alignContent",
+    "alignSelf",
+    "gap",
+    "gridTemplateColumns",
+    "gridTemplateRows",
+    "objectFit",
+    "outline",
+];
+
+fn style_prop_kebab(camel: &str) -> String {
+    let mut out = String::with_capacity(camel.len() + 4);
+    for ch in camel.chars() {
+        if ch.is_ascii_uppercase() {
+            out.push('-');
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 #[derive(Default)]
 pub(super) struct WebApiState {
     pub local_storage: HashMap<String, String>,
@@ -80,6 +161,19 @@ pub(super) fn install_web_apis(
         ("opacity", 511, 512),
     ] {
         install_accessor(heap, st_proto, name, Some(get_id), Some(set_id));
+    }
+    // Wider camelCase surface (CSSOM §6.5.1): scripts such as GSAP write
+    // `style.marginTop`, `style.transform`, ... Getter ids are 800+index,
+    // setter ids 900+index into STYLE_PROPS; handle_style maps them back.
+    install_accessor(heap, st_proto, "length", Some(613), None);
+    for (idx, name) in STYLE_PROPS.iter().enumerate() {
+        install_accessor(
+            heap,
+            st_proto,
+            name,
+            Some(800 + idx as u16),
+            Some(900 + idx as u16),
+        );
     }
     (
         WebApiState {
@@ -231,7 +325,9 @@ pub(super) fn handle_web_api(
             Value::Obj(obj)
         }
         366..=370 => handle_class_list(id, this_val, args, doc, heap),
-        371..=375 | 501..=512 => handle_style(id, this_val, args, doc, heap),
+        371..=375 | 501..=512 | 613 | 800..=859 | 900..=959 => {
+            handle_style(id, this_val, args, doc, heap)
+        }
         _ => Value::Undefined,
     }
 }
@@ -326,6 +422,21 @@ fn handle_class_list(
     }
 }
 
+/// Serializes declarations the CSSOM way: `name: value;` per declaration
+/// (trailing semicolon included), which is what getAttribute('style') shows.
+fn serialize_decls(decls: &[(String, String)]) -> String {
+    if decls.is_empty() {
+        return String::new();
+    }
+    let mut css = decls
+        .iter()
+        .map(|(k, v)| format!("{k}: {v}"))
+        .collect::<Vec<_>>()
+        .join("; ");
+    css.push(';');
+    css
+}
+
 fn handle_style(
     id: u16,
     this_val: Value,
@@ -352,6 +463,27 @@ fn handle_style(
         })
         .collect();
     match id {
+        613 => Value::Int(decls.len() as i32),
+        800..=859 => {
+            let property = style_prop_kebab(STYLE_PROPS[(id - 800) as usize]);
+            let found = decls
+                .iter()
+                .rev()
+                .find(|(key, _)| key == &property)
+                .map_or("", |(_, value)| value.as_str());
+            Value::Str(heap.intern(found))
+        }
+        900..=959 => {
+            let property = style_prop_kebab(STYLE_PROPS[(id - 900) as usize]);
+            let value = args.first().map_or_else(String::new, |v| v.format(heap));
+            decls.retain(|(key, _)| key != &property);
+            if !value.is_empty() {
+                decls.push((property, value));
+            }
+            let css = serialize_decls(&decls);
+            set_attr(&mut guard, nid, "style", &css);
+            Value::Undefined
+        }
         501 | 503 | 505 | 507 | 509 | 511 => {
             let property = match id {
                 501 => "background-color",
@@ -382,11 +514,7 @@ fn handle_style(
             if !value.is_empty() {
                 decls.push((property.to_owned(), value));
             }
-            let css = decls
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}"))
-                .collect::<Vec<_>>()
-                .join("; ");
+            let css = serialize_decls(&decls);
             set_attr(&mut guard, nid, "style", &css);
             Value::Undefined
         }
@@ -410,11 +538,7 @@ fn handle_style(
             if !val.is_empty() {
                 decls.push((prop, val));
             }
-            let css = decls
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}"))
-                .collect::<Vec<_>>()
-                .join("; ");
+            let css = serialize_decls(&decls);
             set_attr(&mut guard, nid, "style", &css);
             Value::Undefined
         }
@@ -428,11 +552,7 @@ fn handle_style(
                 .find(|(k, _)| k == &prop)
                 .map_or_else(String::new, |(_, v)| v.clone());
             decls.retain(|(k, _)| k != &prop);
-            let css = decls
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}"))
-                .collect::<Vec<_>>()
-                .join("; ");
+            let css = serialize_decls(&decls);
             set_attr(&mut guard, nid, "style", &css);
             Value::Str(heap.intern(&old))
         }

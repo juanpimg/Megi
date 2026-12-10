@@ -26,6 +26,7 @@ mod dom_interfaces;
 mod dom_net_canvas;
 mod dom_node_extras;
 mod dom_node_ops;
+mod dom_observers;
 mod dom_providers;
 pub mod dom_runtime;
 mod dom_shadow;

@@ -34,6 +34,7 @@ pub(super) const ID_FOCUS: u16 = 983;
 pub(super) const ID_BLUR: u16 = 984;
 pub(super) const ID_TEMPLATE_CONTENT_GET: u16 = 987;
 pub(super) const ID_PREFIX_GET: u16 = 988;
+pub(super) const ID_MUTATION_OBSERVER_CTOR: u16 = 989;
 
 /// Dispatches native ids `960..=974` (interface constructors and members).
 pub(super) fn handle_interface_api(
@@ -53,6 +54,30 @@ pub(super) fn handle_interface_api(
             html_element_constructor(vm, this_val, &tag, host_state, doc)
         }
         ID_EVENT_CTOR => event_constructor(vm, this_val, args),
+        ID_MUTATION_OBSERVER_CTOR => {
+            // DOM §4.4.1: the callback must be callable; it is stored per
+            // observer object and invoked by the microtask checkpoint.
+            let Value::Obj(observer) = this_val else {
+                return Value::Undefined;
+            };
+            match args.first().copied() {
+                Some(Value::Func(callback)) => {
+                    host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .mutation_callbacks
+                        .insert(observer, callback);
+                }
+                _ => {
+                    throw_named(
+                        vm,
+                        "TypeError",
+                        "MutationObserver constructor: Argument 1 is not callable.",
+                    );
+                }
+            }
+            Value::Undefined
+        }
         ID_PROTO_GET => match this_val {
             Value::Obj(obj) => vm
                 .heap

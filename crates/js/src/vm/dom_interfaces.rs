@@ -14,10 +14,11 @@ use super::bytecode::{Chunk, Op};
 use super::dom_host_state::{install_accessor, wrap_node_with_proto};
 use super::dom_interface_api::{
     ID_BLUR, ID_CE_CTOR, ID_DATA_GET, ID_DATA_SET, ID_EVENT_COMPOSED_PATH, ID_EVENT_CTOR, ID_FOCUS,
-    ID_HTML_ELEMENT_CTOR, ID_LOCAL_NAME_GET, ID_NAMESPACE_GET, ID_NODE_VALUE_GET,
-    ID_NODE_VALUE_SET, ID_PREFIX_GET, ID_PROTO_GET, ID_PROTO_SET, ID_SHADOW_ACTIVE_ELEMENT_GET,
-    ID_SHADOW_GET_ELEMENT_BY_ID, ID_SHADOW_HOST_GET, ID_SHADOW_MODE_GET, ID_SHADOW_ROOT_CTOR,
-    ID_SLOT_NAME_GET, ID_SLOT_NAME_SET, ID_TEMPLATE_CONTENT_GET,
+    ID_HTML_ELEMENT_CTOR, ID_LOCAL_NAME_GET, ID_MUTATION_OBSERVER_CTOR, ID_NAMESPACE_GET,
+    ID_NODE_VALUE_GET, ID_NODE_VALUE_SET, ID_PREFIX_GET, ID_PROTO_GET, ID_PROTO_SET,
+    ID_SHADOW_ACTIVE_ELEMENT_GET, ID_SHADOW_GET_ELEMENT_BY_ID, ID_SHADOW_HOST_GET,
+    ID_SHADOW_MODE_GET, ID_SHADOW_ROOT_CTOR, ID_SLOT_NAME_GET, ID_SLOT_NAME_SET,
+    ID_TEMPLATE_CONTENT_GET,
 };
 use super::heap::{FuncBody, Heap, JsFunction};
 use super::value::{ChunkId, ObjId, Value};
@@ -41,6 +42,7 @@ pub(super) struct InterfaceProtos {
     pub event: ObjId,
     pub custom_element_registry: ObjId,
     pub document: ObjId,
+    pub mutation_observer: ObjId,
 }
 
 /// Tags with a dedicated HTML interface in the adopted WPT subset.
@@ -75,6 +77,7 @@ pub(super) fn install_interfaces(
     let shadow_root = heap.alloc_object(Some(document_fragment));
     let event = heap.alloc_object(None);
     let custom_element_registry = heap.alloc_object(None);
+    let mutation_observer = heap.alloc_object(None);
     let document = heap.alloc_object(Some(node_proto));
     let html_unknown = heap.alloc_object(Some(html_element));
 
@@ -114,6 +117,17 @@ pub(super) fn install_interfaces(
     ] {
         let key = heap.intern(name);
         heap.set_prop(event, key, Value::NativeFunc(id));
+    }
+
+    // MutationObserver interface (DOM §4.4.1): prototype members dispatch to
+    // dom_observers; the constructor is the pass-through interface id 989.
+    for (name, id) in [
+        ("observe", 614_u16),
+        ("disconnect", 615),
+        ("takeRecords", 616),
+    ] {
+        let key = heap.intern(name);
+        heap.set_prop(mutation_observer, key, Value::NativeFunc(id));
     }
 
     // ShadowRoot members (DOM §4.8).
@@ -182,6 +196,7 @@ pub(super) fn install_interfaces(
         event,
         custom_element_registry,
         document,
+        mutation_observer,
     };
     store_protos(heap, node_proto, &protos);
 
@@ -210,6 +225,11 @@ pub(super) fn install_interfaces(
         ("DocumentFragment", document_fragment, illegal),
         ("ShadowRoot", shadow_root, illegal),
         ("Event", event, Some((ID_EVENT_CTOR, None))),
+        (
+            "MutationObserver",
+            mutation_observer,
+            Some((ID_MUTATION_OBSERVER_CTOR, None)),
+        ),
         (
             "CustomElementRegistry",
             custom_element_registry,
@@ -290,6 +310,7 @@ fn store_protos(heap: &mut Heap, node_proto: ObjId, protos: &InterfaceProtos) {
             protos.custom_element_registry,
         ),
         ("__megiProtoDocument", protos.document),
+        ("__megiProtoMutationObserver", protos.mutation_observer),
     ] {
         let key = heap.intern(name);
         heap.set_prop(node_proto, key, Value::Obj(proto));
