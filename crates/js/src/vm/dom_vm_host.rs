@@ -352,7 +352,7 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 vm,
             ),
-            id @ (634..=638) => super::dom_observers::handle_io_api(
+            id @ (634..=638) => super::dom_intersection_poll::handle_io_api(
                 id,
                 this_val,
                 args,

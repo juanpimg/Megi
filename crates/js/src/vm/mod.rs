@@ -6,6 +6,7 @@
 
 pub mod ast;
 pub mod bytecode;
+pub mod bytecode_chunk;
 pub mod compiler;
 mod compiler_async;
 mod compiler_es6;
@@ -24,6 +25,8 @@ pub(crate) mod dom_frame_bridge;
 pub(super) mod dom_host_state;
 mod dom_interface_api;
 mod dom_interfaces;
+mod dom_intersection;
+mod dom_intersection_poll;
 pub(crate) mod dom_media;
 mod dom_media_api;
 mod dom_media_inspect;

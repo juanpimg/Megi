@@ -102,10 +102,10 @@ pub struct NativeHostState {
     pub(super) mutation_registrations: Vec<super::dom_observers::MutationRegistration>,
     /// IntersectionObserver configurations by observer object.
     #[cfg(any(feature = "js", feature = "native-vm"))]
-    pub(super) intersection_configs: HashMap<ObjId, super::dom_observers::IoConfig>,
+    pub(super) intersection_configs: HashMap<ObjId, super::dom_intersection::IoConfig>,
     /// Live IntersectionObserver registrations with delivery state.
     #[cfg(any(feature = "js", feature = "native-vm"))]
-    pub(super) intersection_registrations: Vec<super::dom_observers::IoRegistration>,
+    pub(super) intersection_registrations: Vec<super::dom_intersection::IoRegistration>,
     /// Queued custom-element reactions awaiting the microtask checkpoint.
     pub(super) custom_reactions: Vec<CustomReaction>,
     /// Child `<iframe>` realms keyed by the iframe node id in this document.
