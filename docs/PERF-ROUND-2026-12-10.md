@@ -427,13 +427,48 @@ con `styles` 1,99× de mediana. Tokio conserva `ab8c68e2…`.
 Quedan 17.611 evaluaciones de posición del sujeto; la siguiente palanca sería
 prefiltrar candidatos por posición antes de revalidar, o pasar a imágenes/red.
 
+### Ronda 15: rasterizado SVG en paralelo
+
+El perfil de imágenes mostró dos costes distintos: IANA paga **1,0–1,6 s de
+layout provisional** (4.817 referencias, tamaños intrínsecos desconocidos),
+mientras tokio paga **418 ms rasterizando 28 SVG en serie** (el layout final
+solo cuesta 9 ms). El prefiltrar candidatos de sharing por posición se probó y
+se revirtió: perdía sharing válido y subía `match` de 44 a 80 ms.
+
+Para las imágenes:
+
+- Los SVG únicos (deduplicados por la misma clave de caché que usa el loop) se
+  rasterizan en paralelo con hilos scoped (hasta 4; lotes de ≥8). Los
+  resultados se aplican **en orden de documento**, así que los presupuestos de
+  píxeles/bytes, los aciertos de caché y el orden de warnings no cambian.
+- Los duplicados no se pre-renderizan: el loop los resuelve por caché o cae al
+  render secuencial, igual que antes.
+- Los lotes pequeños (<8 SVG) y las máquinas de 1 CPU siguen en secuencial.
+
+| Métrica | Antes | Ahora |
+|---|---:|---:|
+| tokio `images` | 678 ms | **508–518 ms** |
+| tokio `total` | 4,7–6,0 s | **4,33 s** |
+| IANA `images` | 1,26 s | **1,22 s** |
+| md5 tokio / IANA | `ab8c…` / `455245…` | iguales |
+
+**100 snapshots** (A/B controlado, 0/100 md5): total mediana 208,5 → **202,0 ms**
+y suma 30.627 → **28.360 ms**; la pasada final da 201,6 ms de mediana (1,73×) /
+suma 1,68×. El cambio ayuda sobre todo a páginas con muchos SVG (tokio), no a
+las de pocos.
+
+El **layout provisional** de IANA sigue siendo el mayor coste de imágenes
+(~1,0–1,6 s): es un layout completo con placeholders 300×150 para 4.817
+imágenes sin tamaño. La siguiente palanca sería reutilizar tamaños del probe o
+evitar ese layout, no el rasterizado.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
 - Sigue lejos del objetivo 100×: IANA usa ~0,79–0,80 s en `styles` (matching
-  44 ms, **sharing 292 ms**) y el corpus queda en ~1,8×; tokio usa 0,4–0,6 s en
-  `scripting` y 0,5–0,6 s en `images`. Las siguientes palancas son prefiltrar
-  candidatos por posición del sujeto, el intérprete JS y las imágenes/red. La
+  44 ms, **sharing 292 ms**) y ~1,0–1,6 s en el layout provisional de imágenes;
+  el corpus queda en ~1,7–1,8×. Tokio ya baja a ~0,5 s en `images`. Las
+  siguientes palancas son el layout provisional, el intérprete JS y la red. La
   comparación con Chrome/Firefox es de pared y no controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
