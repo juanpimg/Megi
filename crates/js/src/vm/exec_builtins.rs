@@ -1071,7 +1071,7 @@ impl Vm {
                         .bytes()
                         .filter(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | 0x0c | b'\r'))
                         .collect();
-                    if text.len() % 4 == 0 {
+                    if text.len().is_multiple_of(4) {
                         for _ in 0..2 {
                             if text.last() == Some(&b'=') {
                                 text.pop();
