@@ -361,6 +361,37 @@ fn extendable_event(vm: &mut Vm, ty: &str) -> Value {
     Value::Obj(ev)
 }
 
+/// Runs microtasks until every recorded `waitUntil()` promise settles
+/// (bounded rounds); a rejection fails the install (Service Workers §5.2).
+pub(super) fn drain_wait_until(vm: &mut Vm, shared: &Arc<Mutex<SwState>>) -> Result<(), String> {
+    let mut seen: Vec<Value> = Vec::new();
+    for _ in 0..100 {
+        vm.run_microtasks();
+        {
+            let mut st = shared.lock().unwrap_or_else(PoisonError::into_inner);
+            seen.append(&mut st.wait_until);
+        }
+        let mut pending = false;
+        for value in &seen {
+            if let Value::Obj(id) = value {
+                match crate::vm::exec_promise::promise_state(&vm.heap, *id) {
+                    Some((_, true)) => {
+                        return Err("service worker waitUntil promise rejected".to_owned());
+                    }
+                    Some(_) => {}
+                    None => {
+                        pending = crate::vm::exec_promise::is_pending_our_promise(&vm.heap, *id);
+                    }
+                }
+            }
+        }
+        if !pending {
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
 /// Drains pending `navigator.serviceWorker.register()` calls: loads and
 /// evaluates each worker script, dispatches `install`, and settles the
 /// registration promise with `{ state: "activated", scope, active }`.
@@ -395,7 +426,7 @@ pub(super) fn drain_registrations(
                 if let Some(error) = vm.take_last_error() {
                     return Err(error.to_string());
                 }
-                super::service_worker_nav::drain_wait_until(&mut vm, &shared)?;
+                drain_wait_until(&mut vm, &shared)?;
             }
             let reg = inner.vm.heap.alloc_object(None);
             let sk = inner.vm.heap.intern("state");
