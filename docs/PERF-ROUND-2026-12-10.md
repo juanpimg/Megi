@@ -499,14 +499,46 @@ El límite cambia el ranking solo en páginas patológicas (>4096 referencias),
 donde el coste del layout de placeholders es desproporcionado; queda documentado
 como fallback de latencia acotada, no como geometría exacta.
 
+### Ronda 17: deduplicación de peticiones warm repetidas
+
+El perfil de tokio mostró `fonts` = 1,27 s. El desglose: la ola pedía **seis
+caras que comparten dos woff2**, y la respuesta lleva `Cache-Control:
+max-age=0, must-revalidate`. `load_many` gastaba una conexión warm por cada
+petición de la ola, así que revalidaba el mismo font varias veces de forma
+serial (~1,1 s para 16 KB; el loader aislado tarda 334 ms y el decode 7–18 ms).
+
+Cambios en `ResourceLoader::load_many`:
+
+- deduplicar por `(CORS, cache key)` antes de consumir el presupuesto de
+  conexiones warm;
+- recordar también el resultado de la rama de caché (revalidación), para que
+  los duplicados de un recurso `max-age=0` no vuelvan a pedirlo;
+- en el camino de una sola entrada pendiente, pedir una vez y compartir el
+  `Arc` entre los índices duplicados (los errores siguen reintentando por
+  índice).
+
+Test de regresión con servidor local keep-alive: cuatro URLs duplicadas y
+obsoletas deben revalidarse **una vez**. Verificado que falla sin el parche.
+
+| tokio | Antes | Ahora |
+|---|---:|---:|
+| `fonts` | 1,27 s | **0,17–0,19 s** |
+| `total` | 4,3–5,5 s | **3,20–3,36 s** |
+| PNG md5 | `ab8c…` | `ab8c68e2…` |
+
+IANA conserva `455245…`. **100 snapshots: 0/100 md5**, sin cambio de corpus
+esperado: sus fuentes son archivos locales y no pasan por la rama warm HTTP
+(pasada final 208,1 ms de mediana, 1,59× de suma bajo la carga de esa pasada).
+El beneficio es de sitios reales con `@font-face` que repiten archivos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa ~0,79–0,80 s en `styles` (matching
-  44 ms, **sharing 292 ms**) y el corpus queda en ~1,7–1,8×; tokio usa ~0,5 s en
-  `images`. El layout provisional ya está acotado; las siguientes palancas son
-  el intérprete JS, la red y el coste de `styles`/sharing. La comparación con
-  Chrome/Firefox es de pared y no controla perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa ~0,77–0,79 s en `styles` (matching
+  44 ms, **sharing 292 ms**) y ~1,0 s de layout final frío; el corpus queda en
+  ~1,6–1,8×. Tokio ya baja a ~3,2–3,4 s. Las siguientes palancas son el layout
+  frío de IANA, el intérprete JS (script load/probe en tokio) y `decode_parse`.
+  La comparación con Chrome/Firefox es de pared y no controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
