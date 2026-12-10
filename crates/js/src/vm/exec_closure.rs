@@ -124,7 +124,21 @@ impl Vm {
 
     pub(super) fn exec_instanceof(&mut self, base: usize, dst: u16, lhs: u16, rhs: u16) {
         let mut result = false;
-        let target_proto = match self.regs[base + rhs as usize] {
+        let rhs_value = self.regs[base + rhs as usize];
+        let lhs_value = self.regs[base + lhs as usize];
+        // Native error constructors have no function prototype object; their
+        // instances carry `constructor` instead (ECMA-262 §19.2 / §13.10).
+        if let (Value::Obj(object), Value::NativeFunc(id)) = (lhs_value, rhs_value)
+            && (90..=92).contains(&id)
+            && matches!(
+                self.heap.find_prop_name(object, "constructor"),
+                Some(Value::NativeFunc(constructor)) if constructor == id
+            )
+        {
+            self.regs[base + dst as usize] = Value::Bool(true);
+            return;
+        }
+        let target_proto = match rhs_value {
             Value::Func(func_id) => self.heap.function(func_id).and_then(|f| f.prototype),
             Value::Obj(ctor) => self
                 .heap
@@ -135,9 +149,7 @@ impl Vm {
                 }),
             _ => None,
         };
-        if let (Value::Obj(mut cur), Some(target_proto)) =
-            (self.regs[base + lhs as usize], target_proto)
-        {
+        if let (Value::Obj(mut cur), Some(target_proto)) = (lhs_value, target_proto) {
             while let Some(next) = self.heap.object(cur).and_then(|o| o.proto) {
                 if next == target_proto {
                     result = true;
