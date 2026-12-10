@@ -56,6 +56,7 @@ pub mod exec;
 mod exec_array;
 mod exec_async;
 mod exec_builtins;
+mod exec_callback;
 mod exec_closure;
 pub(super) mod exec_collections;
 mod exec_construct;
