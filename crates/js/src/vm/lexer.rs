@@ -60,6 +60,9 @@ impl<'a> Lexer<'a> {
         } else if b.is_ascii_digit() || (b == b'.' && self.peek_is_digit(1)) {
             self.scan_number()?;
             TokenKind::Number
+        } else if b == b'\\' && self.src.get(self.pos + 1) == Some(&b'u') {
+            // ECMA-262 §11.1: an identifier may start with a Unicode escape.
+            self.scan_ident()
         } else if is_ident_start(b) {
             self.scan_ident()
         } else {
@@ -291,10 +294,42 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// Consumes a `\uHHHH` or `\u{HHHH...}` sequence at the cursor.
+    fn skip_unicode_escape(&mut self) -> bool {
+        if self.src.get(self.pos) != Some(&b'\\') || self.src.get(self.pos + 1) != Some(&b'u') {
+            return false;
+        }
+        let mut cursor = self.pos + 2;
+        if self.src.get(cursor) == Some(&b'{') {
+            cursor += 1;
+            while cursor < self.src.len() && self.src[cursor].is_ascii_hexdigit() {
+                cursor += 1;
+            }
+            if self.src.get(cursor) != Some(&b'}') {
+                return false;
+            }
+            cursor += 1;
+        } else {
+            for _ in 0..4 {
+                if !self.src.get(cursor).is_some_and(u8::is_ascii_hexdigit) {
+                    return false;
+                }
+                cursor += 1;
+            }
+        }
+        self.pos = cursor;
+        true
+    }
+
     fn scan_ident(&mut self) -> TokenKind {
         let start = self.pos;
-        self.pos += 1;
+        if !self.skip_unicode_escape() {
+            self.pos += 1;
+        }
         while let Some(&b) = self.src.get(self.pos) {
+            if b == b'\\' && self.skip_unicode_escape() {
+                continue;
+            }
             // Non-ASCII identifier bytes are allowed (§11.1), but Unicode
             // whitespace terminates an identifier even though its lead byte
             // is >= 0x80.

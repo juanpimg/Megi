@@ -123,7 +123,7 @@ impl<'a> Parser<'a> {
                 let tok = self.expect(TokenKind::Ident)?;
                 callee = Expr::Member {
                     object: Box::new(callee),
-                    prop: self.slice(tok.span).to_owned(),
+                    prop: decode_identifier(self.slice(tok.span)),
                 };
             } else if self.cur.kind == TokenKind::LBracket {
                 self.advance()?;
@@ -194,7 +194,7 @@ impl<'a> Parser<'a> {
                 }));
             }
             let tok = self.advance()?;
-            let prop = self.slice(tok.span).to_owned();
+            let prop = decode_identifier(self.slice(tok.span));
             return Ok(Some(Expr::OptionalMember {
                 object: Box::new(lhs.clone()),
                 prop,
@@ -221,7 +221,7 @@ impl<'a> Parser<'a> {
                 // so `promise.catch(...)` is legal even though `catch` is one.
                 self.advance()?; // consume '.'
                 let tok = self.advance()?;
-                let name = self.slice(tok.span).to_owned();
+                let name = decode_identifier(self.slice(tok.span));
                 if name.is_empty()
                     || !name
                         .chars()
@@ -305,7 +305,7 @@ impl<'a> Parser<'a> {
             TokenKind::Super => self.parse_super_expr(),
             TokenKind::Ident => {
                 let tok = self.advance()?;
-                let name = self.slice(tok.span).to_owned();
+                let name = decode_identifier(self.slice(tok.span));
                 if self.cur.kind == TokenKind::Arrow && !self.cur.line_before {
                     self.advance()?;
                     return Ok(Expr::Func(self.parse_arrow_body(vec![name])?));
@@ -414,7 +414,7 @@ impl<'a> Parser<'a> {
                     self.advance()?;
                     if matches!(self.cur.kind, TokenKind::Ident | TokenKind::String) {
                         let key_tok = self.advance()?;
-                        let key = self.slice(key_tok.span).to_owned();
+                        let key = decode_identifier(self.slice(key_tok.span));
                         if self.cur.kind == TokenKind::LParen {
                             let params = self.parse_param_list()?;
                             let params = if word == "get" { Vec::new() } else { params };
@@ -443,7 +443,7 @@ impl<'a> Parser<'a> {
             let (key, shorthand) = match self.cur.kind {
                 TokenKind::Ident => {
                     let tok = self.advance()?;
-                    let name = self.slice(tok.span).to_owned();
+                    let name = decode_identifier(self.slice(tok.span));
                     let is_short = self.cur.kind != TokenKind::Colon;
                     (name, is_short)
                 }
@@ -617,6 +617,45 @@ fn unescape_string(raw: &str) -> String {
             }
             Some(other) => out.push(other),
             None => break,
+        }
+    }
+    out
+}
+
+/// Decodes `\uHHHH` / `\u{HHHH...}` escapes in an IdentifierName (§11.1).
+fn decode_identifier(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = String::with_capacity(raw.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' && bytes.get(index + 1) == Some(&b'u') {
+            let mut cursor = index + 2;
+            let digits = if bytes.get(cursor) == Some(&b'{') {
+                cursor += 1;
+                let begin = cursor;
+                while cursor < bytes.len() && bytes[cursor].is_ascii_hexdigit() {
+                    cursor += 1;
+                }
+                let digits = &raw[begin..cursor];
+                if bytes.get(cursor) == Some(&b'}') {
+                    cursor += 1;
+                }
+                digits
+            } else {
+                let begin = cursor;
+                cursor = (cursor + 4).min(bytes.len());
+                &raw[begin..cursor]
+            };
+            if let Ok(value) = u32::from_str_radix(digits, 16)
+                && let Some(ch) = char::from_u32(value)
+            {
+                out.push(ch);
+            }
+            index = cursor;
+        } else {
+            let ch = raw[index..].chars().next().expect("non-empty identifier");
+            out.push(ch);
+            index += ch.len_utf8();
         }
     }
     out
