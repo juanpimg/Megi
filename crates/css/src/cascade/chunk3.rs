@@ -80,10 +80,15 @@ pub(crate) fn resolve_base_cascaded_properties_for<'a>(
     //    A rule with several matching selectors contributes each of them; the cascade compares
     //    their specificities with the same total order, so the winner equals the rule-level
     //    "maximum matching specificity" semantics.
+    let trace = crate::cascade::profile::enabled();
+    let match_started = trace.then(std::time::Instant::now);
     for candidate in candidates {
         let rule = &collection.rules[candidate.rule as usize];
         let selector = &rule.selectors.selectors[candidate.selector as usize];
         if rule.matches_selector(candidate.selector as usize, doc, node_id, pseudo) {
+            if trace {
+                crate::cascade::profile::count_match();
+            }
             let spec = selector.specificity();
             for (declaration_order, decl) in rule.declarations.iter().enumerate() {
                 let origin_importance = CascadeOriginImportance::new(rule.origin, decl.important);
@@ -108,6 +113,9 @@ pub(crate) fn resolve_base_cascaded_properties_for<'a>(
                 }
             }
         }
+    }
+    if let Some(started) = match_started {
+        crate::cascade::profile::add(&crate::cascade::profile::MATCH_NS, started.elapsed());
     }
 
     // 1.5. Presentational hints (WHATWG HTML §15.2): a distinct origin tier below

@@ -4,6 +4,38 @@
 use super::*;
 
 impl PseudoClass {
+    /// Whether this pseudo-class on the **subject** compound can differ between
+    /// siblings with equal attributes (position, descendants, shadow distribution,
+    /// top layer, or a DOM property not covered by attributes).
+    pub(crate) fn subject_depends_on_position(&self) -> bool {
+        match self {
+            Self::FirstChild
+            | Self::LastChild
+            | Self::OnlyChild
+            | Self::Empty
+            | Self::NthChild(_)
+            | Self::FirstOfType
+            | Self::LastOfType
+            | Self::OnlyOfType
+            | Self::NthOfType(_)
+            | Self::NthLastChild(_)
+            | Self::NthLastOfType(_)
+            | Self::Has(_)
+            | Self::Host(_)
+            | Self::Slotted(_)
+            | Self::Scope
+            | Self::Backdrop
+            | Self::Checked
+            | Self::PlaceholderShown
+            | Self::Visited => true,
+            Self::Is(selectors) | Self::Where(selectors) | Self::Not(selectors) => selectors
+                .selectors
+                .iter()
+                .any(ComplexSelector::subject_depends_on_position),
+            _ => false,
+        }
+    }
+
     /// Specificity contribution of this pseudo-class (Selectors Level 4 §16).
     ///
     /// `:is()`, `:not()` and `:has()` contribute the specificity of their most specific

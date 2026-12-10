@@ -81,6 +81,9 @@ impl ResourceLoader {
 
     /// Loads `url` in `no-cors` mode (without sending `Origin` or enforcing CORS).
     pub fn load_no_cors(&mut self, url: &Url) -> Result<Arc<Resource>, LoadError> {
+        if let Some(resource) = self.take_preloaded_no_cors(url) {
+            return Ok(resource);
+        }
         let saved_origin = self.options.origin.take();
         let result = self.load(url);
         self.options.origin = saved_origin;
@@ -150,6 +153,11 @@ impl ResourceLoader {
         // in `load`), leaving the rest to the parallel workers. Extra requests therefore
         // keep their existing concurrency instead of queueing on a single connection.
         let mut warm_budget: HashMap<String, usize> = HashMap::new();
+        // A batch can repeat one URL (font faces sharing a file, responsive-image
+        // aliases). Do not spend a second warm connection revalidating a URL that
+        // this same batch already fetched: duplicate `max-age=0` resources would
+        // otherwise turn one transfer into N serial round trips.
+        let mut warm_done: HashMap<(bool, String), Arc<Resource>> = HashMap::new();
 
         for (idx, &(url, use_cors)) in requests.iter().enumerate() {
             if !matches!(url.scheme(), Scheme::Http | Scheme::Https) {
@@ -161,6 +169,10 @@ impl ResourceLoader {
                 continue;
             }
             let key = url.cache_key();
+            if let Some(resource) = warm_done.get(&(use_cors, key.clone())) {
+                results[idx] = Some(Ok(Arc::clone(resource)));
+                continue;
+            }
             let disk_hit = self.cache.is_some()
                 && self
                     .disk_cache
@@ -169,12 +181,17 @@ impl ResourceLoader {
             if self.push_cache.contains_key(&key)
                 || self.cache.as_ref().is_some_and(|c| c.contains_key(&key))
                 || disk_hit
+                || (!use_cors && self.has_preloaded_no_cors_key(&key))
             {
-                results[idx] = Some(if use_cors {
+                let loaded = if use_cors {
                     self.load(url)
                 } else {
                     self.load_no_cors(url)
-                });
+                };
+                if let Ok(resource) = &loaded {
+                    warm_done.insert((use_cors, key.clone()), Arc::clone(resource));
+                }
+                results[idx] = Some(loaded);
                 continue;
             }
             let origin = crate::http::origin_key(url);
@@ -183,11 +200,15 @@ impl ResourceLoader {
                 .or_insert_with(|| self.h1_pool.idle_for_url(url));
             if *budget > 0 {
                 *budget -= 1;
-                results[idx] = Some(if use_cors {
+                let loaded = if use_cors {
                     self.load(url)
                 } else {
                     self.load_no_cors(url)
-                });
+                };
+                if let Ok(resource) = &loaded {
+                    warm_done.insert((use_cors, key), Arc::clone(resource));
+                }
+                results[idx] = Some(loaded);
                 continue;
             }
             let entry = pending_indices
@@ -198,11 +219,23 @@ impl ResourceLoader {
 
         if pending_indices.len() <= 1 {
             for (_, (url, use_cors, indices)) in pending_indices {
+                let loaded = if use_cors {
+                    self.load(&url)
+                } else {
+                    self.load_no_cors(&url)
+                };
                 for idx in indices {
-                    results[idx] = Some(if use_cors {
-                        self.load(&url)
-                    } else {
-                        self.load_no_cors(&url)
+                    results[idx] = Some(match &loaded {
+                        Ok(resource) => Ok(Arc::clone(resource)),
+                        // Errors are not `Clone`; let each duplicate retry its own
+                        // transfer only on the failure path.
+                        Err(_) => {
+                            if use_cors {
+                                self.load(&url)
+                            } else {
+                                self.load_no_cors(&url)
+                            }
+                        }
                     });
                 }
             }
@@ -308,5 +341,21 @@ mod concurrency_tests {
         assert_eq!(batch_concurrency(0), 0);
         assert_eq!(batch_concurrency(13), MAX_BATCH_CONCURRENCY);
         assert_eq!(batch_concurrency(1_000), MAX_BATCH_CONCURRENCY);
+    }
+
+    #[test]
+    fn a_preloaded_no_cors_resource_is_served_without_network() {
+        let mut loader = ResourceLoader::without_cache();
+        let url = Url::parse("http://example.test/probe.png").expect("url");
+        let resource = std::sync::Arc::new(Resource {
+            status: 200,
+            url: url.clone(),
+            bytes: b"png".to_vec(),
+            content_type: "image/png".to_owned(),
+        });
+        loader.preload_no_cors(&url, std::sync::Arc::clone(&resource));
+        let loaded = loader.load_no_cors(&url).expect("probe response");
+        assert_eq!(loaded.bytes, b"png");
+        assert!(!loader.has_preloaded_no_cors_key(&url.cache_key()));
     }
 }

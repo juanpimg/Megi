@@ -269,6 +269,7 @@ impl StyleCollection {
                         rule: rule_index as u32,
                         selector: selector_index as u32,
                         ancestor_mask: 0,
+                        risk: rule.selectors.selectors[selector_index].sharing_risk(),
                     });
                 }
             }

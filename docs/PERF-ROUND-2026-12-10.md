@@ -1,0 +1,544 @@
+# Ronda de rendimiento 2026-12-10
+
+Cifras **conseguidas** en esta máquina (2 vCPU, 3.8 GiB), build `--release`,
+HEAD `bf7151f1`. No sustituyen la baseline r36; son un A/B local intercalado.
+
+## Cambios
+
+1. **Fragmentos HTML sin clonar el documento** (`megi-html`).
+   `parse_fragment_into` parsea el fragmento en una arena temporal y lo importa;
+   antes clonaba el documento completo en cada `innerHTML`/`outerHTML`/`document.write`.
+2. **Relleno y composición SVG** (`megi-svg`).
+   Lista de aristas activas y rango vertical por forma (byte-idéntico), camino
+   rápido para píxeles interiores de un span, y salida directa para alpha opaco.
+3. **Dibujo de imágenes 1:1** (`megi-raster`).
+   Copia directa cuando el rect es entero y del tamaño intrínseco; el muestreo
+   bilineal evita `pixel()`/`round()` por canal.
+4. **Precarga y fuentes** (`megi-render`).
+   Las imágenes ya no se precargan antes de parsear (bloqueaban el arranque);
+   se elimina el `eprintln!` de depuración del preload; el barrido de codepoints
+   de webfonts se omite si no hay `@font-face`, y el sondeo de tamaños de imagen
+   usa un lote concurrente en vez de una petición por imagen.
+
+## Resultados
+
+### Corpus de 100 snapshots, `--no-network --no-scripting` (1 pasada)
+
+| Métrica | Antes | Ahora | Ratio |
+|---|---:|---:|---:|
+| total, mediana | 349,0 ms | 258,4 ms | **1,35×** |
+| total, suma | 48.155,7 ms | 37.264,9 ms | **1,29×** |
+| `images`, suma | 15.795,2 ms | 10.162,3 ms | **1,55×** |
+| `raster`, suma | 2.241,0 ms | 1.927,3 ms | 1,16× |
+
+**0/100 PNG con md5 distinto**. Mayores mejoras: `sqlite_create_tbl` 2,05×,
+`sqlite_expr` 1,79×, `wiki_tls` 1,75×, `rust_async` 2,64×.
+
+### SVG aislado (63 KiB, 259 paths; 5 pasadas)
+
+| Caso | Antes | Ahora |
+|---|---:|---:|
+| SVG trivial 800×600 (directo) | 289,8 ms | **81,2 ms** |
+| mayor SVG de SQLite (directo) | 410,0 ms | **360,7 ms** |
+| página con el SVG trivial | 140,8 ms | **74,6 ms** |
+
+### `innerHTML` sobre un DOM de 8.000 nodos (300 escrituras)
+
+| Métrica | Antes | Ahora | Ratio |
+|---|---:|---:|---:|
+| total | 1.984 ms | 711 ms | **2,8×** |
+| `scripting` | 1.331 ms | 37 ms | **36×** |
+
+Mismos 8.001 display items y 0 errores de consola.
+
+### Live (release, 1024×768, una pasada)
+
+| Sitio | Precarga imágenes ON | OFF | `decode_parse` |
+|---|---:|---:|---:|
+| tokio.rs | 26,59 s | **18,13 s** | 5,30 s → 0,68 s |
+| iana.org/domains/root/db | 7,81 s | **7,39 s** | 0,82 s → 0,53 s |
+
+### Ronda 2: cascada parcial para SVG inline
+
+`host_style::resolve` resolvía **todo el documento** solo para leer el `color` y
+la caja de los `<svg>` inline. Ahora `megi-css` expone
+`resolve_styles_for_nodes_from_collection`, que resuelve únicamente los nodos
+pedidos y su cadena de ancestros (con test de equivalencia contra la pasada
+completa).
+
+| Métrica (100 snapshots) | Ronda 1 | Ronda 2 | Ratio |
+|---|---:|---:|---:|
+| total, mediana | 258,4 ms | **213,2 ms** | 1,21× |
+| total, suma | 37.264,9 ms | **29.960,6 ms** | 1,24× |
+| `styles`, suma | 4.785,3 ms | **3.678,0 ms** | 1,30× |
+
+**0/100 PNG con md5 distinto**. `sqlite_create_tbl` baja `styles` de 335 a
+96 ms; `wiki_wasm` de 1.457 a 822 ms; `zig_learn` de 2.656 a 1.552 ms. Acumulado
+desde la baseline de esta ronda: total mediana 349,0 → 213,2 ms (**1,64×**).
+
+IANA live (2 pasadas intercaladas): `styles` 2,42–2,49 s → **1,30–1,33 s**
+(1,87×); total 6,8–7,1 s → **6,1–6,6 s**; PNG md5 `455245…` idéntico en las
+cuatro pasadas.
+
+### Ronda 3: instrumentación de scripting y caché del sondeo de imágenes
+
+`MEGI_TRACE_PHASES=1` ahora desglosa `scripting` en carga de scripts, sondeo de
+imágenes y ejecución, y `images` en layout provisional, fetch y proceso. En
+tokio.rs: `scripting` 7,9 s = **load 3,1 s + probe 4,8 s + execute 0,004 s**;
+`images` 6,6 s = provisional 0,02 s + **fetch 5,69 s** + proceso 0,28 s (28 SVG).
+
+El sondeo dejaba las imágenes en la caché HTTP, pero el escenario `no-cache`
+obligaba a la fase de imágenes a revalidarlas **en serie** (27 entradas) y
+costaba 5,7 s. Se añadió una caché de página para respuestas no-CORS del sondeo:
+la fase de imágenes las consume directamente y ya no revalida.
+
+| tokio.rs | Antes | Ahora |
+|---|---:|---:|
+| `images` | 6,56 s | **0,72–1,05 s** |
+| total | 17,0 s | **12,2–14,3 s** |
+| PNG md5 | `ab8c68e2…` | `ab8c68e2…` (idéntico) |
+
+Acumulado de la sesión en tokio: 26,6 s → **12,2 s** (2,2×).
+
+### Ronda 4: sondeo y scripts en la misma ola
+
+El sondeo de imágenes ya no se ejecuta después de la carga de scripts: corre en
+un `ResourceLoader` propio dentro de un `std::thread::scope` mientras el loader
+principal descarga los scripts. Los recursos no-CORS vuelven al loader principal
+para que la fase de imágenes los consuma. Además, el preload scanner ahora
+respeta el modo CORS de cada `<script>`: los clásicos no-CORS se especulan; los
+CORS y los módulos se dejan a la ola del script stage (una copia `no-cors`
+especular fallaría la variante de caché).
+
+| tokio.rs | Ronda 3 | Ronda 4 |
+|---|---:|---:|
+| `scripting` | 7,6 s | **5,1–8,3 s** (load y probe solapados) |
+| total | 12,2–14,3 s | **9,3–12,4 s** |
+| PNG md5 | `ab8c68e2…` | `ab8c68e2…` |
+
+IANA: **5,93 s**, md5 `455245…`; scripting 0,33 s (load 0,005 / probe 0,17 /
+execute 0,11). Acumulado tokio: 26,6 s → 9,3–12,4 s (**2,1–2,9×**).
+
+### Corpus final de 100 snapshots
+
+| Métrica | Baseline | Final | Ratio |
+|---|---:|---:|---:|
+| total mediana | 349,0 ms | **203,9–218,7 ms** | **1,60–1,71×** |
+| total suma | 48.155,7 ms | **29.840,0–30.384,0 ms** | 1,58–1,61× |
+| `fonts` suma | 5.484,7 ms | **1.892,6–1.924,6 ms** | 2,85–2,90× |
+| `styles` suma | 6.169,5 ms | **3.558,0–3.641,3 ms** | 1,69–1,73× |
+| `images` suma | 15.795,2 ms | **8.686,0–9.003,1 ms** | 1,75–1,82× |
+
+**0/100 PNG con md5 distinto** respecto a la baseline original.
+
+### Ronda 5: HTTP/2 multiplexado en el sondeo
+
+`fetch_h2_same_origin_batch` abre **una** sesión TLS/HTTP-2 por origen y envía
+varios streams para el sondeo de imágenes, en vez de un handshake por recurso.
+Solo aplica a grupos no-CORS, sin cookies/proxy/range, con URLs HTTPS
+deduplicadas; cualquier 3xx o error hace fallback al loader normal. El sondeo de
+tokio pasa de 4,8 s a **0,27 s** (17,7×) y el total de 9,3–12,4 s a **5,7–7,4 s**.
+IANA mantiene ~6,0–6,9 s y el sondeo baja a 0,11 s. md5 de tokio `ab8c68e2…` e
+IANA `455245…`, idénticos.
+
+### Comparación directa con Chrome y Firefox
+
+`tools/browser_bench.py` lanza cada navegador headless con captura 1024×768 en
+la misma máquina y mide pared, incluido el arranque; `about:blank` da el suelo
+de arranque (≈4,0 s Chrome, ≈4,4 s Firefox). Ejecución de referencia (1 pasada;
+el perfil de Chrome es nuevo y la red varía):
+
+| Sitio | Chrome | Firefox | Megi |
+|---|---:|---:|---:|
+| example.com | 5,30 s | 5,59 s | **0,27 s** |
+| tokio.rs | 7,03–29,0 s | 6,98–9,76 s | **4,27–5,33 s** |
+| iana.org/domains/root/db | 20,1–40,2 s | 20,4–21,9 s | **5,98–6,07 s** |
+
+En las tres últimas pasadas Megi queda por delante de ambos navegadores en pared
+total (incluido el arranque de cada uno); el suelo de arranque medido fue 5,2–6,0 s
+Chrome y 4,5–5,6 s Firefox bajo carga ~2,8. No es un benchmark riguroso: Chrome
+headless varía mucho (7–29 s en tokio) y el perfil/caché no se controla entre
+navegadores.
+
+### Ronda 6: HTTP/2 también para scripts
+
+`prefetch_external_scripts` agrupa los scripts por origen y modo CORS y usa la
+misma sesión HTTP/2 del sondeo (una por grupo). El bucle ordenado consume el
+mapa prefetcheado antes del loader, así SRI/CSP/límites/charset siguen en un solo
+sitio; si el grupo no cumple (cookies, proxy, CORS inválido, 3xx) se usa el
+loader normal.
+
+| tokio.rs | Ronda 5 | Ronda 6 |
+|---|---:|---:|
+| `scripting` | ~2,8 s | **0,55 s** (load 0,42 / probe 0,53 solapados) |
+| total | 5,7–7,4 s | **4,83 s** |
+| PNG md5 | `ab8c68e2…` | `ab8c68e2…` |
+
+IANA: **6,0–6,35 s**, `scripting` 0,35 s, md5 `455245…`. Acumulado tokio:
+26,6 s → **4,83 s (5,5×)**.
+
+La cascada de IANA sigue en ~1,28 s. El perfil `performance` con el resolver
+paralelo en la pasada pre-script no cambiaba nada porque el reparto se detenía
+en los 15 hijos de `<body>` y toda la tabla caía en un worker. La ronda 7 lo
+corrige.
+
+### Ronda 7: reparto de la cascada por tamaño de subárbol
+
+El frontier ya no se detiene por profundidad: expande el subárbol más grande
+(`Document::subtree_size`) hasta que los trozos están equilibrados (ninguno
+>75 % del trabajo con 2 workers) y haya al menos un trozo por worker. En IANA
+baja hasta las **1.615 filas de la tabla** y reparte 806/810.
+
+| IANA (`--profile performance`) | Antes | Ahora |
+|---|---:|---:|
+| `resolve` pre-script | 1,13 s | **1,00 s** (−11 %) |
+| `resolve` final | 1,25 s | **1,17 s** (−6 %) |
+| PNG md5 | `455245…` | `455245…` |
+
+La ganancia está limitada por la máquina: `dsh web` consume ~57 % de un núcleo
+y la carga media era 2,8, así que dos workers no escalan. En un host libre el
+reparto por filas sí elimina el caso “una tabla = un worker”.
+
+### Ronda 8: clave de caché desde las declaraciones prestadas
+
+La caché de estilos se consultaba **después** de `owned_declarations`, que copia
+cada nombre de propiedad a un `String` por elemento aunque el estilo ya estuviera
+cacheado. Ahora `style_cache_key_matched` calcula la misma clave de 128 bits
+directamente desde los ganadores prestados del cascade; solo el fallo de caché
+materializa los nombres. La clave es bit a bit la misma (misma función de mezcla
+y mismo orden XOR) y un test de la suite CSS cubre el camino.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| `resolve` pre-script | 1,13 s | **0,92–0,95 s** (−17/−19 %) |
+| `resolve` final | 1,25 s | **0,97–1,12 s** |
+| `styles` fase | 1,28–1,36 s | **1,03–1,24 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+### Ronda 9: perfil del matching y caché de revalidación
+
+`MEGI_TRACE_PHASES=1` desglosa ahora la cascada en índice de candidatos, matching,
+sharing, cómputo y pseudos. En IANA (27.976 elementos, 502.064 candidatos,
+91.982 reglas casadas): índice 105 ms, **matching 388 ms**, sharing 158 ms,
+pseudos 105 ms, compute 12 ms.
+
+La revalidación de style sharing evaluaba cada selector de contexto dos veces
+(nodo y candidato). Para selectores sin combinadores de hermanos ni pseudos
+posicionales en el sujeto, todos los hermanos con los mismos atributos ven el
+mismo contexto: se evalúa una vez por `(regla, selector, padre)` y se cachea en
+el `SharingCache` de la pasada.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| sharing | 158 ms | **90 ms** (−43 %) |
+| `resolve` pre-script | 0,95–1,02 s | **0,91–0,94 s** |
+| fase `styles` | 1,03–1,24 s | **1,03–1,05 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+El matching (388 ms) sigue siendo el mayor coste single-thread; la caché de
+revalidación no lo toca.
+
+### Ronda 10: memoización del matching por fila (medida y descartada)
+
+El perfil fino de IANA (27.976 elementos) da: índice de candidatos 105 ms,
+**matching 388 ms**, sharing 90 ms, pseudos 105 ms, compute 12 ms, con 502.064
+candidatos y 91.982 reglas casadas.
+
+Se implementó una caché de `rule.matches_selector` por
+`(regla, selector, padre, firma del sujeto)` para reutilizar el resultado entre
+hermanos. Resultado: **matching 388 → 585 ms** y `resolve` 0,95 → 1,14 s; el
+hashing de la firma y de la clave costaba más que las evaluaciones ahorradas.
+También se probó una variante limitada a sujeto `*` por padre: sin cambio
+(406–412 ms frente a 388–410). Ambas se revirtieron; el árbol queda limpio y el
+md5 sigue siendo `455245…`.
+
+La razón es que el style sharing ya resuelve una celda por fila y las demás
+reutilizan el registro; el matching restante es **una vez por fila**, no por
+celda. Para bajarlo hace falta memoizar entre filas con contexto equivalente
+(paridad/módulo de `:nth-child`) o reducir el índice de candidatos, no una caché
+por padre.
+
+### Ronda 11: caché entre filas con contexto de ancestros (descartada)
+
+Se probó la variante entre filas: clave `(regla, selector, firma de ancestros
+con paridad de índice/tipo, firma del sujeto)`, limitada a selectores sin
+combinadores de hermanos, sin pseudos posicionales en el sujeto y con
+`:nth-*(2n[/+1])` como único pseudo estructural.
+
+| IANA | Sin caché | Con caché entre filas |
+|---|---:|---:|
+| matching | 388 ms | **382–395 ms** |
+| `resolve` pre-script | 0,95 s | **1,14–1,17 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+No hay ganancia: el hashing de dos firmas (ancestros y sujeto) y de la clave de
+cuatro campos cuesta tanto como las evaluaciones que evita, y el matching ya
+ocurre una vez por fila. Revertida; árbol limpio.
+
+### Ronda 12: style sharing entre padres (filas equivalentes)
+
+El perfil mostró que el style sharing solo reutilizaba hermanos con el **mismo
+padre**: en IANA resolvía 21.625 elementos y compartía 6.351, con 502.064
+candidatos y 91.982 reglas casadas. Cada fila volvía a resolver sus celdas
+idénticas.
+
+Se generalizó el sharing a padres distintos con dos condiciones exactas:
+
+1. La clave de estilo del padre coincide (mismo estilo heredado; la caché de
+   estilos ya usa esa igualdad para sus propios aciertos).
+2. Se revalidan en ambos elementos todos los selectores dependientes de
+   contexto de la **unión** de las dos listas de candidatos. La unión es
+   imprescindible: un ancestro puede estar podado por el Bloom de una lista y
+   el registro compartido llevar declaraciones que el otro elemento no debe
+   recibir (test `.muted span` incluido).
+
+El nodo compartido sustituye a la entrada de origen (es equivalente y es el
+hermano más reciente), y guarda los resultados de contexto ya probados. Para
+evitar reevaluar selectores cuyo contexto es idéntico, se calcula una clave de
+cadena de ancestros (tags, atributos y estado) y se omiten los selectores
+«seguros» (sin combinadores de hermanos, pseudos posicionales, `:has`,
+`:empty` ni shadow). La clave se calcula de forma perezosa, solo cuando hay una
+comparación entre padres.
+
+| IANA (27.976 elementos) | Antes | Ahora |
+|---|---:|---:|
+| elementos resueltos | 21.625 | **1.846** |
+| compartidos | 6.351 | **26.130** (24.482 entre padres) |
+| selectores casados | 91.982 | **9.030** |
+| matching | 388–404 ms | **44–46 ms** (−89 %) |
+| sharing | 90 ms | **350–360 ms** |
+| `resolve` pre-script | 0,92–0,95 s | **0,82–0,84 s** |
+| fase `styles` | 1,03–1,05 s | **0,86–0,88 s** (−16 %) |
+| PNG md5 | `455245…` | `455245…` |
+
+El coste se movió del matching al sharing: quedan ~169.000 evaluaciones de
+contexto, el 75 % de selectores «no seguros» (posicionales/estructurales) que
+todavía se revalidan. `sharing.rs` se dividió en `sharing/key.rs` (hashes de
+sujeto y ancestros) y `sharing/revalidate.rs` (revalidación), y el shim queda en
+362 líneas.
+
+**100 snapshots** (`--no-scripting`, 0/100 md5 distintos):
+
+| Métrica | Baseline | Ronda 12 | Ratio |
+|---|---:|---:|---:|
+| total mediana | 349,0 ms | **186,9–188,2 ms** | **1,85–1,87×** |
+| total suma | 48.155,7 ms | **27.757,0–28.369,0 ms** | 1,70–1,73× |
+| `styles` mediana | 23,0 ms | **10,5–11,2 ms** | 2,07–2,19× |
+| `styles` suma | 6.169,5 ms | **3.659,3–3.665,2 ms** | 1,68–1,69× |
+
+Tokio mantiene `ab8c68e2…`; IANA queda en 5,1–5,3 s de pared con `styles`
+0,86–0,88 s (las pasadas con carga alta llegan a 6,2 s, sobre todo por red).
+
+### Ronda 13: riesgo precomputado, posición exacta y contexto reutilizado
+
+El perfil del sharing (IANA) daba 391 ms: **revalidación 230 ms**, construcción de
+contexto 70 ms y ~90 ms de escaneo/hashes. Las 116.629 evaluaciones restantes
+incluían 65.520 de `:root`, que la clave de ancestros ya determina.
+
+Cambios:
+
+- `SharingRisk` se calcula **una vez al construir el índice**
+  (`Safe`/`SubjectPosition`/`AncestorPosition`/`Sibling`/`Tree`) y viaja en
+  `Candidate`; la revalidación ya no recorre el árbol de selectores por
+  comparación.
+- `:root` pasa a ser seguro: el elemento raíz no puede compartir entre padres
+  (su padre es el nodo Document, sin clave de estilo) y cualquier otro elemento
+  no lo casa. Se eliminan 65.520 evaluaciones.
+- Clave de **posición exacta del sujeto** `(índice, desde el final, índice de
+  tipo, desde el final de tipo)`, cacheada por nodo y calculada solo cuando hay
+  un selector posicional del sujeto. Si coincide, el selector se omite:
+  116.629 → **78.298** evaluaciones.
+- Si la lista de candidatos del nodo compartido tiene el mismo hash que la de su
+  origen, los resultados de contexto se mueven tal cual en vez de reconstruirse
+  (`build` 70 → 23 ms).
+
+| IANA | Ronda 12 | Ronda 13 |
+|---|---:|---:|
+| sharing | 379–391 ms | **312–317 ms** |
+| revalidación | 230 ms | **152–154 ms** |
+| construcción de contexto | 70 ms | **23 ms** |
+| evaluaciones | 116.629 | **78.298** |
+| `resolve` pre-script | 748–776 ms | **665 ms** |
+| `styles` pre-script | 853–871 ms | **780 ms** |
+| `styles` (A/B alterno, sin traza) | 868–896 ms | **792–796 ms** |
+| `styles` (binario final, 2 pasadas) | — | **794–812 ms** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots** (A/B con los dos binarios seguidos, 0/100 md5 distintos):
+
+| Métrica | Ronda 12 | Ronda 13 | Baseline |
+|---|---:|---:|---:|
+| total mediana | 208,4 ms | **197,8 ms** | 349,0 ms |
+| total suma | 29.796,0 ms | **28.747,6 ms** | 48.155,7 ms |
+| `styles` suma | 3.754,4 ms | **3.688,7 ms** | 6.169,5 ms |
+| `images` suma | 9.212,2 ms | **8.662,4 ms** | 15.795,2 ms |
+
+La mediana absoluta depende de la carga (la mejor pasada previa fue 186,9 ms);
+la comparación alterna es la evidencia limpia de esta ronda. El binario final,
+tras dividir el índice, da **190,1 ms de mediana y 27.957,7 ms de suma**
+(1,84× / 1,72×), también con 0/100 md5. Tokio mantiene `ab8c68e2…` (4,61 s de
+pared en la última pasada). Quedan ~19.000 evaluaciones de posición de ancestros y ~41.000 de
+contextos con ancestros distintos; la siguiente palanca es una clave que
+incluya posiciones de ancestros y solo los atributos que los selectores leen.
+
+### Ronda 14: contexto proyectado y posiciones de ancestros
+
+La ronda 13 dejaba 78.298 evaluaciones: 41.498 con contextos distintos y 19.189
+de posición de ancestros. El desglose mostró que las diferencias **no** eran de
+tags, clases ni ids (0 casos), sino de atributos no leídos: en IANA son los
+`href` únicos de los `<a>` que envuelven a los spans.
+
+Cambios:
+
+- **Clave de posición de ancestros**: cadena de posiciones exactas
+  `(índice, desde el final, tipo, tipo desde el final)` por ancestro. Elimina
+  las 19.189 evaluaciones posicionales de ancestros, aunque su cálculo las
+  compensa (sharing neutro); queda como base para la proyección.
+- **Proyección del contexto**: en vez de hashear todos los atributos de los
+  ancestros, solo se incluyen los que algún selector puede leer:
+  clases/ids referenciados, nombres de atributos de selectores y los que leen
+  pseudos (`lang`, `href`/`xlink:href`, estados de formulario, `data-megi-*`).
+  El valor solo entra si el selector compara el valor (`[attr=...]`, `:lang`),
+  no para `[attr]`, `:link` o `:visited`. Así los `href` únicos dejan de
+  bloquear el sharing: **41.498 → 0** evaluaciones con contexto distinto.
+- La proyección usa **máscaras de 64 bits** por clase/id/atributo en vez de
+  `HashSet`/`HashMap`; las colisiones solo hacen la clave más estricta.
+- Se incluyen los pseudos del **sujeto** en la proyección porque `:lang()` en
+  el sujeto lee el `lang` de los ancestros. Añadidos tests de regresión
+  (`subject_language_selectors_project_ancestor_lang`,
+  `subject_language_revalidation_uses_ancestor_lang`) y de presencia vs valor.
+
+| IANA | Ronda 13 | Ronda 14 |
+|---|---:|---:|
+| sharing | 312–317 ms | **292–299 ms** |
+| revalidación | 152–154 ms | **105–106 ms** |
+| evaluaciones | 78.298 | **17.611** (solo posición de sujeto) |
+| contexto distinto | 41.498 | **0** |
+| `resolve` pre-script | 665 ms | **647 ms** |
+| `styles` pre-script | 745–757 ms | **722–730 ms** |
+| `styles` (binario final) | 794–812 ms | **785–804 ms** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots** (A/B controlado con la ronda 13, 0/100 md5 distintos):
+`styles` mediana 11,1 → **10,3 ms**; suma 3.772 → 3.848 ms (dentro del ruido).
+La pasada final da **194,9 ms de mediana y 28.195,9 ms de suma** (1,79× / 1,71×),
+con `styles` 1,99× de mediana. Tokio conserva `ab8c68e2…`.
+
+Quedan 17.611 evaluaciones de posición del sujeto; la siguiente palanca sería
+prefiltrar candidatos por posición antes de revalidar, o pasar a imágenes/red.
+
+### Ronda 15: rasterizado SVG en paralelo
+
+El perfil de imágenes mostró dos costes distintos: IANA paga **1,0–1,6 s de
+layout provisional** (4.817 referencias, tamaños intrínsecos desconocidos),
+mientras tokio paga **418 ms rasterizando 28 SVG en serie** (el layout final
+solo cuesta 9 ms). El prefiltrar candidatos de sharing por posición se probó y
+se revirtió: perdía sharing válido y subía `match` de 44 a 80 ms.
+
+Para las imágenes:
+
+- Los SVG únicos (deduplicados por la misma clave de caché que usa el loop) se
+  rasterizan en paralelo con hilos scoped (hasta 4; lotes de ≥8). Los
+  resultados se aplican **en orden de documento**, así que los presupuestos de
+  píxeles/bytes, los aciertos de caché y el orden de warnings no cambian.
+- Los duplicados no se pre-renderizan: el loop los resuelve por caché o cae al
+  render secuencial, igual que antes.
+- Los lotes pequeños (<8 SVG) y las máquinas de 1 CPU siguen en secuencial.
+
+| Métrica | Antes | Ahora |
+|---|---:|---:|
+| tokio `images` | 678 ms | **508–518 ms** |
+| tokio `total` | 4,7–6,0 s | **4,33 s** |
+| IANA `images` | 1,26 s | **1,22 s** |
+| md5 tokio / IANA | `ab8c…` / `455245…` | iguales |
+
+**100 snapshots** (A/B controlado, 0/100 md5): total mediana 208,5 → **202,0 ms**
+y suma 30.627 → **28.360 ms**; la pasada final da 201,6 ms de mediana (1,73×) /
+suma 1,68×. El cambio ayuda sobre todo a páginas con muchos SVG (tokio), no a
+las de pocos.
+
+El **layout provisional** de IANA sigue siendo el mayor coste de imágenes
+(~1,0–1,6 s): es un layout completo con placeholders 300×150 para 4.817
+imágenes sin tamaño. La siguiente palanca sería reutilizar tamaños del probe o
+evitar ese layout, no el rasterizado.
+
+### Ronda 16: límite del layout provisional de imágenes
+
+El desglose mostró que el layout provisional de IANA (~1,0 s) es **121 ms de
+árbol + 878 ms de flujo de bloques** con 4.817 placeholders 300×150; el layout
+final con tamaños reales cuesta 425 ms de flujo. El probe pre-script no tenía
+tamaños (`probe sizes=0`) porque descartaba los SVG al fallar `decode`; ahora
+registra su tamaño intrínseco con el mismo parseo que usa la etapa de imágenes,
+lo que además da a los scripts el `naturalWidth/Height` correcto de un SVG.
+
+Pasar esos 512 tamaños al layout provisional **no** reduce el coste (siguen
+4.305 placeholders), y paralelizar el flujo de bloques tampoco (955 ms frente a
+878). Las dos variantes se descartaron.
+
+La solución es un límite defensivo: por encima de
+`MAX_PROVISIONAL_IMAGE_REFERENCES = 4096` referencias se omite el layout
+provisional y se usa el fallback que ya existe cuando no hay geometría (orden
+de documento, tope de `max_images`). Por debajo se mantiene la geometría exacta
+para la banda. Así una página con miles de imágenes no puede gastar segundos
+antes de la primera petición, y las páginas normales conservan el ranking.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| `images` | 1,28 s | **0,19 s** |
+| `layout` final | 0,53 s | **1,02 s** (frío) |
+| `total` (A/B alterno) | 4,65–4,70 s | **4,22–4,34 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots:** 0/100 md5; total mediana **198,1 ms** (1,76×) y suma
+**28.662,8 ms** (1,67×). Los tres fixtures que cambiaban al saltar siempre el
+provisional (`tokio_rs`, `debian_org`, `nixos_wiki`; 40, 16 y 37 referencias)
+conservan el layout provisional y vuelven a coincidir. Tokio mantiene
+`ab8c68e2…`.
+
+El límite cambia el ranking solo en páginas patológicas (>4096 referencias),
+donde el coste del layout de placeholders es desproporcionado; queda documentado
+como fallback de latencia acotada, no como geometría exacta.
+
+### Ronda 17: deduplicación de peticiones warm repetidas
+
+El perfil de tokio mostró `fonts` = 1,27 s. El desglose: la ola pedía **seis
+caras que comparten dos woff2**, y la respuesta lleva `Cache-Control:
+max-age=0, must-revalidate`. `load_many` gastaba una conexión warm por cada
+petición de la ola, así que revalidaba el mismo font varias veces de forma
+serial (~1,1 s para 16 KB; el loader aislado tarda 334 ms y el decode 7–18 ms).
+
+Cambios en `ResourceLoader::load_many`:
+
+- deduplicar por `(CORS, cache key)` antes de consumir el presupuesto de
+  conexiones warm;
+- recordar también el resultado de la rama de caché (revalidación), para que
+  los duplicados de un recurso `max-age=0` no vuelvan a pedirlo;
+- en el camino de una sola entrada pendiente, pedir una vez y compartir el
+  `Arc` entre los índices duplicados (los errores siguen reintentando por
+  índice).
+
+Test de regresión con servidor local keep-alive: cuatro URLs duplicadas y
+obsoletas deben revalidarse **una vez**. Verificado que falla sin el parche.
+
+| tokio | Antes | Ahora |
+|---|---:|---:|
+| `fonts` | 1,27 s | **0,17–0,19 s** |
+| `total` | 4,3–5,5 s | **3,20–3,36 s** |
+| PNG md5 | `ab8c…` | `ab8c68e2…` |
+
+IANA conserva `455245…`. **100 snapshots: 0/100 md5**, sin cambio de corpus
+esperado: sus fuentes son archivos locales y no pasan por la rama warm HTTP
+(pasada final 208,1 ms de mediana, 1,59× de suma bajo la carga de esa pasada).
+El beneficio es de sitios reales con `@font-face` que repiten archivos.
+
+## Límites
+
+- Las cifras live dependen de red/CDN; las de snapshots son deterministas.
+- Sigue lejos del objetivo 100×: IANA usa ~0,77–0,79 s en `styles` (matching
+  44 ms, **sharing 292 ms**) y ~1,0 s de layout final frío; el corpus queda en
+  ~1,6–1,8×. Tokio ya baja a ~3,2–3,4 s. Las siguientes palancas son el layout
+  frío de IANA, el intérprete JS (script load/probe en tokio) y `decode_parse`.
+  La comparación con Chrome/Firefox es de pared y no controla perfiles ni caché.
+- `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
+  (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
+  (194 tests) pasa.

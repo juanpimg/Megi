@@ -314,10 +314,25 @@ fn render_svg_inner(
             limits.max_input_bytes
         )));
     }
+    let started = std::time::Instant::now();
     let root = xml::parse_document(bytes, limits)?;
+    let parsed = started.elapsed();
     let doc = document::Document::build(&root, limits, svg_time, fonts)?;
+    let built = started.elapsed();
     let (width, height) = resolve_output_size(&doc, options, limits)?;
-    raster::rasterize(&doc, width, height, limits, fonts)
+    let image = raster::rasterize(&doc, width, height, limits, fonts)?;
+    if std::env::var_os("MEGI_SVG_TRACE").is_some() {
+        eprintln!(
+            "svg: xml={:?} model={:?} raster={:?} ({}x{} px, {} B)",
+            parsed,
+            built - parsed,
+            started.elapsed() - built,
+            width,
+            height,
+            bytes.len()
+        );
+    }
+    Ok(image)
 }
 
 /// Returns the intrinsic size of an SVG document in CSS pixels.

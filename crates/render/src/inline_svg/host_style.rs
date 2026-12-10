@@ -13,8 +13,8 @@
 //!   declarations for the substitute; see [`super::css_declarations`] for what is carried
 //!   and why only non-initial values are.
 //!
-//! Both come from **one** cascade pass over the document, resolved while the original SVG
-//! nodes are still in the tree so selectors see their real parents.
+//! Both come from one cascade **limited to the SVGs and their ancestors**, resolved while
+//! the original SVG nodes are still in the tree so selectors see their real parents.
 //!
 //! The cascade uses `megi_css`'s public API. When the pipeline supplies its already-built
 //! [`megi_css::StyleCollection`], that pool includes linked stylesheets and `@import`s
@@ -134,7 +134,7 @@ fn resolve_from_collection(
     svg_ids: &[NodeId],
     collection: &megi_css::StyleCollection,
 ) -> HashMap<NodeId, HostStyle> {
-    let (styles, _) = megi_css::resolve_document_styles_from_collection(document, collection);
+    let styles = megi_css::resolve_styles_for_nodes_from_collection(document, collection, svg_ids);
     let initial = ComputedStyle::initial();
     let mut hosts = HashMap::with_capacity(svg_ids.len());
     for &svg_id in svg_ids {

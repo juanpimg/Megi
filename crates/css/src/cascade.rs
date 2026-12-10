@@ -33,7 +33,8 @@ use std::collections::HashMap;
 
 use crate::rule::{Declaration, Rule, Stylesheet, serialize_component_values};
 use crate::selector::{
-    Combinator, ComplexSelector, PseudoElement, SelectorList, Specificity, parse_selectors,
+    Combinator, ComplexSelector, PseudoElement, SelectorList, SharingRisk, Specificity,
+    parse_selectors,
 };
 use crate::shorthand::expand_declarations;
 use megi_core::{Document, NodeId};
@@ -65,6 +66,7 @@ mod index;
 #[cfg(test)]
 mod index_tests;
 mod invalidation;
+mod profile;
 #[allow(unused_imports)]
 pub use chunk1::CascadeOriginImportance;
 #[allow(unused_imports)]
@@ -181,6 +183,9 @@ pub use chunk4::resolve_document_styles_with_media;
 pub use chunk4::resolve_document_styles_with_pseudos;
 #[allow(unused_imports)]
 pub use chunk4::resolve_document_styles_with_viewport;
+#[allow(unused_imports)]
+pub use chunk4::resolve_styles_for_nodes_from_collection;
+#[cfg(test)]
 #[allow(unused_imports)]
 pub(crate) use chunk4::style_cache_key;
 #[allow(unused_imports)]

@@ -86,6 +86,8 @@ pub(crate) fn rasterize(
             "image is too large to rasterize".to_owned(),
         ));
     }
+    let trace = std::env::var_os("MEGI_SVG_TRACE").is_some();
+    let allocate_started = std::time::Instant::now();
     let mut canvas = Canvas {
         width: width_usize,
         height: height_usize,
@@ -93,6 +95,8 @@ pub(crate) fn rasterize(
         coverage: vec![0.0f32; pixel_count],
         coverage_bounds: None,
     };
+    let allocated = allocate_started.elapsed();
+    let shapes_started = std::time::Instant::now();
     let viewport = document.viewport_transform(width, height);
     if !viewport.is_finite() {
         return Err(SvgError::Invalid(
@@ -116,6 +120,8 @@ pub(crate) fn rasterize(
             draw_shape_with_effects(&mut canvas, shape, &context, document)?;
         }
     }
+    let shapes_time = shapes_started.elapsed();
+    let texts_started = std::time::Instant::now();
     for text in document.texts() {
         draw_text(
             &mut canvas,
@@ -127,6 +133,14 @@ pub(crate) fn rasterize(
             fonts,
         )?;
     }
+    if trace {
+        eprintln!(
+            "svg raster: alloc={allocated:?} shapes={shapes_time:?} texts={:?} ({} shapes, {} texts)",
+            texts_started.elapsed(),
+            document.shapes().len(),
+            document.texts().len()
+        );
+    }
     Ok(SvgImage {
         width,
         height,
@@ -134,8 +148,30 @@ pub(crate) fn rasterize(
     })
 }
 
+/// Rounds a non-negative value already clamped to `0..=255` to the nearest byte.
+///
+/// `f32::round` lowers to a `roundf` libm call on baseline x86-64 (no SSE4.1),
+/// which dominated SVG compositing (~150 ns/pixel on a full-canvas fill). For
+/// the clamped positive range, `floor(x + 0.5)` is exactly `round`'s result, and
+/// the cast truncates; the PNG bytes are unchanged.
+#[inline]
+fn round_u8(value: f32) -> u8 {
+    (value + 0.5) as u8
+}
+
 /// Source-over compositing of one straight-RGBA colour with source alpha `src_a`.
 fn composite_pixel(pixels: &mut [u8], offset: usize, color: Color, src_a: f32) {
+    // Opaque source: `out_a` is exactly 1 and the destination terms cancel, so the
+    // general formula below evaluates to the source colour. Writing it directly is
+    // byte-identical and skips four divisions per pixel; this is the interior of
+    // every opaque fill and gradient.
+    if src_a >= 1.0 {
+        pixels[offset] = color.r;
+        pixels[offset + 1] = color.g;
+        pixels[offset + 2] = color.b;
+        pixels[offset + 3] = 255;
+        return;
+    }
     let dst_a = f32::from(pixels[offset + 3]) / 255.0;
     let out_a = src_a + dst_a * (1.0 - src_a);
     if out_a <= 0.0 {
@@ -143,12 +179,10 @@ fn composite_pixel(pixels: &mut [u8], offset: usize, color: Color, src_a: f32) {
     }
     let blend = |src: f32, dst: u8| -> u8 {
         let dst = f32::from(dst);
-        (((src * src_a) + (dst * dst_a * (1.0 - src_a))) / out_a)
-            .clamp(0.0, 255.0)
-            .round() as u8
+        round_u8((((src * src_a) + (dst * dst_a * (1.0 - src_a))) / out_a).clamp(0.0, 255.0))
     };
     pixels[offset] = blend(f32::from(color.r), pixels[offset]);
     pixels[offset + 1] = blend(f32::from(color.g), pixels[offset + 1]);
     pixels[offset + 2] = blend(f32::from(color.b), pixels[offset + 2]);
-    pixels[offset + 3] = (out_a * 255.0).clamp(0.0, 255.0).round() as u8;
+    pixels[offset + 3] = round_u8((out_a * 255.0).clamp(0.0, 255.0));
 }

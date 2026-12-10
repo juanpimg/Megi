@@ -7,8 +7,8 @@ use crate::{Document, MAX_CLONE_NODES, MAX_SLOTS, Namespace, NodeId, NodeKind};
 impl Document {
     /// Counts the nodes in the subtree rooted at `node_id` (including itself and any
     /// `<template>` inert contents), bounded by `MAX_CLONE_NODES + 1` and guarded against
-    /// cyclic links in a corrupted arena.
-    pub(crate) fn subtree_size(&self, node_id: NodeId) -> usize {
+    /// cyclic links in a corrupted arena. Public for balanced parallel partitioning.
+    pub fn subtree_size(&self, node_id: NodeId) -> usize {
         let mut count = 0usize;
         let mut stack = vec![node_id];
         let mut seen = HashSet::new();

@@ -186,13 +186,6 @@ pub(crate) fn resolve_document_cascade_parallel(
     }
 }
 
-pub(crate) fn resolve_document_cascade(
-    doc: &Document,
-    collection: &megi_css::StyleCollection,
-) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
-    resolve_document_cascade_parallel(doc, collection, 1)
-}
-
 /// Forced-layout snapshot with intrinsic sizes for replaced elements decoded before scripting.
 #[cfg(feature = "js")]
 pub(crate) fn layout_snapshot_with_sizes(
@@ -222,10 +215,24 @@ pub(crate) fn resolve_base_styles_with_state(
     state: megi_css::StateContext,
     viewport: (f32, f32),
 ) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
+    resolve_base_styles_with_state_parallel(doc, collection, state, viewport, 1)
+}
+
+/// Like [`resolve_base_styles_with_state`] with an explicit worker count.
+///
+/// The pre-script cascade feeds `getComputedStyle`; under the Performance profile it
+/// may use the same parallel resolver as the final pass (byte-identical output).
+pub(crate) fn resolve_base_styles_with_state_parallel(
+    doc: &Document,
+    collection: &megi_css::StyleCollection,
+    state: megi_css::StateContext,
+    viewport: (f32, f32),
+    threads: usize,
+) -> (HashMap<NodeId, ComputedStyle>, megi_css::PseudoStyles) {
     megi_css::with_calc_viewport(viewport.0, viewport.1, || {
         megi_css::state::with_state(state, || {
             let _pass = megi_css::style_pass_scope();
-            resolve_document_cascade(doc, collection)
+            resolve_document_cascade_parallel(doc, collection, threads)
         })
     })
 }

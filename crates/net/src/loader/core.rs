@@ -60,6 +60,46 @@ impl ResourceLoader {
         previous
     }
 
+    /// Remembers a no-CORS response fetched by the pre-script image probe.
+    ///
+    /// The image stage runs milliseconds later and may be forced to revalidate a
+    /// `no-cache` response; serving the probe's bytes avoids one serial network
+    /// round trip per image. Only no-CORS consumers can read it (the probe never
+    /// fetches with `Origin`), and the cache is bounded to 64 MiB per page.
+    pub fn preload_no_cors(&mut self, url: &Url, resource: Arc<Resource>) {
+        const MAX_PRELOADED_NO_CORS_BYTES: usize = 64 * 1024 * 1024;
+        let bytes = resource.bytes.len();
+        if bytes > MAX_PRELOADED_NO_CORS_BYTES {
+            return;
+        }
+        let key = url.cache_key();
+        if let Some(previous) = self.preloaded_no_cors.remove(&key) {
+            self.preloaded_no_cors_bytes = self
+                .preloaded_no_cors_bytes
+                .saturating_sub(previous.bytes.len());
+        }
+        if self.preloaded_no_cors_bytes.saturating_add(bytes) > MAX_PRELOADED_NO_CORS_BYTES {
+            return;
+        }
+        self.preloaded_no_cors_bytes = self.preloaded_no_cors_bytes.saturating_add(bytes);
+        self.preloaded_no_cors.insert(key, resource);
+    }
+
+    /// Whether a no-CORS response is waiting in the probe cache.
+    pub(super) fn has_preloaded_no_cors_key(&self, key: &str) -> bool {
+        self.preloaded_no_cors.contains_key(key)
+    }
+
+    /// Takes the probe response for `url`, if any.
+    pub(super) fn take_preloaded_no_cors(&mut self, url: &Url) -> Option<Arc<Resource>> {
+        let key = url.cache_key();
+        let resource = self.preloaded_no_cors.remove(&key)?;
+        self.preloaded_no_cors_bytes = self
+            .preloaded_no_cors_bytes
+            .saturating_sub(resource.bytes.len());
+        Some(resource)
+    }
+
     /// Creates a loader with custom [`FetchOptions`] and the cache enabled.
     pub fn with_options(options: FetchOptions) -> Self {
         let h1_pool = crate::http::H1Pool::new(
@@ -78,6 +118,8 @@ impl ResourceLoader {
             pushed_used: 0,
             pushed_discarded: 0,
             pushed_bytes: 0,
+            preloaded_no_cors: HashMap::new(),
+            preloaded_no_cors_bytes: 0,
             h1_pool,
             allow_file: true,
             mixed_content_context: None,
@@ -99,6 +141,8 @@ impl ResourceLoader {
             pushed_used: 0,
             pushed_discarded: 0,
             pushed_bytes: 0,
+            preloaded_no_cors: HashMap::new(),
+            preloaded_no_cors_bytes: 0,
             h1_pool: crate::http::H1Pool::new(4, std::time::Duration::from_secs(30)),
             allow_file: true,
             mixed_content_context: None,
@@ -148,6 +192,11 @@ impl ResourceLoader {
     pub fn set_mixed_content_context(&mut self, scheme: Option<Scheme>) -> &mut Self {
         self.mixed_content_context = scheme;
         self
+    }
+
+    /// Document scheme used for mixed-content checks, if one was installed.
+    pub const fn mixed_content_context(&self) -> Option<Scheme> {
+        self.mixed_content_context
     }
 
     /// Loads a subresource in CORS mode while enforcing the mixed-content policy (#1528).

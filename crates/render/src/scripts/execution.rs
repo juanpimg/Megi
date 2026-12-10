@@ -72,6 +72,8 @@ pub fn execute_scripts(
     let import_map_json =
         modules::import_map_source(&execution.document, limits.max_script_bytes, warnings);
 
+    let trace_phases = std::env::var_os("MEGI_TRACE_PHASES").is_some();
+    let setup_started = std::time::Instant::now();
     // Keep the original document so a runtime-construction failure is not fatal.
     let document_url_string = document_url.as_str().to_owned();
     let runtime_result = match host.script_source_cache.as_ref() {
@@ -151,6 +153,7 @@ pub fn execute_scripts(
     let mut remaining_loops = limits.total_loop_iterations;
 
     // Timers pumped while driving top-level `await` count against the page timer budget.
+    let setup_time = setup_started.elapsed();
     let scripting_started = std::time::Instant::now();
     let mut module_tasks = 0usize;
     let mut module_virtual_ms = 0u64;
@@ -297,9 +300,11 @@ pub fn execute_scripts(
         }
     }
 
+    let eval_time = scripting_started.elapsed();
     // WHATWG HTML §4.12.1: scripts the page inserted while parsing or during a microtask
     // checkpoint were queued by the realm; run them before the lifecycle events so their
     // own listeners see `DOMContentLoaded`.
+    let dynamic_started = std::time::Instant::now();
     dynamic::run_pending_scripts(
         &mut runtime,
         document_url,
@@ -310,6 +315,8 @@ pub fn execute_scripts(
         &mut execution,
         warnings,
     );
+    let dynamic_time = dynamic_started.elapsed();
+    let lifecycle_started = std::time::Instant::now();
     lifecycle::run_lifecycle_events(
         &mut runtime,
         &limits,
@@ -329,6 +336,8 @@ pub fn execute_scripts(
     // `document.body`/`document.head` as null (and every handle it kept from the
     // first pass as stale). Install the document for the drain and take it back
     // afterwards, which also collects whatever the late scripts mutated.
+    let lifecycle_time = lifecycle_started.elapsed();
+    let late_started = std::time::Instant::now();
     runtime.install_document(std::mem::take(&mut execution.document));
     dynamic::run_pending_scripts(
         &mut runtime,
@@ -340,8 +349,18 @@ pub fn execute_scripts(
         &mut execution,
         warnings,
     );
+    let late_dynamic_time = late_started.elapsed();
+    let teardown_started = std::time::Instant::now();
     runtime.collect_garbage();
-    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+    if trace_phases {
+        eprintln!(
+            "scripting: setup={setup_time:?} eval={eval_time:?} dynamic={dynamic_time:?} \
+             lifecycle={lifecycle_time:?} late_dynamic={late_dynamic_time:?} \
+             teardown={:?}",
+            teardown_started.elapsed()
+        );
+    }
+    if trace_phases {
         let usage = runtime.host_usage();
         eprintln!(
             "phase: realm nodes={} document_nodes={} listeners={} observers={} records={} scripts={} console={}",

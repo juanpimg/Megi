@@ -9,71 +9,207 @@
 //! - Ladybird keeps a document-wide matched-declarations cache: identical records
 //!   share one installed slot and recurring matched lists reuse their groups.
 //!
-//! Megi is deliberately stricter than both in v1: a candidate must have the *same
-//! parent node*, so inheritance, `:lang`, ancestor combinators and `@container`
-//! queries see the same ancestor chain by construction. Selectors that read tree
-//! context (combinators, structural pseudo-classes, `:has()`, `:empty`, `:lang`)
-//! are then revalidated against both elements; any mismatch falls back to the
-//! full cascade. `@container` rules disable sharing entirely in v1 because their
-//! selectors are evaluated outside the candidate list revalidated here. When in
-//! doubt, the element is not shared.
+//! Megi starts strict and relaxes only with proof. Same-parent siblings share
+//! after their context-dependent selectors are revalidated on both elements.
+//! Different parents may share only when their computed-style keys are equal
+//! (so inheritance matches) and the **union** of both candidate lists revalidates
+//! identically; the union catches selectors pruned from one side by the ancestor
+//! Bloom filter. `@container` rules disable sharing entirely because their
+//! selectors are evaluated outside the candidate list revalidated here. Shadow
+//! trees also stay same-parent. When in doubt, the element is not shared.
 
 use super::*;
+
+mod key;
+mod lookup;
+mod revalidate;
+
+pub(crate) use key::ContextProjection;
+use key::{state_mask, subject_key};
+use lookup::{Lookup, can_share};
+use revalidate::build_context;
 
 /// Maximum number of sharing candidates kept in one resolution scratch.
 ///
 /// Servo bounds its per-depth candidate list to ~32; Megi keeps one document-wide
-/// move-to-front list because a candidate is only ever compared with a sibling
-/// (same parent). 64 entries cover wide sibling groups while keeping the linear
-/// scan trivial; the least recently used entry is dropped when the list is full.
+/// move-to-front list because the subject hash rejects unrelated candidates in a
+/// single comparison. 64 entries cover wide sibling groups while keeping the
+/// linear scan trivial; the least recently used entry is dropped when full.
 pub(crate) const MAX_SHARING_CANDIDATES: usize = 64;
+
+/// One context-dependent selector result: `(rule, selector, matched)`.
+type ContextMatch = (u32, u32, bool, SharingRisk);
+
+/// Context-dependent selector results for one element.
+type ContextResults = Box<[ContextMatch]>;
+
+/// One element whose computed record can be reused, with the inputs that make
+/// cross-parent reuse checkable.
+struct SharingEntry {
+    node: NodeId,
+    /// 128-bit hash of the subject inputs compared for sharing: namespace, local
+    /// name, every attribute and the interaction-state mask.
+    subject: u128,
+    /// Interaction state (hover/focus/...) used for the exact comparison.
+    state: u8,
+    /// Ancestor-chain key used to skip context-selector evaluation: equal keys
+    /// mean every safe selector reads the same ancestor inputs. Computed on the
+    /// first cross-parent comparison so documents that only share siblings pay
+    /// nothing for it.
+    context_key: Option<u128>,
+    /// Computed-style cache key of the element's parent, when it has one. Equal
+    /// keys mean equal inherited styles, so children of different parents can
+    /// share only when these keys agree.
+    parent_key: Option<u128>,
+    /// Hash of the `(rule, selector)` sequence. When a shared node has the same
+    /// candidate list as its source, the context results can be moved verbatim.
+    candidates_hash: u128,
+    /// Context-dependent candidates of this element and their match results.
+    /// Cross-parent revalidation must compare the union of both candidate lists,
+    /// because an ancestor key can be pruned on one side of the comparison.
+    context: ContextResults,
+    /// A shadow-tree rule was part of the candidate list; cross-parent matching
+    /// would evaluate it outside its origin, so such elements stay same-parent.
+    shadowed: bool,
+}
 
 /// Move-to-front list of elements whose computed record can be reused.
 pub(crate) struct SharingCache {
-    /// Most recently used first; [`Self::record`] inserts at the front.
-    candidates: Vec<NodeId>,
+    /// Most recently used first; hits replace their entry with the shared node.
+    candidates: Vec<SharingEntry>,
+    /// Revalidation results for context-only selectors, keyed by rule/selector and
+    /// parent. Siblings with equal attributes share the ancestor context; only
+    /// selectors with sibling combinators or positional subject pseudos opt out.
+    context_matches: std::collections::HashSet<(u32, u32, NodeId)>,
 }
 
 impl SharingCache {
     pub(crate) fn new() -> Self {
         Self {
             candidates: Vec::new(),
+            context_matches: std::collections::HashSet::new(),
         }
     }
 
     /// Returns an already resolved element provably interchangeable with `node`.
     ///
-    /// `candidates` is the selector list the rule index produced for `node`; it is
-    /// also the list of the cached element because every index key (id/class/tag)
-    /// and the ancestor chain are part of the equality test.
+    /// `candidates` is the selector list the rule index produced for `node`;
+    /// `parent_key` is the parent's computed-style cache key, which extends
+    /// sharing to equal siblings under different but identically styled parents
+    /// (table cells in different rows).
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn lookup(
         &mut self,
         doc: &Document,
         collection: &StyleCollection,
         node: NodeId,
+        parent_key: Option<u128>,
+        projection: &ContextProjection,
         candidates: &[Candidate],
+        context_cache: &mut HashMap<NodeId, u128, FastBuildHasher>,
+        ancestor_position_cache: &mut HashMap<NodeId, u128, FastBuildHasher>,
+        position_cache: &mut HashMap<NodeId, Option<u128>, FastBuildHasher>,
     ) -> Option<NodeId> {
-        let position = self
-            .candidates
-            .iter()
-            .position(|&candidate| can_share(doc, collection, node, candidate, candidates))?;
-        // Move-to-front keeps long runs of identical siblings at O(1) comparison.
-        let hit = self.candidates.remove(position);
-        self.candidates.insert(0, hit);
+        let state = state_mask(doc, node);
+        let subject = subject_key(doc, node, state);
+        let mut lookup = Lookup::new(
+            node,
+            subject,
+            state,
+            parent_key,
+            projection,
+            context_cache,
+            ancestor_position_cache,
+            position_cache,
+        );
+        let context_matches = &mut self.context_matches;
+        let position = self.candidates.iter().position(|entry| {
+            can_share(
+                doc,
+                collection,
+                entry,
+                &mut lookup,
+                candidates,
+                context_matches,
+            )
+        })?;
         #[cfg(test)]
         SHARING_HITS.with(|hits| hits.set(hits.get() + 1));
+        let mut source = self.candidates.remove(position);
+        let hit = source.node;
+        // The shared node replaces the source entry: it is provably equivalent
+        // and, being the latest sibling, is the cheapest candidate for the next
+        // element in the same parent. Its context results follow from the proven
+        // equivalence: overlapping selectors keep the source result and selectors
+        // that only appear in the node's list were proven non-matching above.
+        let build_started = crate::cascade::profile::enabled().then(std::time::Instant::now);
+        let hash = candidates_hash(candidates);
+        let source_context = std::mem::take(&mut source.context);
+        let (context, shadowed) = if hash == source.candidates_hash {
+            // Identical candidate lists: the proven results apply verbatim.
+            (source_context, source.shadowed)
+        } else {
+            let Some(built) =
+                build_context(doc, collection, node, candidates, Some(&source_context))
+            else {
+                return Some(hit);
+            };
+            built
+        };
+        self.insert_entry(SharingEntry {
+            node,
+            subject,
+            state,
+            context_key: lookup.context,
+            parent_key,
+            candidates_hash: hash,
+            context,
+            shadowed,
+        });
+        if let Some(started) = build_started {
+            crate::cascade::profile::add(
+                &crate::cascade::profile::SHARE_BUILD_NS,
+                started.elapsed(),
+            );
+        }
         Some(hit)
     }
 
-    /// Records `node` as a candidate for its later siblings.
-    pub(crate) fn record(&mut self, doc: &Document, node: NodeId) {
+    /// Records a cold-resolved `node` as a candidate for later elements.
+    pub(crate) fn record(
+        &mut self,
+        doc: &Document,
+        collection: &StyleCollection,
+        node: NodeId,
+        parent_key: Option<u128>,
+        candidates: &[Candidate],
+    ) {
         if !is_shareable(doc, node) {
             return;
         }
-        if let Some(position) = self.candidates.iter().position(|&c| c == node) {
+        let Some((context, shadowed)) = build_context(doc, collection, node, candidates, None)
+        else {
+            return;
+        };
+        let state = state_mask(doc, node);
+        self.insert_entry(SharingEntry {
+            node,
+            subject: subject_key(doc, node, state),
+            state,
+            context_key: None,
+            parent_key,
+            candidates_hash: candidates_hash(candidates),
+            context,
+            shadowed,
+        });
+    }
+
+    /// Inserts at the front, replacing any prior entry for the same node.
+    fn insert_entry(&mut self, entry: SharingEntry) {
+        if let Some(position) = self.candidates.iter().position(|c| c.node == entry.node) {
             self.candidates.remove(position);
         }
-        self.candidates.insert(0, node);
+        self.candidates.insert(0, entry);
         self.candidates.truncate(MAX_SHARING_CANDIDATES);
     }
 }
@@ -92,105 +228,19 @@ fn is_shareable(doc: &Document, node: NodeId) -> bool {
         && !crate::state::is_modal(doc, node)
 }
 
-/// Whether `node`'s matching/cascade/compute inputs equal `candidate`'s.
-fn can_share(
-    doc: &Document,
-    collection: &StyleCollection,
-    node: NodeId,
-    candidate: NodeId,
-    candidates: &[Candidate],
-) -> bool {
-    if node == candidate || doc.node(node).parent != doc.node(candidate).parent {
-        return false;
+/// Hash of the ordered `(rule, selector)` sequence.
+fn candidates_hash(candidates: &[Candidate]) -> u128 {
+    let mut low = 0xcbf2_9ce4_8422_2325u64;
+    let mut high = 0x9e37_79b9_7f4a_7c15u64;
+    for candidate in candidates {
+        let value = (u64::from(candidate.rule) << 32) | u64::from(candidate.selector);
+        low ^= value.wrapping_mul(0x100_0000_01b3);
+        low = low.rotate_left(27).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        high ^= value.wrapping_add(0x1656_67b1_9e37_79f9);
+        high = high.rotate_left(31).wrapping_mul(0x94d0_49bb_1331_11eb);
     }
-    let (Some(element), Some(other)) = (
-        doc.node(node).as_element(),
-        doc.node(candidate).as_element(),
-    ) else {
-        return false;
-    };
-    // Selectors read the element's name/namespace, its id and every attribute
-    // (class, inline style, presentational hints, `data-megi-*` state, ...).
-    if element.namespace != other.namespace || element.local_name != other.local_name {
-        return false;
-    }
-    // An id makes the element a unique match target (Servo/Gecko never share ids).
-    if element.get_attribute("id").is_some() || other.get_attribute("id").is_some() {
-        return false;
-    }
-    if element.template_contents.is_some() || other.template_contents.is_some() {
-        return false;
-    }
-    if element.attributes != other.attributes {
-        return false;
-    }
-    // Modal dialogs also compute a `::backdrop` colour outside the record.
-    if crate::state::is_modal(doc, node) || crate::state::is_modal(doc, candidate) {
-        return false;
-    }
-    // Host interaction state (`:hover`, `:focus`, ...) is not an attribute.
-    if state_mask(doc, node) != state_mask(doc, candidate) {
-        return false;
-    }
-    revalidate(doc, collection, node, candidate, candidates)
-}
-
-/// Interaction-state bits the selector engine can read without an attribute.
-fn state_mask(doc: &Document, node: NodeId) -> u8 {
-    let mut mask = 0;
-    if crate::state::is_focused(doc, node) {
-        mask |= 1;
-    }
-    if crate::state::is_focus_visible(doc, node) {
-        mask |= 2;
-    }
-    if crate::state::is_hovered(doc, node) {
-        mask |= 4;
-    }
-    if crate::state::is_active(doc, node) {
-        mask |= 8;
-    }
-    mask
-}
-
-/// Compares every context-dependent candidate selector on both elements.
-///
-/// Selectors that only read the subject element are covered by the
-/// attribute/state equality above; the rest (`:first-child`, `:has()`, `p + p`,
-/// ...) can differ between two otherwise identical siblings, so their match
-/// result must agree before the record is reused. A budget-exhausted match is
-/// not a proof of non-match, so it also refuses sharing.
-fn revalidate(
-    doc: &Document,
-    collection: &StyleCollection,
-    node: NodeId,
-    candidate: NodeId,
-    candidates: &[Candidate],
-) -> bool {
-    let _match_scope = crate::selector::match_scope();
-    for entry in candidates {
-        let Some(rule) = collection.rules.get(entry.rule as usize) else {
-            continue;
-        };
-        let Some(selector) = rule.selectors.selectors.get(entry.selector as usize) else {
-            continue;
-        };
-        if !selector.depends_on_context() {
-            continue;
-        }
-        let matches_node = selector.matches(doc, node);
-        if crate::selector::match_budget_exhausted() {
-            return false;
-        }
-        let matches_candidate = selector.matches(doc, candidate);
-        if crate::selector::match_budget_exhausted() {
-            return false;
-        }
-        if matches_node != matches_candidate {
-            return false;
-        }
-    }
-    true
+    low ^= candidates.len() as u64;
+    (u128::from(high) << 64) | u128::from(low ^ high)
 }
 
 #[cfg(test)]
@@ -227,15 +277,16 @@ mod tests {
             ids.push(span);
         }
 
+        let collection = StyleCollection::default();
         let mut cache = SharingCache::new();
         for &id in &ids {
-            cache.record(&doc, id);
+            cache.record(&doc, &collection, id, None, &[]);
         }
 
         assert_eq!(cache.candidates.len(), MAX_SHARING_CANDIDATES);
-        assert_eq!(cache.candidates[0], *ids.last().expect("last span"));
+        assert_eq!(cache.candidates[0].node, *ids.last().expect("last span"));
         assert!(
-            !cache.candidates.contains(&ids[0]),
+            !cache.candidates.iter().any(|entry| entry.node == ids[0]),
             "the oldest candidate is evicted"
         );
     }

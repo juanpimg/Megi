@@ -436,3 +436,18 @@ pub enum PseudoClass {
     /// Known pseudo-class/pseudo-element whose state this engine cannot observe.
     Never,
 }
+
+/// What a selector reads beyond the subject's own name/attributes/state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum SharingRisk {
+    /// Ancestor tags/attributes/state and the descendant/child relation only.
+    Safe,
+    /// Also reads the subject's sibling/type position.
+    SubjectPosition,
+    /// Also reads an ancestor's sibling/type position.
+    AncestorPosition,
+    /// Reads a sibling combinator.
+    Sibling,
+    /// Reads tree structure (`:empty`, `:has`, shadow context, ...).
+    Tree,
+}

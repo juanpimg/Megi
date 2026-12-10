@@ -54,6 +54,8 @@ pub struct PreloadResource {
     pub url: String,
     /// `<base href>` in effect when the URL was discovered, if any.
     pub base_href: Option<String>,
+    /// `<script crossorigin>` was present (ignored for stylesheets and images).
+    pub crossorigin: bool,
 }
 
 /// Speculative scanner over an HTML document.
@@ -175,8 +177,16 @@ impl PreloadScanner {
                 }
                 None
             }
-            "script" => attribute(attributes, "src")
-                .and_then(|src| self.discover(PreloadResourceKind::Script, src)),
+            "script" => attribute(attributes, "src").and_then(|src| {
+                let explicit = attributes
+                    .iter()
+                    .any(|(attr_name, _)| attr_name.eq_ignore_ascii_case("crossorigin"));
+                // Module scripts are fetched in CORS mode even without the attribute.
+                let is_module = attributes.iter().any(|(attr_name, value)| {
+                    attr_name.eq_ignore_ascii_case("type") && value.eq_ignore_ascii_case("module")
+                });
+                self.discover(PreloadResourceKind::Script, src, explicit || is_module)
+            }),
             "link" => {
                 let stylesheet = attributes.iter().any(|(attr_name, value)| {
                     attr_name.eq_ignore_ascii_case("rel")
@@ -185,19 +195,25 @@ impl PreloadScanner {
                             .any(|token| token.eq_ignore_ascii_case("stylesheet"))
                 });
                 if stylesheet {
-                    attribute(attributes, "href")
-                        .and_then(|href| self.discover(PreloadResourceKind::Stylesheet, href))
+                    attribute(attributes, "href").and_then(|href| {
+                        self.discover(PreloadResourceKind::Stylesheet, href, false)
+                    })
                 } else {
                     None
                 }
             }
             "img" => attribute(attributes, "src")
-                .and_then(|src| self.discover(PreloadResourceKind::Image, src)),
+                .and_then(|src| self.discover(PreloadResourceKind::Image, src, false)),
             _ => None,
         }
     }
 
-    fn discover(&mut self, kind: PreloadResourceKind, url: &str) -> Option<PreloadResource> {
+    fn discover(
+        &mut self,
+        kind: PreloadResourceKind,
+        url: &str,
+        crossorigin: bool,
+    ) -> Option<PreloadResource> {
         let url = url.trim_ascii();
         if url.is_empty()
             || url.len() > MAX_PRELOAD_URL_BYTES
@@ -206,15 +222,17 @@ impl PreloadScanner {
             return None;
         }
         // The same relative URL under a different `<base>` is a different
-        // absolute URL, so the base in effect is part of the identity.
-        let key = (self.base_href.clone(), url.to_owned());
+        // absolute URL, so the base in effect is part of the identity. The CORS
+        // mode is part of it too: it selects a different HTTP cache variant.
+        let key = (self.base_href.clone(), format!("{crossorigin}:{url}"));
         if !self.seen.insert(key.clone()) {
             return None;
         }
         Some(PreloadResource {
             kind,
-            url: key.1,
+            url: url.to_owned(),
             base_href: key.0,
+            crossorigin,
         })
     }
 

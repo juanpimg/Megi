@@ -17,7 +17,7 @@ use super::state::{
 };
 use super::styles::{
     StyleSummary, collect_styles_cached, document_csp, finalize_resolved_styles,
-    resolve_base_styles_with_state,
+    resolve_base_styles_with_state_parallel,
 };
 use crate::{RenderError, ScriptingMode};
 use crate::{frames, scripts, stylesheets, webfonts};
@@ -111,6 +111,7 @@ pub(crate) fn run_script_stage<'a>(
         let pre_start = Instant::now();
         let stylesheet_signature_before = stylesheet_signature(&document);
         let pre_dom_sig = style_dom_signature(&document);
+        let collect_started = Instant::now();
         if let Ok(super::imports::AuthorsCollected {
             collection,
             summary,
@@ -127,8 +128,10 @@ pub(crate) fn run_script_stage<'a>(
             &mut pre_warnings,
         ) {
             styles_fetch = fetch_time;
+            let collect_time = collect_started.elapsed();
             let collection = Arc::new(collection);
-            let (base_styles, base_pseudos) = resolve_base_styles_with_state(
+            let resolve_started = Instant::now();
+            let (base_styles, base_pseudos) = resolve_base_styles_with_state_parallel(
                 &document,
                 &collection,
                 megi_css::StateContext::new(),
@@ -136,7 +139,11 @@ pub(crate) fn run_script_stage<'a>(
                     options.viewport.width as f32,
                     options.viewport.height as f32,
                 ),
+                options
+                    .execution_profile
+                    .resolved_threads(options.parallel_threads),
             );
+            let resolve_time = resolve_started.elapsed();
             let base_styles_arc = Arc::new(base_styles);
             let base_pseudos_arc = Arc::new(base_pseudos);
             *cached_post_styles.lock().unwrap_or_else(|p| p.into_inner()) =
@@ -146,6 +153,7 @@ pub(crate) fn run_script_stage<'a>(
                     styles: Arc::clone(&base_styles_arc),
                     pseudo_styles: Arc::clone(&base_pseudos_arc),
                 });
+            let finalize_started = Instant::now();
             if needs_pre_script_finalization(&document, &collection) {
                 let mut finalized = (*base_styles_arc).clone();
                 let mut finalized_pseudos = (*base_pseudos_arc).clone();
@@ -170,6 +178,14 @@ pub(crate) fn run_script_stage<'a>(
                 }
             }
             reusable_stylesheets = Some((collection, summary, fonts, stylesheet_signature_before));
+            if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+                eprintln!(
+                    "styles pre-script: collect={collect_time:?} resolve={resolve_time:?} \
+                     finalize={:?} fetch={styles_fetch:?} total={:?}",
+                    finalize_started.elapsed(),
+                    pre_start.elapsed()
+                );
+            }
         }
         styles_pre_script = pre_start.elapsed().saturating_sub(styles_fetch);
     }
@@ -183,6 +199,10 @@ pub(crate) fn run_script_stage<'a>(
         &mut warnings,
     );
     let scripting_start = Instant::now();
+    let mut script_load_time = Duration::ZERO;
+    let mut probe_time = Duration::ZERO;
+    let mut forced_layout_time = Duration::ZERO;
+    let mut execute_time = Duration::ZERO;
     let (mut script_bytes, mut scripts_skipped) = (0usize, 0usize);
     let mut scripting_execution: Option<scripts::ScriptExecution> = None;
     #[cfg(feature = "js")]
@@ -206,19 +226,76 @@ pub(crate) fn run_script_stage<'a>(
         );
     }
     if script_requested && cfg!(feature = "js") {
-        let load_report = if script_candidates.is_empty() {
-            scripts::ScriptLoadReport::default()
-        } else {
-            scripts::load_scripts_with_csp(
-                &script_candidates,
-                &base_url,
-                &mut loader,
-                options.scripting_limits,
-                options.no_network,
-                &mut script_warnings,
-                csp.as_ref(),
-            )
+        let image_limits = crate::images::ImageLimits {
+            max_images: options.max_images,
+            max_inline_svgs: options.max_inline_svgs,
+            max_image_bytes: options.max_image_bytes,
+            max_total_bytes: options.max_total_image_bytes,
+            max_total_decoded_pixels: options.max_total_decoded_pixels,
+            max_image_dim: options.max_image_dim,
+            device_pixel_ratio: options.device_pixel_ratio,
+            load_offscreen_images: options.load_offscreen_images,
         };
+        // Scripts and the image probe are independent transfers. Run the probe on its
+        // own loader in a scoped thread while the main loader fetches scripts, instead
+        // of paying one wave after the other.
+        let probe_requests = if pre_script_styles.is_some() {
+            crate::images::collect_probe_requests(
+                &document,
+                &base_url,
+                &media_context,
+                image_limits,
+                csp.as_ref(),
+                options.no_network,
+            )
+        } else {
+            Vec::new()
+        };
+        let probe_options = loader.fetch_options().clone();
+        let probe_mixed_content = loader.mixed_content_context();
+        let (load_report, wave_load_time, probe_outcome) = std::thread::scope(|scope| {
+            let probe_handle = if probe_requests.is_empty() {
+                None
+            } else {
+                Some(scope.spawn(move || {
+                    crate::images::probe_requests_with_loader(
+                        probe_requests,
+                        probe_options,
+                        probe_mixed_content,
+                        image_limits,
+                    )
+                }))
+            };
+            let load_started = Instant::now();
+            let load_report = if script_candidates.is_empty() {
+                scripts::ScriptLoadReport::default()
+            } else {
+                scripts::load_scripts_with_csp(
+                    &script_candidates,
+                    &base_url,
+                    &mut loader,
+                    options.scripting_limits,
+                    options.no_network,
+                    &mut script_warnings,
+                    csp.as_ref(),
+                )
+            };
+            let load_time = load_started.elapsed();
+            let probe = probe_handle.map_or_else(crate::images::ProbeOutcome::default, |handle| {
+                handle.join().unwrap_or_default()
+            });
+            (load_report, load_time, probe)
+        });
+        script_load_time = wave_load_time;
+        let crate::images::ProbeOutcome {
+            sizes: probed_sizes,
+            resources: probed_resources,
+            elapsed: probed_elapsed,
+        } = probe_outcome;
+        probe_time = probed_elapsed;
+        for (url, resource) in probed_resources {
+            loader.preload_no_cors(&url, resource);
+        }
         script_bytes = load_report.script_bytes;
         scripts_skipped = load_report.skipped;
         let mut host_context = scripts::ScriptingHostContext::new(
@@ -246,30 +323,11 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             if let Some(styles) = pre_script_styles.clone() {
-                // Same loader as the resource stage: its HTTP cache turns the later image
-                // fetch into a hit, so probing sizes here costs no second download.
-                let probed = crate::images::probe_image_sizes(
-                    &document,
-                    &base_url,
-                    &mut loader,
-                    &media_context,
-                    crate::images::ImageLimits {
-                        max_images: options.max_images,
-                        max_inline_svgs: options.max_inline_svgs,
-                        max_image_bytes: options.max_image_bytes,
-                        max_total_bytes: options.max_total_image_bytes,
-                        max_total_decoded_pixels: options.max_total_decoded_pixels,
-                        max_image_dim: options.max_image_dim,
-                        device_pixel_ratio: options.device_pixel_ratio,
-                        load_offscreen_images: options.load_offscreen_images,
-                    },
-                    csp.as_ref(),
-                    options.no_network,
-                );
                 image_sizes
                     .lock()
                     .unwrap_or_else(|poison| poison.into_inner())
-                    .extend(probed);
+                    .extend(probed_sizes);
+                let forced_layout_started = Instant::now();
                 super::forced_layout::install(
                     &mut host_context,
                     styles,
@@ -283,6 +341,7 @@ pub(crate) fn run_script_stage<'a>(
                     ),
                     Arc::clone(&image_sizes),
                 );
+                forced_layout_time = forced_layout_started.elapsed();
             }
             host_context.sandbox_flags = frame_ctx.sandbox_flags;
         }
@@ -325,6 +384,7 @@ pub(crate) fn run_script_stage<'a>(
             host_context.performance_profile =
                 options.execution_profile == crate::ExecutionProfile::Performance;
         }
+        let execute_started = Instant::now();
         let mut execution = scripts::execute_scripts(
             document,
             &document_url,
@@ -333,6 +393,7 @@ pub(crate) fn run_script_stage<'a>(
             &host_context,
             &mut script_warnings,
         );
+        execute_time = execute_started.elapsed();
         document = std::mem::take(&mut execution.document);
         #[cfg(feature = "js")]
         {
@@ -346,6 +407,12 @@ pub(crate) fn run_script_stage<'a>(
         warnings.extend(script_warnings);
     }
     let scripting_time = scripting_start.elapsed();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "scripting phase: load={script_load_time:?} probe={probe_time:?} \
+             forced_layout={forced_layout_time:?} execute={execute_time:?} total={scripting_time:?}"
+        );
+    }
     #[cfg(feature = "js")]
     let pre_scripted_frames: frames::PreScriptedFrameMap = scripting_execution
         .as_mut()

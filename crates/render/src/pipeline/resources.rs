@@ -13,6 +13,14 @@ use crate::RenderError;
 use crate::images::ImageLimits;
 use crate::{backgrounds, frames, images, inline_svg, webfonts};
 
+/// Image references above which the provisional geometry pass is skipped.
+///
+/// A layout of thousands of unknown-size replaced boxes (the HTML 300x150 default)
+/// is dominated by block/table flow and can cost seconds before the first image is
+/// fetched. The image stage already has a documented document-order fallback when
+/// no geometry is available; use it above this bound so render latency stays bounded.
+const MAX_PROVISIONAL_IMAGE_REFERENCES: usize = 4096;
+
 #[allow(unused_variables)] // input fields are threaded unchanged to the next stage
 pub(crate) fn run_resource_stage<'a>(
     input: ParsedDocumentInput<'a>,
@@ -104,6 +112,7 @@ pub(crate) fn run_resource_stage<'a>(
             (Arc::new(collection), summary, fonts)
         }
     };
+    let collect_done = Instant::now();
 
     // Inline `<svg>` elements become synthetic `<img>` data URLs after scripts (so DOM
     // mutations are honored) and before style resolution/layout; the existing SVG image
@@ -124,6 +133,7 @@ pub(crate) fn run_resource_stage<'a>(
     };
     warnings.extend(inline_svg_report.warnings.iter().cloned());
     warnings.extend(style_warnings);
+    let inline_done = Instant::now();
     // WHATWG DOM §4.8.6: shadow trees attached by scripts become regular
     // children so the style/layout/paint passes below see them. No-op unless
     // the document actually hosts a shadow root.
@@ -163,7 +173,16 @@ pub(crate) fn run_resource_stage<'a>(
                 .resolved_threads(options.parallel_threads),
         )
     };
+    let resolve_done = Instant::now();
     let styles_time = styles_start.elapsed();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "styles final: collection={:?} inline_svg={:?} resolve={:?} total={styles_time:?}",
+            collect_done.duration_since(styles_start),
+            inline_done.duration_since(collect_done),
+            resolve_done.duration_since(inline_done),
+        );
+    }
 
     super::final_stage::trace_phase("styles");
     let fonts_start = Instant::now();
@@ -213,8 +232,18 @@ pub(crate) fn run_resource_stage<'a>(
     // image pays this layout once — it is bounded by the document it was already styling, and
     // it is measured inside `timings.images` together with the wave it feeds.
     let banded_references = !options.load_offscreen_images && image_bound.total() > 0;
-    let provisional_layout = if banded_references
-        || image_bound.needs_geometry(options.max_images, options.max_inline_svgs)
+    let geometry_too_expensive = image_bound.total() > MAX_PROVISIONAL_IMAGE_REFERENCES;
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "images phase: refs={} geometry_pass={}",
+            image_bound.total(),
+            !geometry_too_expensive
+        );
+    }
+    let provisional_started = Instant::now();
+    let provisional_layout = if !geometry_too_expensive
+        && (banded_references
+            || image_bound.needs_geometry(options.max_images, options.max_inline_svgs))
     {
         megi_layout::layout_document_with_measurer_and_pseudos(
             &document,
@@ -227,6 +256,8 @@ pub(crate) fn run_resource_stage<'a>(
     } else {
         None
     };
+    let provisional_time = provisional_started.elapsed();
+    let load_images_started = Instant::now();
     // The canvas blit loop (js feature) mutates this; harmless in a JS-free build.
     #[cfg_attr(not(feature = "js"), allow(unused_mut))]
     let mut loaded_images = images::load_images_with_context(
@@ -255,6 +286,14 @@ pub(crate) fn run_resource_stage<'a>(
     );
     // The provisional box tree is only needed to rank; the final layout rebuilds it.
     drop(provisional_layout);
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "images phase: provisional={provisional_time:?} load={:?} total={:?} bound={}",
+            load_images_started.elapsed(),
+            images_start.elapsed(),
+            image_bound.total()
+        );
+    }
     let images_time = images_start.elapsed();
 
     // Blit script-painted canvas surfaces into the replaced-element image store (#1545). They

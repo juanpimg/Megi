@@ -1,46 +1,17 @@
 //! Fetching, decoding and measuring every `<img>` (the load stage).
 
 use std::collections::HashMap;
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use megi_core::Document;
 use megi_net::{ResourceLoader, Scheme, Url};
 
+use super::prerender::{payload_cache_key, pre_render_svgs};
 use crate::svg_assets;
 
 use super::load_sprite::is_empty_sprite;
 use super::sources::collect_responsive_image_sources_for_viewport;
 use super::types::{ImageLimits, LoadedImages};
-
-/// Loads, decodes and measures every `<img>` of the document with default media context.
-///
-/// Never fails as a whole: individual problems become warnings/placeholders. SVG payloads
-/// are rasterized with the bundled font database; [`load_images_with_context`] is the entry
-/// point that can pass the page database (webfonts plus system fonts).
-pub fn load_images(
-    document: &Document,
-    base_url: &Url,
-    loader: &mut ResourceLoader,
-    no_network: bool,
-    limits: ImageLimits,
-    warnings: &mut Vec<String>,
-) -> LoadedImages {
-    load_images_with_context(
-        document,
-        base_url,
-        loader,
-        no_network,
-        &megi_css::MediaContext::default(),
-        None,
-        megi_layout::Rect::ZERO,
-        limits,
-        None,
-        warnings,
-        None,
-    )
-}
 
 /// Like [`load_images`] but enforces CSP (`img-src`, #1526) and resolves responsive images
 /// (`<picture>` / `srcset` / `sizes`) using `media` and `limits.device_pixel_ratio` (#1543).
@@ -118,6 +89,7 @@ pub fn load_images_with_context(
     } else {
         Some(super::priority::band_margin(viewport))
     };
+    let collect_started = std::time::Instant::now();
     let collected = collect_responsive_image_sources_for_viewport(
         document,
         media,
@@ -219,9 +191,23 @@ pub fn load_images_with_context(
     // Enforce the image byte cap while fetching, not after every response has been
     // buffered (#1213). Restore the caller's cap afterwards so unrelated later fetches
     // keep their original limit.
+    let collect_time = collect_started.elapsed();
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
+    let cache_hits_before = loader.cache_hits();
+    let fetch_started = std::time::Instant::now();
     let loaded_resources = loader.load_many_checked(&requests);
+    let fetch_time = fetch_started.elapsed();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "images: requests={} cache_hits={} -> {}",
+            requests.len(),
+            cache_hits_before,
+            loader.cache_hits()
+        );
+    }
     loader.set_max_response_bytes(previous_cap);
+    let process_started = std::time::Instant::now();
+    let (svg_slots, mut svg_results) = pre_render_svgs(&loaded_resources, fonts);
 
     let css_size = |raw: (f32, f32), scale_density: bool, density: f32| -> (f32, f32) {
         if scale_density && density.is_finite() && density > 0.0 {
@@ -231,8 +217,8 @@ pub fn load_images_with_context(
         }
     };
 
-    for ((node_id, url, _use_cors, density), loaded_res) in
-        resolved.into_iter().zip(loaded_resources)
+    for (index, ((node_id, url, _use_cors, density), loaded_res)) in
+        resolved.into_iter().zip(loaded_resources).enumerate()
     {
         let resource = match loaded_res {
             Ok(resource) => resource,
@@ -257,18 +243,7 @@ pub fn load_images_with_context(
         }
         // Content-addressed decode cache: the media type participates in the key because
         // SVG sniffing depends on it, while two URLs with identical bytes share one bitmap.
-        let cache_key = {
-            let mut hasher = DefaultHasher::new();
-            resource.bytes.hash(&mut hasher);
-            resource
-                .content_type
-                .split(';')
-                .next()
-                .unwrap_or("")
-                .trim()
-                .hash(&mut hasher);
-            hasher.finish()
-        };
+        let cache_key = payload_cache_key(&resource.content_type, &resource.bytes);
         if let Some((cached_resource, raw_size, scale_density, bitmap)) = cache.get(&cache_key)
             && cached_resource.bytes == resource.bytes
         {
@@ -360,9 +335,18 @@ pub fn load_images_with_context(
                 }
             }
         } else if svg_assets::looks_like_svg(&resource.content_type, &resource.bytes) {
-            let svg_started = std::time::Instant::now();
-            let rendered = svg_assets::render(&resource.bytes, fonts);
-            svg_time += svg_started.elapsed();
+            let rendered = match svg_slots[index].and_then(|slot| svg_results[slot].take()) {
+                Some((rendered, elapsed)) => {
+                    svg_time += elapsed;
+                    rendered
+                }
+                None => {
+                    let svg_started = std::time::Instant::now();
+                    let rendered = svg_assets::render(&resource.bytes, fonts);
+                    svg_time += svg_started.elapsed();
+                    rendered
+                }
+            };
             svg_count += 1;
             match rendered {
                 Ok(rendered) => {
@@ -417,7 +401,10 @@ pub fn load_images_with_context(
 
     if trace {
         eprintln!(
-            "trace: images decode {decode_count} raster in {} ms, {svg_count} svg in {} ms",
+            "trace: images collect={:?} fetch={:?} process={:?}; decode {decode_count} raster in {} ms, {svg_count} svg in {} ms",
+            collect_time,
+            fetch_time,
+            process_started.elapsed(),
             decode_time.as_millis(),
             svg_time.as_millis()
         );

@@ -265,6 +265,63 @@ impl ComplexSelector {
         spec
     }
 
+    /// What this selector reads beyond the subject's own name/attributes/state.
+    ///
+    /// Computed once when the rule index is built, so sharing revalidation never
+    /// walks the selector tree on every comparison.
+    pub(crate) fn sharing_risk(&self) -> SharingRisk {
+        let mut flags = RiskFlags::default();
+        self.collect_sharing_risk(false, &mut flags);
+        if flags.sibling {
+            SharingRisk::Sibling
+        } else if flags.tree {
+            SharingRisk::Tree
+        } else if flags.ancestor_position {
+            SharingRisk::AncestorPosition
+        } else if flags.subject_position {
+            SharingRisk::SubjectPosition
+        } else {
+            SharingRisk::Safe
+        }
+    }
+
+    /// Collects structural inputs; `as_ancestor` marks selectors nested in a
+    /// pseudo-class that sits on an ancestor compound.
+    fn collect_sharing_risk(&self, as_ancestor: bool, flags: &mut RiskFlags) {
+        if self.has_sibling_combinator() {
+            flags.sibling = true;
+        }
+        let last = self.compounds.len().saturating_sub(1);
+        for (index, (compound, _)) in self.compounds.iter().enumerate() {
+            let on_subject = !as_ancestor && index == last;
+            for pseudo in &compound.pseudo_classes {
+                collect_pseudo_risk(pseudo, on_subject, flags);
+            }
+        }
+    }
+
+    /// Whether the chain contains `+` or `~`, so a sibling's match can differ even
+    /// with equal subject attributes.
+    pub(crate) fn has_sibling_combinator(&self) -> bool {
+        self.compounds.iter().any(|(_, combinator)| {
+            matches!(
+                combinator,
+                Some(Combinator::NextSibling | Combinator::SubsequentSibling)
+            )
+        })
+    }
+
+    /// Whether the subject compound can differ between siblings with the same
+    /// attributes because of position/descendants/shadow state.
+    pub(crate) fn subject_depends_on_position(&self) -> bool {
+        self.compounds.last().is_some_and(|(compound, _)| {
+            compound
+                .pseudo_classes
+                .iter()
+                .any(PseudoClass::subject_depends_on_position)
+        })
+    }
+
     /// Whether matching this selector can change without any change to the
     /// subject element's own name, attributes or interaction state.
     ///
@@ -379,5 +436,50 @@ impl RelativeSelector {
             return false;
         }
         relative_chain_matches(doc, anchor, compounds, 0, self.leading)
+    }
+}
+
+#[derive(Default)]
+struct RiskFlags {
+    sibling: bool,
+    tree: bool,
+    subject_position: bool,
+    ancestor_position: bool,
+}
+
+fn collect_pseudo_risk(pseudo: &PseudoClass, on_subject: bool, flags: &mut RiskFlags) {
+    if matches!(
+        pseudo,
+        PseudoClass::FirstChild
+            | PseudoClass::LastChild
+            | PseudoClass::OnlyChild
+            | PseudoClass::NthChild(_)
+            | PseudoClass::FirstOfType
+            | PseudoClass::LastOfType
+            | PseudoClass::OnlyOfType
+            | PseudoClass::NthOfType(_)
+            | PseudoClass::NthLastChild(_)
+            | PseudoClass::NthLastOfType(_)
+    ) {
+        if on_subject {
+            flags.subject_position = true;
+        } else {
+            flags.ancestor_position = true;
+        }
+        return;
+    }
+    match pseudo {
+        PseudoClass::Empty
+        | PseudoClass::Scope
+        | PseudoClass::Has(_)
+        | PseudoClass::Host(_)
+        | PseudoClass::Slotted(_)
+        | PseudoClass::Backdrop => flags.tree = true,
+        PseudoClass::Is(list) | PseudoClass::Where(list) | PseudoClass::Not(list) => {
+            for inner in &list.selectors {
+                inner.collect_sharing_risk(!on_subject, flags);
+            }
+        }
+        _ => {}
     }
 }

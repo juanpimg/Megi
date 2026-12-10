@@ -58,6 +58,7 @@ pub use cascade::{
     resolve_document_styles_with_media, resolve_document_styles_with_media_and_state,
     resolve_document_styles_with_media_parallel, resolve_document_styles_with_pseudos,
     resolve_document_styles_with_viewport, resolve_pseudo_cascaded_properties,
+    resolve_styles_for_nodes_from_collection,
 };
 pub use cascade::{RestyleDamage, RestyleHint, RestyleStats, StyleOverlay, restyle_document};
 pub use component_value::{ComponentValue, FunctionCall, SimpleBlock};
