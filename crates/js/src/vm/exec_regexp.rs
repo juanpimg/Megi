@@ -150,7 +150,7 @@ fn match_at(atoms: &[Atom], ai: usize, text: &[char], ti: usize) -> Option<usize
     }
 }
 
-fn find(pattern: &str, subject: &str) -> Option<(usize, usize)> {
+pub(super) fn find(pattern: &str, subject: &str) -> Option<(usize, usize)> {
     let atoms = parse(pattern)?;
     let text: Vec<char> = subject.chars().collect();
     let anchored = matches!(atoms.first(), Some(atom) if matches!(atom.kind, Kind::Start));

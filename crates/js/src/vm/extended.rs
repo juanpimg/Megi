@@ -12,8 +12,24 @@ use super::dom_node_ops::wrap_opt;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
-/// Simple selector match used by `matches`/`closest`/`querySelector`:
-/// `#id`, `.class` or a tag name (the VM has no CSS engine dependency).
+/// Full selector match used by `matches`/`closest`/`querySelector`.
+/// Delegates to the `megi-css` selector engine when available (the native-vm
+/// build), which handles compound selectors (`.a.b`, `div.item`), combinators
+/// and pseudo-classes; without the dependency it falls back to the simple
+/// tag/`#id`/`.class` matcher below.
+fn selector_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
+    #[cfg(feature = "native-vm")]
+    {
+        megi_css::query::matches(doc, node, selector)
+    }
+    #[cfg(not(feature = "native-vm"))]
+    {
+        let _ = (doc, node);
+        simple_matches(doc, node, selector)
+    }
+}
+
+/// Selector match for `matches`/`closest`/`querySelector` (element scope).
 fn node_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
     let selector = selector.trim();
     // CSS Scoping §3.4: `::slotted(<compound>)` matches a slotable assigned to
@@ -28,13 +44,15 @@ fn node_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
         let Some(slot) = doc.assigned_slot(node) else {
             return false;
         };
-        return (slot_selector.is_empty() || simple_matches(doc, slot, slot_selector))
-            && simple_matches(doc, node, inner.trim());
+        return (slot_selector.is_empty() || selector_matches(doc, slot, slot_selector))
+            && selector_matches(doc, node, inner.trim());
     }
-    simple_matches(doc, node, selector)
+    selector_matches(doc, node, selector)
 }
 
-/// Matches a single tag, `#id` or `.class` compound.
+/// Matches a single tag, `#id` or `.class` compound. Fallback for builds
+/// without the `megi-css` selector engine.
+#[cfg(not(feature = "native-vm"))]
 fn simple_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
     let Some(element) = doc.try_node(node).and_then(|n| n.as_element()) else {
         return false;
@@ -192,6 +210,99 @@ pub(super) fn call_extended(
                 .map(|node| wrap_node_in(&doc, node, node_proto, heap))
                 .collect();
             Value::Obj(heap.alloc_array(wrapped))
+        }
+        602 => {
+            // DOM §4.2.8 insertAdjacentHTML(position, text): parse the markup
+            // in a detached context element, then move its children to the
+            // requested position.
+            let position = args
+                .first()
+                .map_or_else(String::new, |v| v.format(heap))
+                .to_ascii_lowercase();
+            let markup = args.get(1).map_or_else(String::new, |v| v.format(heap));
+            {
+                let mut doc = lock();
+                let context = doc.create_element(megi_core::Namespace::Html, "div", Vec::new());
+                let _ = megi_html::set_inner_html(&mut doc, context, &markup);
+                let children: Vec<NodeId> = doc.children_ids(context).collect();
+                let node = doc.try_node(nid);
+                let placement = match position.as_str() {
+                    "afterbegin" => Some((nid, doc.children_ids(nid).next())),
+                    "beforeend" => Some((nid, None)),
+                    "beforebegin" => node
+                        .and_then(|n| n.parent)
+                        .map(|parent| (parent, Some(nid))),
+                    "afterend" => node
+                        .and_then(|n| n.parent)
+                        .map(|parent| (parent, doc.try_node(nid).and_then(|n| n.next_sibling))),
+                    _ => None,
+                };
+                if let Some((parent, reference)) = placement {
+                    for child in children {
+                        let _ = doc.insert_node(parent, child, reference);
+                    }
+                }
+            }
+            Value::Undefined
+        }
+        603 | 604 => {
+            // DOM §4.2.6 ChildNode/ParentNode variadic insertion: strings
+            // become text nodes; prepend inserts before the first child.
+            let mut doc = lock();
+            let reference = if id == 603 {
+                doc.children_ids(nid).next()
+            } else {
+                None
+            };
+            for arg in args {
+                let child = match node_from(*arg, heap) {
+                    Some(child) => child,
+                    None => doc.create_text_node(&arg.format(heap)),
+                };
+                let _ = doc.insert_node(nid, child, reference);
+            }
+            Value::Undefined
+        }
+        605 | 606 => {
+            // DOM §4.2.6 ChildNode.before/after: insert siblings of this node.
+            let mut doc = lock();
+            let Some(parent) = doc.try_node(nid).and_then(|n| n.parent) else {
+                return Some(Value::Undefined);
+            };
+            let reference = if id == 605 {
+                Some(nid)
+            } else {
+                doc.try_node(nid).and_then(|n| n.next_sibling)
+            };
+            for arg in args {
+                let child = match node_from(*arg, heap) {
+                    Some(child) => child,
+                    None => doc.create_text_node(&arg.format(heap)),
+                };
+                let _ = doc.insert_node(parent, child, reference);
+            }
+            Value::Undefined
+        }
+        608 => {
+            // HTMLElement.lang reflects the lang content attribute.
+            let value = lock()
+                .try_node(nid)
+                .and_then(|n| n.as_element())
+                .and_then(|e| e.get_attribute("lang"))
+                .unwrap_or_default()
+                .to_owned();
+            Value::Str(heap.intern(&value))
+        }
+        609 => {
+            let value = args.first().map_or_else(String::new, |v| v.format(heap));
+            if let Some(element) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                if value.is_empty() {
+                    element.remove_attribute("lang");
+                } else {
+                    element.set_attribute(Attribute::new("lang", &value), true);
+                }
+            }
+            Value::Undefined
         }
         377 | 378 | 379 | 460 | 461 => {
             // WHATWG DOM §4.4: sibling/parent accessors, with the element-only

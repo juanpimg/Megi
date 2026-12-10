@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::Document;
 
-use super::dom_host_state::{NativeHostState, install_accessor, node_from};
+#[cfg(any(feature = "js", feature = "native-vm"))]
+use super::dom_host_state::node_from;
+use super::dom_host_state::{NativeHostState, install_accessor};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -23,20 +25,27 @@ fn rect_for(
     doc: &Arc<Mutex<Document>>,
     heap: &Heap,
 ) -> Option<(f64, f64, f64, f64)> {
-    let nid = node_from(this_val, heap)?;
-    let provider = state
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .layout
-        .clone()?;
-    let document = doc.lock().unwrap_or_else(PoisonError::into_inner);
-    let box_ = provider(&document, nid)?;
-    Some((
-        f64::from(box_.border_box.0),
-        f64::from(box_.border_box.1),
-        f64::from(box_.border_box.2),
-        f64::from(box_.border_box.3),
-    ))
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    if let Some(nid) = node_from(this_val, heap)
+        && let Some(provider) = state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .layout
+            .clone()
+    {
+        let document = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(box_) = provider(&document, nid) {
+            return Some((
+                f64::from(box_.border_box.0),
+                f64::from(box_.border_box.1),
+                f64::from(box_.border_box.2),
+                f64::from(box_.border_box.3),
+            ));
+        }
+    }
+    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    let _ = (this_val, state, doc, heap);
+    None
 }
 
 fn dom_rect(heap: &mut Heap, (x, y, width, height): (f64, f64, f64, f64)) -> ObjId {

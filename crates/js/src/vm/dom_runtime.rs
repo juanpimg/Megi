@@ -299,6 +299,11 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
         ("getElementsByTagName", 349),
         ("getElementsByClassName", 464),
         ("assign", 458),
+        ("insertAdjacentHTML", 602),
+        ("prepend", 603),
+        ("append", 604),
+        ("before", 605),
+        ("after", 606),
     ] {
         let key = heap.intern(k);
         heap.set_prop(proto, key, Value::NativeFunc(id));

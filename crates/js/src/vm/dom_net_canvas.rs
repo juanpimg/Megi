@@ -71,8 +71,15 @@ fn handle_fetch(args: &[Value], state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm
         .first()
         .map_or_else(String::new, |v| v.format(&vm.heap));
     let url = {
-        let host = state.lock().unwrap_or_else(PoisonError::into_inner);
-        crate::host::resolve_url_against(&host.url, &raw_url)
+        #[cfg(any(feature = "js", feature = "native-vm"))]
+        {
+            let host = state.lock().unwrap_or_else(PoisonError::into_inner);
+            crate::host::resolve_url_against(&host.url, &raw_url)
+        }
+        #[cfg(not(any(feature = "js", feature = "native-vm")))]
+        {
+            raw_url.clone()
+        }
     };
     #[cfg(any(feature = "js", feature = "native-vm"))]
     let prov = state

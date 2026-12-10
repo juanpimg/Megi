@@ -2,8 +2,11 @@
 //!
 //! Split from `dom_net_canvas.rs`/`dom_providers.rs` (AGENTS.md §4).
 
-use std::sync::{Arc, Mutex, PoisonError};
+#[cfg(any(feature = "js", feature = "native-vm"))]
+use std::sync::PoisonError;
+use std::sync::{Arc, Mutex};
 
+#[cfg_attr(not(any(feature = "js", feature = "native-vm")), allow(unused_imports))]
 use super::dom_host_state::{NativeHostState, node_from, prop_by_name};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -248,6 +251,10 @@ pub(super) fn handle_canvas_op(
 
 /// `CanvasRenderingContext2D.getImageData(x, y, w, h)` (WHATWG HTML §4.12.5.1.3):
 /// returns an `ImageData`-shaped object over the surface's RGBA pixels.
+#[cfg_attr(
+    not(any(feature = "js", feature = "native-vm")),
+    allow(unused_mut, unused_variables)
+)]
 pub(super) fn get_image_data(
     this_val: Value,
     args: &[Value],
@@ -263,7 +270,8 @@ pub(super) fn get_image_data(
     let y = number(1, heap) as i64;
     let width = number(2, heap).max(0.0) as u32;
     let height = number(3, heap).max(0.0) as u32;
-    let mut pixels = None;
+    let mut pixels: Option<Vec<u8>> = None;
+    #[cfg(any(feature = "js", feature = "native-vm"))]
     {
         let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
         st.canvas_store.with_surface_mut(nid, |surface| {

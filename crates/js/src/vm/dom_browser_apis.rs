@@ -25,6 +25,14 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
     heap.set_prop(sw, rk, Value::NativeFunc(439));
 
     let nav = heap.alloc_object(None);
+    // Navigator.language/languages (HTML §8.9): the VM realm is en-US; a real
+    // array so `navigator.languages.some(...)` works like in browsers.
+    let lang_key = heap.intern("language");
+    let en_us = heap.intern("en-US");
+    heap.set_prop(nav, lang_key, Value::Str(en_us));
+    let langs = heap.alloc_array(vec![Value::Str(en_us)]);
+    let langs_key = heap.intern("languages");
+    heap.set_prop(nav, langs_key, Value::Obj(langs));
     let pk = heap.intern("permissions");
     heap.set_prop(nav, pk, Value::Obj(perms));
     let swk = heap.intern("serviceWorker");

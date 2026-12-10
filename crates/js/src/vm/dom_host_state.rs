@@ -312,13 +312,23 @@ pub(super) fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
 }
 
 pub(super) fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
-    if let Some(id) = selector.strip_prefix('#') {
-        return doc.get_element_by_id(id).into_iter().collect();
+    // Full selector engine (compounds, combinators, pseudo-classes) when the
+    // megi-css dependency is available; the simple tag/class/id fallback
+    // covers builds without it.
+    #[cfg(feature = "native-vm")]
+    {
+        megi_css::query::query_selector_all(doc, selector)
     }
-    if let Some(class) = selector.strip_prefix('.') {
-        return doc.get_elements_by_class_name(class);
+    #[cfg(not(feature = "native-vm"))]
+    {
+        if let Some(id) = selector.strip_prefix('#') {
+            doc.get_element_by_id(id).into_iter().collect()
+        } else if let Some(class) = selector.strip_prefix('.') {
+            doc.get_elements_by_class_name(class)
+        } else {
+            doc.get_elements_by_tag_name(selector)
+        }
     }
-    doc.get_elements_by_tag_name(selector)
 }
 
 pub(super) fn sync_storage_before(

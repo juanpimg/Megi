@@ -95,6 +95,7 @@ pub(super) fn install_interfaces(
         ("namespaceURI", Some(ID_NAMESPACE_GET), None),
         ("content", Some(ID_TEMPLATE_CONTENT_GET), None),
         ("prefix", Some(ID_PREFIX_GET), None),
+        ("lang", Some(608_u16), Some(609_u16)),
     ] {
         install_accessor(heap, element, name, get, set);
     }
@@ -305,9 +306,19 @@ fn install_interface(
 ) {
     let body = interface_body(heap, ctor);
     let name_id = heap.intern(name);
+    // Pass-through constructors must receive caller arguments in their frame
+    // registers (the frame copier only copies up to `params.len()`), so they
+    // declare two placeholder params; the precompiled body forwards them.
+    let params = match ctor {
+        Some((_, None)) => vec![
+            heap.intern("__megi_ctor_arg0"),
+            heap.intern("__megi_ctor_arg1"),
+        ],
+        _ => Vec::new(),
+    };
     let func_id = heap.alloc_function(JsFunction {
         name: Some(name_id),
-        params: Vec::new(),
+        params,
         body: FuncBody::Compiled(body),
         captured_env: None,
         prototype: Some(proto),
@@ -322,32 +333,50 @@ fn install_interface(
 /// Builds the constructor body: dispatch to `native` with the interface tag.
 fn interface_body(heap: &mut Heap, ctor: Option<(u16, Option<&str>)>) -> ChunkId {
     let mut chunk = Chunk::default();
+    let mut num_regs = 3_u16;
     if let Some((id, tag)) = ctor {
-        let idx = chunk.add_const(Value::NativeFunc(id));
-        chunk.emit(Op::LoadConst { dst: 1, idx });
-        chunk.emit(Op::LoadThis(0));
-        let mut argc = 0_u8;
         if let Some(tag) = tag {
+            let idx = chunk.add_const(Value::NativeFunc(id));
+            chunk.emit(Op::LoadConst { dst: 1, idx });
+            chunk.emit(Op::LoadThis(0));
             let sid = heap.intern(tag);
             let tag_idx = chunk.add_const(Value::Str(sid));
             chunk.emit(Op::LoadConst {
                 dst: 2,
                 idx: tag_idx,
             });
-            argc = 1;
+            chunk.emit(Op::Call {
+                dst: 0,
+                callee: 1,
+                this_reg: 0,
+                arg_start: 2,
+                arg_count: 1,
+            });
+        } else {
+            // Pass-through constructors (Event): forward the caller's first
+            // two argument registers verbatim. They land at regs 0..1 (the
+            // interface function declares no params, so anything beyond the
+            // allocated frame reads back as undefined), and `this` must be
+            // staged in a scratch register instead of clobbering arg0.
+            chunk.emit(Op::Move { dst: 3, src: 0 });
+            chunk.emit(Op::Move { dst: 4, src: 1 });
+            chunk.emit(Op::LoadThis(5));
+            let idx = chunk.add_const(Value::NativeFunc(id));
+            chunk.emit(Op::LoadConst { dst: 6, idx });
+            chunk.emit(Op::Call {
+                dst: 0,
+                callee: 6,
+                this_reg: 5,
+                arg_start: 3,
+                arg_count: 2,
+            });
+            num_regs = 7;
         }
-        chunk.emit(Op::Call {
-            dst: 0,
-            callee: 1,
-            this_reg: 0,
-            arg_start: 2,
-            arg_count: argc,
-        });
     } else {
         chunk.emit(Op::LoadUndef(0));
     }
     chunk.emit(Op::Return(0));
-    chunk.num_regs = 3;
+    chunk.num_regs = num_regs;
     heap.alloc_chunk(chunk)
 }
 

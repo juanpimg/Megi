@@ -147,6 +147,33 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
                 None => Value::Str(sid),
             }
         }
+        // String.prototype.match (ECMA-262 §22.1.3.13): the argument is a
+        // RegExp (or stringified pattern); returns null or a match array
+        // carrying `index`/`input`. Capture groups are not yet exposed by
+        // the regex subset engine, so the array holds only the full match.
+        607 => {
+            let pattern = match args.first().copied() {
+                Some(Value::Obj(obj)) => heap
+                    .find_prop_name(obj, "__pattern")
+                    .map_or_else(String::new, |v| v.format(heap)),
+                Some(other) => other.format(heap),
+                None => String::new(),
+            };
+            match super::exec_regexp::find(&pattern, &text) {
+                None => Value::Null,
+                Some((start, end)) => {
+                    let matched: String = text.chars().skip(start).take(end - start).collect();
+                    let matched_id = heap.intern(&matched);
+                    let array = heap.alloc_array(vec![Value::Str(matched_id)]);
+                    let index_key = heap.intern("index");
+                    heap.set_prop(array, index_key, Value::Int(start as i32));
+                    let input_key = heap.intern("input");
+                    let input = heap.intern(&text);
+                    heap.set_prop(array, input_key, Value::Str(input));
+                    Value::Obj(array)
+                }
+            }
+        }
         // String.prototype.trimStart / trimEnd
         112 => Value::Str(heap.intern(text.trim_start())),
         113 => Value::Str(heap.intern(text.trim_end())),
