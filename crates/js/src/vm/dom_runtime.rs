@@ -72,6 +72,34 @@ impl DomRuntime {
             &mut state,
         );
         super::dom_browser_apis::install_browser_apis(&mut vm.heap, vm.global_obj, doc_obj);
+        // Document.prototype carries the document's callable surface so
+        // wrappers obtained via getRootNode()/parentNode (whose prototype
+        // is the Document interface proto) expose the same methods and
+        // accessors as the `document` object itself.
+        {
+            let entries: Vec<(super::value::StrId, Value)> =
+                vm.heap.object(doc_obj).map_or_else(Vec::new, |obj| {
+                    let shape = vm.heap.shape(obj.shape);
+                    shape
+                        .props
+                        .iter()
+                        .filter_map(|(&key, &slot)| {
+                            obj.slots
+                                .get(slot as usize)
+                                .copied()
+                                .map(|value| (key, value))
+                        })
+                        .collect()
+                });
+            for (key, value) in entries {
+                if matches!(
+                    value,
+                    Value::Func(_) | Value::NativeFunc(_) | Value::Accessor(_)
+                ) {
+                    vm.heap.set_prop(interfaces.document, key, value);
+                }
+            }
+        }
         super::dom_media_api::install_media_hooks(&mut vm.heap, vm.global_obj);
         let host_state = Arc::new(Mutex::new(state));
         vm.dom_state = Some((Arc::clone(&host_state), Arc::clone(&doc)));

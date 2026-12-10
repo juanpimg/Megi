@@ -360,7 +360,10 @@ fn proto_for_node(doc: &Document, id: NodeId, node_proto: ObjId, heap: &mut Heap
             };
             proto_on(heap, node_proto, name).unwrap_or(node_proto)
         }
-        NodeKind::Document | NodeKind::Doctype { .. } => node_proto,
+        NodeKind::Document => {
+            proto_on(heap, node_proto, "__megiProtoDocument").unwrap_or(node_proto)
+        }
+        NodeKind::Doctype { .. } => node_proto,
     }
 }
 

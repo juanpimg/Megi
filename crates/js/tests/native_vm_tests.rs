@@ -625,6 +625,21 @@ fn intersection_observer_rejects_invalid_root_margin() {
 }
 
 #[test]
+fn get_root_node_returns_a_document_wrapper() {
+    // The root wrapper must carry Document.prototype, not just Node's.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var div = document.createElement('div'); document.body.appendChild(div); \
+             var r = div.getRootNode(); \
+             typeof r.createElement + ',' + r.nodeName + ',' + r.createElement('span').tagName;",
+            "t",
+        )
+        .expect("getRootNode script");
+    assert_eq!(out, "function,#document,SPAN");
+}
+
+#[test]
 fn optional_index_is_not_evaluated_when_base_is_nullish() {
     // ECMA-262 §13.3.2/§13.3.9: a nullish base short-circuits the whole
     // chain, including index and argument evaluation.
