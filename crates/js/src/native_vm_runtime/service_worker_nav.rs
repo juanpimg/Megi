@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::SwNavigationResponse;
 use crate::providers::WorkerLoader;
-use crate::vm::{Value, Vm};
+use crate::vm::Value;
 
 use super::service_worker::{SwCaches, SwState, eval_sw, extract_response};
 
