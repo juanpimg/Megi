@@ -173,6 +173,13 @@ pub(super) fn handle_net_canvas_api(
             fulfilled_promise(Value::Obj(result), &mut vm.heap)
         }
         625 => fulfilled_promise(Value::Undefined, &mut vm.heap),
+        540 => Value::Int(0),
+        541 => {
+            let buffer = vm.heap.alloc_object(None);
+            Value::Obj(buffer)
+        }
+        542..=544 => Value::Undefined,
+        666..=669 => handle_webgl_op(id, this_val, args, state, &mut vm.heap),
         645 => {
             // __megiDynamicImport(specifier, baseUrl): deferred to the
             // microtask checkpoint, where the runtime loads the graph.
@@ -235,6 +242,95 @@ fn read_prop_str(obj: ObjId, key: &str, heap: &Heap) -> Option<String> {
 /// credentials)` bridge for the JS fetch wrapper in the gap prelude:
 /// runs the provider synchronously and returns a raw response map, or
 /// throws a TypeError the wrapper converts into a rejection.
+/// Software WebGL draw ops on the shared CanvasSurface.
+fn handle_webgl_op(
+    id: u16,
+    this_val: Value,
+    args: &[Value],
+    state: &Arc<Mutex<NativeHostState>>,
+    heap: &mut Heap,
+) -> Value {
+    #[cfg(any(feature = "js", feature = "native-vm"))]
+    {
+        let Some(nid) = node_from(this_val, heap) else {
+            return Value::Undefined;
+        };
+        let farg = |i: usize| args.get(i).map_or(0.0, |v| v.to_f64(heap));
+        match id {
+            666 => {
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.canvas_store.with_surface_mut(nid, |s| {
+                    s.webgl_clear_color(
+                        farg(0) as f32,
+                        farg(1) as f32,
+                        farg(2) as f32,
+                        farg(3) as f32,
+                    );
+                });
+            }
+            667 => {
+                let mask = farg(0) as u32;
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.canvas_store
+                    .with_surface_mut(nid, |s| s.webgl_clear(mask));
+            }
+            668 => {
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.canvas_store.with_surface_mut(nid, |s| {
+                    s.webgl_viewport(
+                        farg(0) as i32,
+                        farg(1) as i32,
+                        farg(2) as i32,
+                        farg(3) as i32,
+                    );
+                });
+            }
+            669 => {
+                // drawArrays(mode, first, count): TRIANGLES only; vertices
+                // come from the `gl.vertices` convenience array (the same
+                // software path the Boa binding feeds).
+                let mode = farg(0) as i32;
+                let first = farg(1).max(0.0) as usize;
+                let count = farg(2).max(0.0) as usize;
+                if mode == 4 {
+                    let flat: Vec<f32> = match prop_by_name(
+                        match this_val {
+                            Value::Obj(o) => o,
+                            _ => return Value::Undefined,
+                        },
+                        "vertices",
+                        heap,
+                    ) {
+                        Some(Value::Obj(array)) => {
+                            heap.array_elements(array).map_or_else(Vec::new, |els| {
+                                els.iter().map(|v| v.to_f64(heap) as f32).collect()
+                            })
+                        }
+                        _ => Vec::new(),
+                    };
+                    let pairs: Vec<(f32, f32)> = flat
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
+                        .skip(first)
+                        .take(count)
+                        .map(|pair| (pair[0], pair[1]))
+                        .collect();
+                    let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                    st.canvas_store.with_surface_mut(nid, |s| {
+                        s.set_webgl_vertices(pairs);
+                        s.webgl_draw_arrays(mode as u32, first, count);
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    let _ = (id, this_val, args, state, heap);
+    Value::Undefined
+}
+
 fn handle_fetch_native_bridge(
     args: &[Value],
     state: &Arc<Mutex<NativeHostState>>,
@@ -1074,15 +1170,56 @@ fn handle_get_context(
 ) -> Value {
     let kind = args.first().map_or_else(String::new, |v| v.format(heap));
     if kind == "webgl" || kind == "experimental-webgl" {
-        // Minimal WebGL API surface: the engine has no GPU backend yet, so
-        // buffer commands are no-ops and getError always reports NO_ERROR.
+        // Software WebGL 1 context backed by the shared CanvasSurface (the
+        // deterministic rasterizer in canvas/webgl.rs paints from it): the
+        // context object carries __node so draw calls land on this canvas.
+        let Some(nid) = node_from(this_val, heap) else {
+            return Value::Null;
+        };
+        #[cfg(any(feature = "js", feature = "native-vm"))]
+        {
+            let (w, h) = {
+                let d = doc.lock().unwrap_or_else(PoisonError::into_inner);
+                let el = d.try_node(nid).and_then(|n| n.as_element());
+                let parse_dim = |attr: &str, def: u32| {
+                    if let Value::Obj(wrapper) = this_val
+                        && let Some(v) = prop_by_name(wrapper, attr, heap)
+                    {
+                        let n = v.to_f64(heap);
+                        if n > 0.0 && n.is_finite() {
+                            return n as u32;
+                        }
+                    }
+                    el.and_then(|e| e.get_attribute(attr))
+                        .and_then(|v| v.trim().parse::<u32>().ok())
+                        .filter(|&n| n > 0)
+                        .unwrap_or(def)
+                };
+                (parse_dim("width", 300), parse_dim("height", 150))
+            };
+            let claimed = {
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.canvas_store
+                    .surface_for(nid, w, h)
+                    .is_some_and(|surface| surface.claim_context(true))
+            };
+            if !claimed {
+                return Value::Null;
+            }
+        }
         let context = heap.alloc_object(None);
+        let nk = heap.intern("__node");
+        heap.set_prop(context, nk, Value::from_f64(f64::from(nid.get())));
         for (name, id) in [
             ("getError", 540_u16),
             ("createBuffer", 541),
             ("bindBuffer", 542),
             ("bufferData", 543),
             ("bufferSubData", 544),
+            ("clearColor", 666),
+            ("clear", 667),
+            ("viewport", 668),
+            ("drawArrays", 669),
         ] {
             let key = heap.intern(name);
             heap.set_prop(context, key, Value::NativeFunc(id));
@@ -1092,6 +1229,10 @@ fn handle_get_context(
             ("ELEMENT_ARRAY_BUFFER", 34963),
             ("STATIC_DRAW", 35044),
             ("DYNAMIC_DRAW", 35048),
+            ("COLOR_BUFFER_BIT", 16384),
+            ("DEPTH_BUFFER_BIT", 256),
+            ("TRIANGLES", 4),
+            ("NO_ERROR", 0),
         ] {
             let key = heap.intern(name);
             heap.set_prop(context, key, Value::Int(value));

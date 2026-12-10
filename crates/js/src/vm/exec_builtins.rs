@@ -1087,16 +1087,6 @@ impl Vm {
                     let elements = vec![Value::Int(0); length.min(1_000_000)];
                     return Value::Obj(self.heap.alloc_array(elements));
                 }
-                if (540..=544).contains(&id) {
-                    return match id {
-                        540 => Value::Int(0),
-                        541 => {
-                            let buffer = self.heap.alloc_object(None);
-                            Value::Obj(buffer)
-                        }
-                        _ => Value::Undefined,
-                    };
-                }
                 if id >= 52 {
                     let owned = args.to_vec();
                     let mut host = self.host.take();
