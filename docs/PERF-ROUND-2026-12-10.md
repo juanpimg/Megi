@@ -58,13 +58,36 @@ Mismos 8.001 display items y 0 errores de consola.
 | tokio.rs | 26,59 s | **18,13 s** | 5,30 s → 0,68 s |
 | iana.org/domains/root/db | 7,81 s | **7,39 s** | 0,82 s → 0,53 s |
 
+### Ronda 2: cascada parcial para SVG inline
+
+`host_style::resolve` resolvía **todo el documento** solo para leer el `color` y
+la caja de los `<svg>` inline. Ahora `megi-css` expone
+`resolve_styles_for_nodes_from_collection`, que resuelve únicamente los nodos
+pedidos y su cadena de ancestros (con test de equivalencia contra la pasada
+completa).
+
+| Métrica (100 snapshots) | Ronda 1 | Ronda 2 | Ratio |
+|---|---:|---:|---:|
+| total, mediana | 258,4 ms | **213,2 ms** | 1,21× |
+| total, suma | 37.264,9 ms | **29.960,6 ms** | 1,24× |
+| `styles`, suma | 4.785,3 ms | **3.678,0 ms** | 1,30× |
+
+**0/100 PNG con md5 distinto**. `sqlite_create_tbl` baja `styles` de 335 a
+96 ms; `wiki_wasm` de 1.457 a 822 ms; `zig_learn` de 2.656 a 1.552 ms. Acumulado
+desde la baseline de esta ronda: total mediana 349,0 → 213,2 ms (**1,64×**).
+
+IANA live (2 pasadas intercaladas): `styles` 2,42–2,49 s → **1,30–1,33 s**
+(1,87×); total 6,8–7,1 s → **6,1–6,6 s**; PNG md5 `455245…` idéntico en las
+cuatro pasadas.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa 2,4 s en `styles` y tokio 8,3 s en
+- Sigue lejos del objetivo 100×: IANA usa 1,3 s en `styles` y tokio 8,3 s en
   `scripting` y 6,5 s en `images`. Las siguientes palancas son el intérprete JS,
-  el pool/multiplexación de conexiones y una cascada parcial para el estilo de
-  los SVG inline.
+  el pool/multiplexación de conexiones, el scanner de preload en un solo pase y
+  el resto de la cascada (la pasada pre-script y la final siguen siendo
+  necesarias porque los scripts mutan el DOM).
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (193 tests) pasa.
