@@ -400,12 +400,44 @@ impl Vm {
                 self.last_error = Some(VmError::BudgetExceeded("execution steps"));
                 return Value::Undefined;
             }
+            // ECMA-262 §27.2.5.3: a throw escaping the callback rejects its
+            // promise (callers read `last_error`); a throw caught by a
+            // handler *inside* the callback transfers control there and
+            // execution continues, like the main dispatch loop. A handler in
+            // the caller frame below must not be consumed here: the caller
+            // (a builtin via `call_aborted`, or the dispatch loop) owns it.
             if let Err(err) = self.exec_op(frame, op) {
+                let within = self
+                    .try_stack
+                    .last()
+                    .is_some_and(|handler| handler.frame_depth > caller_depth);
+                if within {
+                    match self.handle_runtime_error(err) {
+                        Ok(()) => continue,
+                        Err(escape) => {
+                            self.last_error = Some(escape);
+                            return Value::Undefined;
+                        }
+                    }
+                }
                 self.last_error = Some(err);
                 return Value::Undefined;
             }
             if let Some(err) = self.last_error.take() {
-                self.handle_runtime_error(err).ok();
+                let within = self
+                    .try_stack
+                    .last()
+                    .is_some_and(|handler| handler.frame_depth > caller_depth);
+                if within {
+                    match self.handle_runtime_error(err) {
+                        Ok(()) => continue,
+                        Err(escape) => {
+                            self.last_error = Some(escape);
+                            return Value::Undefined;
+                        }
+                    }
+                }
+                self.last_error = Some(err);
                 return Value::Undefined;
             }
         }

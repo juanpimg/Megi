@@ -429,6 +429,149 @@ fn window_postmessage_deliveries_are_counted_by_run_frame_tasks() {
 }
 
 #[test]
+fn atob_throws_invalid_character_error_dom_exception() {
+    // HTML §8.3.1: forgiving-base64 failures throw an InvalidCharacterError
+    // DOMException (name-checked by WPT atob/base64.html), not a TypeError.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for script in [
+        "(function () { try { atob(' abcd==='); return 'no-throw'; } \
+          catch (e) { return e.name; } })()",
+        "(function () { try { atob('a'); return 'no-throw'; } \
+          catch (e) { return e.name; } })()",
+        "(function () { try { atob('####'); return 'no-throw'; } \
+          catch (e) { return e.name; } })()",
+        "(function () { try { btoa('\\u0100'); return 'no-throw'; } \
+          catch (e) { return e.name; } })()",
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("atob/btoa script"),
+            "InvalidCharacterError",
+            "{script}"
+        );
+    }
+    assert_eq!(
+        runtime
+            .eval("atob('abcd').length", "t")
+            .expect("valid atob"),
+        "3"
+    );
+    // Forgiving-base64 (WHATWG HTML §8.3.2): unpadded tails decode, excess
+    // padding or mid-string `=` throw, custom `toString` input converts.
+    assert_eq!(
+        runtime.eval("atob('ab').charCodeAt(0)", "t").expect("ab"),
+        "105"
+    );
+    assert_eq!(
+        runtime.eval("atob('abc').charCodeAt(1)", "t").expect("abc"),
+        "183"
+    );
+    assert_eq!(runtime.eval("atob('YQ')", "t").expect("YQ"), "a");
+    for script in [
+        "atob('====')",
+        "atob('abcd====')",
+        "atob('a=b=')",
+        "atob('abfcd')",
+    ] {
+        let wrapped = format!(
+            "(function () {{ try {{ {script}; return 'no-throw'; }} \
+             catch (e) {{ return e.name; }} }})()"
+        );
+        assert_eq!(
+            runtime.eval(&wrapped, "t").expect("atob forgiving reject"),
+            "InvalidCharacterError",
+            "{script}"
+        );
+    }
+    assert_eq!(
+        runtime
+            .eval(
+                "atob({ toString: function () { return 'abcd'; } }).charCodeAt(0)",
+                "t"
+            )
+            .expect("atob toString input"),
+        "105"
+    );
+    assert_eq!(
+        runtime
+            .eval("String({ toString: function () { return 'foo'; } })", "t")
+            .expect("String toString"),
+        "foo"
+    );
+}
+
+#[test]
+fn string_literal_bfv_escapes_decode_to_control_characters() {
+    // ECMA-262 §12.9.3 CharacterEscapeSequence: \b U+0008, \f U+000C, \v U+000B.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("'\\b'.charCodeAt(0)", "8"),
+        ("'\\f'.charCodeAt(0)", "12"),
+        ("'\\v'.charCodeAt(0)", "11"),
+        ("'a\\fb'.length", "3"),
+        ("`x\\fy`.charCodeAt(1)", "12"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("escape script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn object_call_boxes_primitives_for_valueof_and_arithmetic() {
+    // ECMA-262 §20.4.3: Object(1)/Object(Symbol) are wrappers whose
+    // valueOf yields the primitive (mixing BigInt with the unwrapped
+    // number/symbol then throws TypeError, it does not stringify).
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("typeof Object(1)", "object"),
+        ("Object(1) + 1", "2"),
+        ("String(Object(1))", "1"),
+        ("Object('x').valueOf()", "x"),
+        (
+            "(function () { try { 1n + Object(1); return 'no-throw'; } catch (e) { return e.name; } })()",
+            "TypeError",
+        ),
+        (
+            "(function () { try { Object(Symbol('s')) + 0n; return 'no-throw'; } catch (e) { return e.name; } })()",
+            "TypeError",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("Object boxing script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn promise_reaction_try_catch_continues_and_uncaught_throw_rejects() {
+    // A throw caught *inside* a promise reaction must not abandon the
+    // reaction: the catch runs and the rest of the callback executes
+    // (ECMA-262 §27.2.5.3). An uncaught throw rejects the derived promise.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "globalThis.__log = ''; \
+             Promise.resolve().then(function () { \
+               try { atob('a'); } catch (e) { globalThis.__log += 'caught:' + e.name + ';'; } \
+               globalThis.__log += 'after;'; \
+             }); \
+             Promise.resolve().then(function () { throw new Error('boom'); }) \
+               .catch(function (e) { globalThis.__log += 'rejected:' + e.message + ';'; });",
+            "t",
+        )
+        .expect("promise script");
+    runtime.run_microtasks().expect("microtasks");
+    assert_eq!(
+        runtime.eval("globalThis.__log", "t").expect("log"),
+        "caught:InvalidCharacterError;after;rejected:boom;"
+    );
+}
+
+#[test]
 fn media_elements_expose_html_media_element_surface() {
     // HTMLMediaElement (§4.8) via the media prelude: instanceof chain,
     // canPlayType answers, and idle-state getters on a fresh element.

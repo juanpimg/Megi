@@ -100,6 +100,12 @@ pub(super) fn build_infix(kind: TokenKind, lhs: Expr, rhs: Expr) -> Expr {
 
 pub(super) fn unescape_string(raw: &str) -> String {
     let inner = raw.get(1..raw.len().saturating_sub(1)).unwrap_or(raw);
+    decode_escapes(inner)
+}
+
+/// Decodes ECMA-262 §12.9.3 escape sequences in the *inner* text of a string
+/// or template literal chunk (quotes already stripped).
+pub(super) fn decode_escapes(inner: &str) -> String {
     let mut out = String::with_capacity(inner.len());
     let mut chars = inner.chars();
     while let Some(c) = chars.next() {
@@ -111,10 +117,16 @@ pub(super) fn unescape_string(raw: &str) -> String {
             Some('n') => out.push('\n'),
             Some('r') => out.push('\r'),
             Some('t') => out.push('\t'),
+            // ECMA-262 §12.9.3: \b U+0008, \f U+000C, \v U+000B.
+            Some('b') => out.push('\u{0008}'),
+            Some('f') => out.push('\u{000c}'),
+            Some('v') => out.push('\u{000b}'),
             Some('0') => out.push('\0'),
             Some('\\') => out.push('\\'),
             Some('\'') => out.push('\''),
             Some('"') => out.push('"'),
+            Some('`') => out.push('`'),
+            Some('$') => out.push('$'),
             Some('x') => {
                 if let (Some(a), Some(b)) = (chars.next(), chars.next())
                     && let Ok(v) = u8::from_str_radix(&format!("{a}{b}"), 16)

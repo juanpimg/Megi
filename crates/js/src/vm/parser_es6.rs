@@ -3,6 +3,7 @@
 use super::ast::{BinOp, ClassMethod, Expr, FunctionAst, Stmt};
 use super::lexer::Lexer;
 use super::parser::{Parser, parse_program};
+use super::parser_expr_helpers::decode_escapes;
 use super::token::{Span, TokenKind, VmError};
 
 impl<'a> Parser<'a> {
@@ -294,24 +295,5 @@ impl<'a> Parser<'a> {
 }
 
 fn decode_template_chunk(chunk: &str) -> String {
-    let mut out = String::with_capacity(chunk.len());
-    let mut chars = chunk.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            Some('0') => out.push('\0'),
-            Some('\\') => out.push('\\'),
-            Some('`') => out.push('`'),
-            Some('$') => out.push('$'),
-            Some(other) => out.push(other),
-            None => break,
-        }
-    }
-    out
+    decode_escapes(chunk)
 }

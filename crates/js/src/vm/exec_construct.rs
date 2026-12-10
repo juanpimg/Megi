@@ -3,8 +3,23 @@
 //! Split out of `exec_closure.rs`, which is at the AGENTS.md §4 file-size cap.
 
 use super::exec::{CallFrame, Vm};
+use super::heap::Heap;
 use super::token::VmError;
 use super::value::Value;
+
+/// Boxes a primitive the way `new Number/String/Boolean` and
+/// `Object(primitive)` do (§20.4.3): a wrapper holding `value`, with
+/// `valueOf` (515) and `toString` (516) natives reading it back.
+fn wrap_primitive(heap: &mut Heap, value: Value) -> Value {
+    let wrapper = heap.alloc_object(None);
+    let key = heap.intern("value");
+    heap.set_prop(wrapper, key, value);
+    let value_of_key = heap.intern("valueOf");
+    heap.set_prop(wrapper, value_of_key, Value::NativeFunc(515));
+    let to_string_key = heap.intern("toString");
+    heap.set_prop(wrapper, to_string_key, Value::NativeFunc(516));
+    Value::Obj(wrapper)
+}
 
 impl Vm {
     pub(super) fn exec_construct(
@@ -221,13 +236,19 @@ impl Vm {
                 )
             }
             241 => match args.first().copied() {
-                // Object(symbol) boxes the symbol; passing the same marked
-                // object through would keep `typeof` as "symbol" (§20.4.3).
+                // Object(primitive) boxes it (§20.4.3): a wrapper holding
+                // `value` with inherited-style `valueOf`/`toString` (native
+                // ids 515/516), mirroring `new Number/String/Boolean`.
+                // Passing a marked symbol object through would keep
+                // `typeof` as "symbol".
+                Some(value @ (Value::Int(_) | Value::Num(_) | Value::Str(_) | Value::Bool(_))) => {
+                    wrap_primitive(&mut self.heap, value)
+                }
                 Some(Value::Obj(existing)) => {
                     let symbol = self.heap.intern("__megiSymbol");
                     let bigint = self.heap.intern("__megiBigInt");
                     if self.heap.get_prop(existing, symbol).is_some() {
-                        Value::Obj(self.heap.alloc_object(None))
+                        wrap_primitive(&mut self.heap, Value::Obj(existing))
                     } else if self.heap.get_prop(existing, bigint).is_some() {
                         // Object(bigint) keeps the numeric value but is an
                         // ordinary object for typeof (ECMA-262 §20.4.3/§21.2.3).

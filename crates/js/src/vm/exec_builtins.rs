@@ -867,7 +867,14 @@ impl Vm {
                         return Value::Str(message);
                     }
                 }
-                Value::Str(self.heap.intern(&value.format(&self.heap)))
+                // ECMA-262 §7.1.17: ToString via ToPrimitive (custom hooks run).
+                match self.string_of(value) {
+                    Ok(text) => Value::Str(self.heap.intern(&text)),
+                    Err(error) => {
+                        self.last_error = Some(error);
+                        Value::Undefined
+                    }
+                }
             }
             14 => Value::from_f64(
                 args.first()
@@ -1011,11 +1018,16 @@ impl Vm {
                     return Value::Str(self.heap.intern(&text));
                 }
                 if id == 350 || id == 351 {
-                    let input = args
-                        .first()
-                        .copied()
-                        .unwrap_or(Value::Undefined)
-                        .format(&self.heap);
+                    // WebIDL DOMString conversion: ToString (invokes custom
+                    // `toString` hooks, ECMA-262 §7.1.17).
+                    let raw = args.first().copied().unwrap_or(Value::Undefined);
+                    let input = match self.string_of(raw) {
+                        Ok(text) => text,
+                        Err(error) => {
+                            self.last_error = Some(error);
+                            return Value::Undefined;
+                        }
+                    };
                     if id == 351 {
                         // WindowOrWorkerGlobalScope.btoa: Latin-1 code units,
                         // not UTF-8 bytes (HTML §8.3.1).
@@ -1023,19 +1035,7 @@ impl Vm {
                         for ch in input.chars() {
                             let code = u32::from(ch);
                             if code > 255 {
-                                let message = Value::Str(self.heap.intern("InvalidCharacterError"));
-                                let error = super::exec_collections::error_builtin(
-                                    90,
-                                    Value::Undefined,
-                                    &[message],
-                                    &mut self.heap,
-                                );
-                                if let Value::Obj(object) = error {
-                                    let name_key = self.heap.intern("name");
-                                    let name_id = self.heap.intern("InvalidCharacterError");
-                                    self.heap.set_prop(object, name_key, Value::Str(name_id));
-                                }
-                                self.last_error = Some(super::VmError::Thrown(error));
+                                self.last_error = Some(self.invalid_character_error());
                                 return Value::Undefined;
                             }
                             bytes.push(code as u8);
@@ -1062,12 +1062,24 @@ impl Vm {
                         }
                         return Value::Str(self.heap.intern(&out));
                     }
-                    // atob: forgiving-base64 then map each byte to its Latin-1
-                    // code point instead of interpreting it as UTF-8.
-                    let filtered: Vec<u8> = input
+                    // atob: WHATWG forgiving-base64 decode (§8.3.2): drop
+                    // ASCII whitespace, drop up to two trailing `=` when the
+                    // length is divisible by 4, reject length % 4 == 1 and
+                    // any remaining non-alphabet byte, then decode 6-bit
+                    // groups (map each byte to its Latin-1 code point).
+                    let mut text: Vec<u8> = input
                         .bytes()
-                        .filter(|byte| !byte.is_ascii_whitespace())
+                        .filter(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | 0x0c | b'\r'))
                         .collect();
+                    if text.len() % 4 == 0 {
+                        for _ in 0..2 {
+                            if text.last() == Some(&b'=') {
+                                text.pop();
+                            } else {
+                                break;
+                            }
+                        }
+                    }
                     let value = |byte: u8| -> Option<u32> {
                         Some(match byte {
                             b'A'..=b'Z' => u32::from(byte - b'A'),
@@ -1075,34 +1087,22 @@ impl Vm {
                             b'0'..=b'9' => u32::from(byte - b'0' + 52),
                             b'+' => 62,
                             b'/' => 63,
-                            b'=' => 0,
                             _ => return None,
                         })
                     };
-                    if !filtered.len().is_multiple_of(4) {
-                        {
-                            self.last_error = Some(self.type_error_value("InvalidCharacterError"));
-                            return Value::Undefined;
-                        }
+                    if text.len() % 4 == 1 || text.iter().any(|byte| value(*byte).is_none()) {
+                        self.last_error = Some(self.invalid_character_error());
+                        return Value::Undefined;
                     }
                     let mut decoded = String::new();
-                    for chunk in filtered.as_chunks::<4>().0 {
-                        let (Some(a), Some(b), Some(c), Some(d)) = (
-                            value(chunk[0]),
-                            value(chunk[1]),
-                            value(chunk[2]),
-                            value(chunk[3]),
-                        ) else {
-                            self.last_error = Some(self.type_error_value("InvalidCharacterError"));
-                            return Value::Undefined;
-                        };
-                        let n = (a << 18) | (b << 12) | (c << 6) | d;
-                        decoded.push(char::from_u32((n >> 16) & 0xff).unwrap_or('\u{fffd}'));
-                        if chunk[2] != b'=' {
-                            decoded.push(char::from_u32((n >> 8) & 0xff).unwrap_or('\u{fffd}'));
-                        }
-                        if chunk[3] != b'=' {
-                            decoded.push(char::from_u32(n & 0xff).unwrap_or('\u{fffd}'));
+                    let (mut buffer, mut bits) = (0_u32, 0_u32);
+                    for byte in text {
+                        buffer = (buffer << 6) | value(byte).expect("alphabet checked above");
+                        bits += 6;
+                        if bits >= 8 {
+                            bits -= 8;
+                            let code = (buffer >> bits) & 0xff;
+                            decoded.push(char::from_u32(code).unwrap_or('\u{fffd}'));
                         }
                     }
                     return Value::Str(self.heap.intern(&decoded));

@@ -13,7 +13,7 @@ use super::super::value::Value;
 impl Vm {
     /// ECMA-262 §7.1.1 `ToPrimitive(input)` with no preferred type. The only
     /// caller is the `+` operator, which passes no hint.
-    fn primitive_of(&mut self, value: Value) -> Result<Value, VmError> {
+    pub(super) fn primitive_of(&mut self, value: Value) -> Result<Value, VmError> {
         if let Value::Func(func_id) = value {
             for name in ["valueOf", "toString"] {
                 let key = self.heap.intern(name);
@@ -147,7 +147,23 @@ impl Vm {
                 return Ok(result);
             }
         }
-        Err(self.type_error_value("Cannot convert object to primitive value"))
+        // No hook produced a primitive. The VM does not install reachable
+        // Object.prototype `valueOf`/`toString` hooks on plain objects
+        // (JS property access synthesizes them instead), so an object whose
+        // *own* hooks did not refuse conversion falls back to the default
+        // conversion (`[object Object]`, array join, ...). Own hooks that
+        // return objects still throw, per §7.1.1.1 step 5.
+        let own_hook = ["valueOf", "toString"].iter().any(|name| {
+            let key = self.heap.intern(name);
+            self.heap
+                .get_prop(id, key)
+                .is_some_and(|(_, cache)| cache.is_some())
+        });
+        if own_hook {
+            return Err(self.type_error_value("Cannot convert object to primitive value"));
+        }
+        let text = value.format(&self.heap);
+        Ok(Value::Str(self.heap.intern(&text)))
     }
 
     /// Arbitrary-precision decimal addition (ECMA-262 §6.1.6.1).
@@ -356,9 +372,34 @@ impl Vm {
         self.last_error.is_some()
     }
 
+    /// ECMA-262 §7.1.17 `ToString`: `ToPrimitive` (which invokes custom
+    /// `@@toPrimitive`/`toString` hooks) followed by formatting the
+    /// primitive. A throw from a nested hook surfaces as `Err`.
+    pub(super) fn string_of(&mut self, value: Value) -> Result<String, VmError> {
+        let primitive = self.primitive_of(value)?;
+        if let Some(error) = self.last_error.take() {
+            return Err(error);
+        }
+        Ok(primitive.format(&self.heap))
+    }
+
     pub(super) fn type_error_value(&mut self, message: &str) -> VmError {
         let message = Value::Str(self.heap.intern(message));
         let error = error_builtin(91, Value::Undefined, &[message], &mut self.heap);
+        VmError::Thrown(error)
+    }
+
+    /// WHATWG HTML §8.3.1 `atob`/`btoa` failure: an `InvalidCharacterError`
+    /// DOMException — `name` must be the exception name (tests check
+    /// `e.name`), so build a plain Error and rename it, like the Boa path.
+    pub(super) fn invalid_character_error(&mut self) -> VmError {
+        let message = Value::Str(self.heap.intern("InvalidCharacterError"));
+        let error = error_builtin(90, Value::Undefined, &[message], &mut self.heap);
+        if let Value::Obj(object) = error {
+            let name_key = self.heap.intern("name");
+            let name_id = self.heap.intern("InvalidCharacterError");
+            self.heap.set_prop(object, name_key, Value::Str(name_id));
+        }
         VmError::Thrown(error)
     }
 }
