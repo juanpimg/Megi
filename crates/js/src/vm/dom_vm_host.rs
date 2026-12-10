@@ -238,20 +238,29 @@ impl VmHost for WebDomHost {
                 &mut vm.heap,
             ),
             451 => super::dom_shadow::attach_shadow(this_val, args, self.node_proto, &self.doc, vm),
-            id @ (960..=974 | 979..=984 | 987) => super::dom_interface_api::handle_interface_api(
-                id,
-                this_val,
-                args,
-                &self.host_state,
-                &self.doc,
-                vm,
-            ),
+            id @ (960..=974 | 979..=984 | 987..=988) => {
+                super::dom_interface_api::handle_interface_api(
+                    id,
+                    this_val,
+                    args,
+                    &self.host_state,
+                    &self.doc,
+                    vm,
+                )
+            }
             id @ 975..=978 => super::dom_custom_elements::handle_custom_element_api(
                 id,
                 args,
                 &self.host_state,
                 &self.doc,
                 vm,
+            ),
+            991 => super::dom_builtins::handle_builtin(id, args, vm),
+            992 => super::dom_canvas_ops::get_image_data(
+                this_val,
+                args,
+                &self.host_state,
+                &mut vm.heap,
             ),
             340 if super::dom_host_state::node_from(this_val, &vm.heap).is_some_and(|node| {
                 self.doc

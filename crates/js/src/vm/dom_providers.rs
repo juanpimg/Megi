@@ -83,21 +83,7 @@ pub(super) fn install_provider_apis(
         install_accessor(heap, loc, "href", Some(470), Some(421));
     }
 
-    let cproto = heap.alloc_object(None);
-    for (name, id) in [
-        ("fillRect", 414_u16),
-        ("clearRect", 415),
-        ("strokeRect", 416),
-        ("beginPath", 417),
-        ("moveTo", 427),
-        ("lineTo", 428),
-        ("stroke", 429),
-        ("fill", 430),
-    ] {
-        let k = heap.intern(name);
-        heap.set_prop(cproto, k, Value::NativeFunc(id));
-    }
-    state.canvas_ctx_proto = Some(cproto);
+    state.canvas_ctx_proto = Some(super::dom_canvas_ops::install_canvas_context_proto(heap));
 }
 
 /// Handles CSSOM, layout, viewport, media, history, location, cookies, readyState.

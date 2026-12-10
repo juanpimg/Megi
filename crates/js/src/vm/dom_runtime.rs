@@ -28,6 +28,7 @@ impl DomRuntime {
     pub fn new(doc: Document, url: impl Into<String>) -> Self {
         let doc = Arc::new(Mutex::new(doc));
         let mut vm = Vm::new();
+        super::dom_builtins::install_array_extras(&mut vm.heap, vm.global_obj);
         let node_proto = install_node_prototype(&mut vm.heap, vm.global_obj);
         let interfaces =
             super::dom_interfaces::install_interfaces(&mut vm.heap, vm.global_obj, node_proto);
@@ -42,6 +43,7 @@ impl DomRuntime {
         for (name, id) in [
             ("createProcessingInstruction", 985_u16),
             ("importNode", 986),
+            ("createElementNS", 990),
         ] {
             let key = vm.heap.intern(name);
             vm.heap.set_prop(doc_obj, key, Value::NativeFunc(id));

@@ -33,6 +33,7 @@ pub(super) const ID_NODE_VALUE_SET: u16 = 982;
 pub(super) const ID_FOCUS: u16 = 983;
 pub(super) const ID_BLUR: u16 = 984;
 pub(super) const ID_TEMPLATE_CONTENT_GET: u16 = 987;
+pub(super) const ID_PREFIX_GET: u16 = 988;
 
 /// Dispatches native ids `960..=974` (interface constructors and members).
 pub(super) fn handle_interface_api(
@@ -168,6 +169,16 @@ pub(super) fn handle_interface_api(
             }
             Value::Undefined
         }
+        ID_PREFIX_GET => {
+            let prefix = node_from_value(this_val, &vm.heap).and_then(|nid| {
+                doc.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .try_node(nid)
+                    .and_then(|node| node.as_element())
+                    .and_then(|element| element.prefix.clone())
+            });
+            prefix.map_or(Value::Null, |prefix| Value::Str(vm.heap.intern(&prefix)))
+        }
         ID_TEMPLATE_CONTENT_GET => {
             let content = node_from_value(this_val, &vm.heap).and_then(|nid| {
                 doc.lock()
@@ -290,6 +301,12 @@ fn html_element_constructor(
     let (new_target, current) = vm.frames.last().map_or((Value::Undefined, None), |frame| {
         (frame.new_target, frame.func_id)
     });
+    if matches!(new_target, Value::Undefined) {
+        // Upgrade path: a constructor is running against an incumbent wrapper
+        // (`customElements.define` calls it as a function). `super()` installs
+        // the custom prototype on that wrapper (HTML §4.13.5 upgrade reaction).
+        return upgrade_incumbent(vm, this_obj, host_state, doc);
+    }
     let Value::Func(ctor) = new_target else {
         return throw_named(vm, "TypeError", "Illegal constructor");
     };
@@ -329,6 +346,49 @@ fn html_element_constructor(
         node
     };
     register_wrapper(node, this_obj, node_proto, &mut vm.heap);
+    Value::Undefined
+}
+
+/// HTMLElement constructor during an upgrade: the incumbent wrapper already
+/// owns a node, so `super()` only installs the matching custom prototype.
+fn upgrade_incumbent(
+    vm: &mut Vm,
+    this_obj: ObjId,
+    host_state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
+) -> Value {
+    let Some(nid) = node_from_value(Value::Obj(this_obj), &vm.heap) else {
+        return throw_named(vm, "TypeError", "Illegal constructor");
+    };
+    let (local_name, is_value) = {
+        let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        match guard.try_node(nid).and_then(|node| node.as_element()) {
+            Some(element) => (
+                element.local_name.to_ascii_lowercase(),
+                element.get_attribute("is").map(str::to_owned),
+            ),
+            None => return throw_named(vm, "TypeError", "Illegal constructor"),
+        }
+    };
+    let definition = {
+        let state = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+        state
+            .custom_elements
+            .iter()
+            .find(|definition| match &definition.extends {
+                Some(extends) => {
+                    *extends == local_name && is_value.as_deref() == Some(definition.name.as_str())
+                }
+                None => definition.name == local_name && is_value.is_none(),
+            })
+            .map(|definition| definition.prototype)
+    };
+    let Some(prototype) = definition else {
+        return throw_named(vm, "TypeError", "Illegal constructor");
+    };
+    if let Some(object) = vm.heap.object_mut(this_obj) {
+        object.proto = Some(prototype);
+    }
     Value::Undefined
 }
 

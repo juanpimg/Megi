@@ -274,7 +274,9 @@ fn call_node(
             };
             if let Some(cid) = node_from(child_val, heap) {
                 let mut doc = lock();
-                doc.append_child(nid, cid);
+                // WHATWG DOM §4.2.3: appendChild is "pre-insert node into parent
+                // before null", so a DocumentFragment inserts its children.
+                let _ = doc.insert_node(nid, cid, None);
                 // Upgrading candidates: an element whose tag now has a custom
                 // element prototype adopts it when it is inserted (HTML §4.13.5).
                 let tag = doc

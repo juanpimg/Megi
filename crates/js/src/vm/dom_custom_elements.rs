@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::Document;
+use megi_core::{Document, NodeId};
 
 use super::Vm;
 use super::dom_host_state::{NativeHostState, prop_by_name};
@@ -92,11 +92,11 @@ pub(super) fn handle_custom_element_api(
     id: u16,
     args: &[Value],
     host_state: &Arc<Mutex<NativeHostState>>,
-    _doc: &Arc<Mutex<Document>>,
+    doc: &Arc<Mutex<Document>>,
     vm: &mut Vm,
 ) -> Value {
     match id {
-        ID_DEFINE => define(args, host_state, vm),
+        ID_DEFINE => define(args, host_state, doc, vm),
         ID_GET => {
             let name = args
                 .first()
@@ -119,7 +119,12 @@ pub(super) fn handle_custom_element_api(
     }
 }
 
-fn define(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm) -> Value {
+fn define(
+    args: &[Value],
+    host_state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
+    vm: &mut Vm,
+) -> Value {
     let name = args
         .first()
         .map_or_else(String::new, |value| value.format(&vm.heap));
@@ -258,7 +263,7 @@ fn define(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm)
     state.custom_elements.push(CustomElementDefinition {
         name: name.clone(),
         constructor,
-        extends,
+        extends: extends.clone(),
         observed,
         prototype,
     });
@@ -268,6 +273,10 @@ fn define(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm)
         .position(|(key, _)| *key == name)
         .map(|index| state.when_defined.remove(index).1);
     drop(state);
+    // HTML §4.13.5.1 step 18: upgrade candidates in shadow-including tree
+    // order. The tag prototype is installed afterwards so an element that had
+    // no wrapper yet is upgraded starting from its standard interface.
+    upgrade_candidates(vm, host_state, doc, &name, extends.as_deref(), constructor);
     if autonomous {
         super::dom_interfaces::set_custom_tag_prototype(&mut vm.heap, node_proto, &name, prototype);
     }
@@ -275,6 +284,73 @@ fn define(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm)
         vm.resolve_promise_with(promise, Value::Undefined);
     }
     Value::Undefined
+}
+
+/// Walks the shadow-including tree and constructs every matching element.
+fn upgrade_candidates(
+    vm: &mut Vm,
+    host_state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
+    name: &str,
+    extends: Option<&str>,
+    constructor: Value,
+) {
+    let Value::Func(constructor) = constructor else {
+        return;
+    };
+    let candidates = {
+        let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut out = Vec::new();
+        collect_candidates(&guard, guard.root(), name, extends, 0, &mut out);
+        out
+    };
+    for node in candidates {
+        let wrapper = {
+            let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+            let node_proto = host_state
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .node_proto;
+            super::dom_interfaces::wrap_node_in(&guard, node, node_proto, &mut vm.heap)
+        };
+        // Queue instead of calling: the constructor runs once the host native
+        // returns, so `super()` inside it reaches the host again (a nested
+        // construction during the same host call would find `vm.host` empty).
+        vm.queue_callback(constructor, wrapper, Vec::new());
+    }
+}
+
+fn collect_candidates(
+    doc: &Document,
+    node: NodeId,
+    name: &str,
+    extends: Option<&str>,
+    depth: usize,
+    out: &mut Vec<NodeId>,
+) {
+    if depth > 4096 {
+        return;
+    }
+    if let Some(element) = doc.try_node(node).and_then(|n| n.as_element()) {
+        let matches = match extends {
+            Some(ext) => {
+                element.local_name.eq_ignore_ascii_case(ext)
+                    && element.get_attribute("is") == Some(name)
+            }
+            None => element.local_name == name,
+        };
+        if matches {
+            out.push(node);
+        }
+    }
+    if let Some(root) = doc.shadow_root(node) {
+        collect_candidates(doc, root, name, extends, depth + 1, out);
+    }
+    let mut child = doc.try_node(node).and_then(|n| n.first_child);
+    while let Some(id) = child {
+        collect_candidates(doc, id, name, extends, depth + 1, out);
+        child = doc.try_node(id).and_then(|n| n.next_sibling);
+    }
 }
 
 fn when_defined(args: &[Value], host_state: &Arc<Mutex<NativeHostState>>, vm: &mut Vm) -> Value {

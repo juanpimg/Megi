@@ -27,7 +27,9 @@ pub(super) fn handle_net_canvas_api(
         410 => create_websocket(args, state, vm),
         411 | 412 => handle_ws_method(id, this_val, args, state, &mut vm.heap),
         413 => handle_get_context(this_val, args, state, doc, &mut vm.heap),
-        414..=417 | 427..=430 => handle_canvas_op(id, this_val, args, state, &mut vm.heap),
+        414..=417 | 427..=430 => {
+            super::dom_canvas_ops::handle_canvas_op(id, this_val, args, state, &mut vm.heap)
+        }
         418 => {
             let Some(Value::Func(func)) = args.first().copied() else {
                 return Value::Int(0);
@@ -492,45 +494,4 @@ fn handle_get_context(
         let _ = (state, doc, nid);
         Value::Null
     }
-}
-
-fn handle_canvas_op(
-    id: u16,
-    this_val: Value,
-    args: &[Value],
-    state: &Arc<Mutex<NativeHostState>>,
-    heap: &mut Heap,
-) -> Value {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
-    if let (Some(nid), Value::Obj(oid)) = (node_from(this_val, heap), this_val) {
-        let fill_css = read_prop_str(oid, "fillStyle", heap);
-        let stroke_css = read_prop_str(oid, "strokeStyle", heap);
-        let line_w = prop_by_name(oid, "lineWidth", heap).map_or(1.0, |v| v.to_f64(heap));
-        let farg = |i: usize| args.get(i).map_or(0.0, |v| v.to_f64(heap));
-        let (x, y, w, h) = (farg(0), farg(1), farg(2), farg(3));
-        let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-        st.canvas_store.with_surface_mut(nid, |s| {
-            if let Some(css) = fill_css.as_deref().and_then(crate::canvas::Rgba::parse) {
-                s.set_paint(true, crate::canvas::PaintStyle::Color(css));
-            }
-            if let Some(css) = stroke_css.as_deref().and_then(crate::canvas::Rgba::parse) {
-                s.set_paint(false, crate::canvas::PaintStyle::Color(css));
-            }
-            s.set_line_width(line_w);
-            match id {
-                414 => s.fill_rect(x, y, w, h),
-                415 => s.clear_rect(x, y, w, h),
-                416 => s.stroke_rect(x, y, w, h),
-                417 => s.begin_path(),
-                427 => s.move_to(x, y),
-                428 => s.line_to(x, y),
-                429 => s.stroke_path(),
-                430 => s.fill_path(),
-                _ => {}
-            }
-        });
-    }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
-    let _ = (id, this_val, args, state, heap);
-    Value::Undefined
 }

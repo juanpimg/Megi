@@ -15,7 +15,7 @@ use super::dom_host_state::{install_accessor, wrap_node_with_proto};
 use super::dom_interface_api::{
     ID_BLUR, ID_CE_CTOR, ID_DATA_GET, ID_DATA_SET, ID_EVENT_COMPOSED_PATH, ID_EVENT_CTOR, ID_FOCUS,
     ID_HTML_ELEMENT_CTOR, ID_LOCAL_NAME_GET, ID_NAMESPACE_GET, ID_NODE_VALUE_GET,
-    ID_NODE_VALUE_SET, ID_PROTO_GET, ID_PROTO_SET, ID_SHADOW_ACTIVE_ELEMENT_GET,
+    ID_NODE_VALUE_SET, ID_PREFIX_GET, ID_PROTO_GET, ID_PROTO_SET, ID_SHADOW_ACTIVE_ELEMENT_GET,
     ID_SHADOW_GET_ELEMENT_BY_ID, ID_SHADOW_HOST_GET, ID_SHADOW_MODE_GET, ID_SHADOW_ROOT_CTOR,
     ID_SLOT_NAME_GET, ID_SLOT_NAME_SET, ID_TEMPLATE_CONTENT_GET,
 };
@@ -94,6 +94,7 @@ pub(super) fn install_interfaces(
         ("localName", Some(ID_LOCAL_NAME_GET), None),
         ("namespaceURI", Some(ID_NAMESPACE_GET), None),
         ("content", Some(ID_TEMPLATE_CONTENT_GET), None),
+        ("prefix", Some(ID_PREFIX_GET), None),
     ] {
         install_accessor(heap, element, name, get, set);
     }
@@ -367,6 +368,9 @@ fn proto_for_node(doc: &Document, id: NodeId, node_proto: ObjId, heap: &mut Heap
     };
     match &node.kind {
         NodeKind::Element(element) => {
+            if element.namespace != megi_core::Namespace::Html {
+                return proto_on(heap, node_proto, "__megiProtoElement").unwrap_or(node_proto);
+            }
             let tag = element.local_name.to_ascii_lowercase();
             tag_prototype(heap, node_proto, &tag)
                 .or_else(|| proto_on(heap, node_proto, "__megiProtoHTMLElement"))

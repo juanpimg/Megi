@@ -45,6 +45,19 @@ fn simple_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
         element
             .get_attribute("class")
             .is_some_and(|value| value.split_whitespace().any(|token| token == class))
+    } else if let Some(inner) = selector
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+    {
+        // CSS Selectors §6.3: `[attr]` and `[attr=value]`.
+        match inner.split_once('=') {
+            Some((name, value)) => {
+                let name = name.trim();
+                let value = value.trim().trim_matches('"').trim_matches('\'');
+                element.get_attribute(name) == Some(value)
+            }
+            None => element.get_attribute(inner.trim()).is_some(),
+        }
     } else {
         element.local_name.eq_ignore_ascii_case(selector)
     }
@@ -75,32 +88,7 @@ pub(super) fn call_extended(
 ) -> Option<Value> {
     // Document-level factories do not need a node receiver (the document
     // object is not a wrapped node in this VM).
-    if id == 986 {
-        let Some(source) = args.first().and_then(|v| node_from(*v, heap)) else {
-            return Some(Value::Undefined);
-        };
-        let deep = args.get(1).is_some_and(|v| v.to_bool(heap));
-        let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
-        let clone = doc.clone_node(source, deep);
-        let value = clone.map_or(Value::Null, |clone| {
-            wrap_node_in(&doc, clone, node_proto, heap)
-        });
-        drop(doc);
-        return Some(value);
-    }
-    if id == 462 || id == 463 || id == 985 {
-        let text = args.first().map_or_else(String::new, |v| v.format(heap));
-        let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
-        let node = match id {
-            462 => doc.create_comment(&text),
-            463 => doc.create_document_fragment(),
-            _ => {
-                let data = args.get(1).map_or_else(String::new, |v| v.format(heap));
-                doc.create_node(NodeKind::ProcessingInstruction { target: text, data })
-            }
-        };
-        let value = wrap_node_in(&doc, node, node_proto, heap);
-        drop(doc);
+    if let Some(value) = super::dom_factories::call_factory(id, args, node_proto, doc_mutex, heap) {
         return Some(value);
     }
     let nid = node_from(this_val, heap)?;

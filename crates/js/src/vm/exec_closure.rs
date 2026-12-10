@@ -150,6 +150,15 @@ impl Vm {
                     Value::Obj(id) => Some(id),
                     _ => None,
                 }),
+            // Built-in constructors expose their prototype through
+            // `native_func_prop` (e.g. `Promise.prototype`).
+            Value::NativeFunc(id) => {
+                let key = self.heap.intern("prototype");
+                match self.native_func_prop(id, key) {
+                    Value::Obj(proto) => Some(proto),
+                    _ => None,
+                }
+            }
             _ => None,
         };
         if let (Value::Obj(mut cur), Some(target_proto)) = (lhs_value, target_proto) {

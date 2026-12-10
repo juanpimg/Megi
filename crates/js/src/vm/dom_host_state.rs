@@ -289,7 +289,14 @@ pub(super) fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
         return None;
     };
     let key = prop_by_name(obj, "__node", heap)?;
-    NodeId::from_raw(u32::try_from(key.to_i32(heap)).ok()?)
+    // The packed handle carries a 12-bit generation above bit 20, so it can
+    // exceed i32::MAX; round-trip through f64 (which represents every u32
+    // exactly) instead of the lossy ToInt32 conversion.
+    let raw = key.to_f64(heap);
+    if !raw.is_finite() || raw < 0.0 || raw > f64::from(u32::MAX) {
+        return None;
+    }
+    NodeId::from_raw(raw as u32)
 }
 
 pub(super) fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
