@@ -416,7 +416,7 @@ pub(super) fn call_extended(
             Value::Undefined
         }
         633 => Value::Bool(super::dom_upgrade::is_connected(&lock(), nid)),
-        666 | 667 => {
+        728 | 729 => {
             // HTMLDialogElement.show()/showModal() (HTML §4.14.4): reveal by
             // setting `open`; showModal additionally records modal state so
             // the render pipeline paints ::backdrop and top-layer order.
@@ -424,7 +424,7 @@ pub(super) fn call_extended(
                 let mut guard = lock();
                 if let Some(element) = guard.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
                     element.set_attribute(Attribute::new("open", ""), true);
-                    if id == 667 {
+                    if id == 729 {
                         element.set_attribute(Attribute::new("data-megi-modal", ""), true);
                     }
                 }
@@ -432,7 +432,7 @@ pub(super) fn call_extended(
             queue_dialog_event(host_state, nid, "toggle");
             Value::Undefined
         }
-        668 => {
+        730 => {
             // HTMLDialogElement.close(returnValue)
             let return_value = args.first().map_or_else(String::new, |v| v.format(heap));
             {
@@ -449,7 +449,7 @@ pub(super) fn call_extended(
             queue_dialog_event(host_state, nid, "close");
             Value::Undefined
         }
-        669 => {
+        731 => {
             let value = lock()
                 .try_node(nid)
                 .and_then(|n| n.as_element())
