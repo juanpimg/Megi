@@ -2,10 +2,11 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::Document;
+use megi_core::{Document, NodeId};
 
-use super::dom_host_state::{ListenerTarget, NativeHostState};
+use super::dom_host_state::{ListenerTarget, NativeHostState, prop_by_name};
 use super::dom_interfaces::wrap_node_in;
+use super::heap::Heap;
 use super::value::{ObjId, Value};
 use super::{Vm, VmError};
 
@@ -355,4 +356,77 @@ pub(super) fn drain_dialog_events(
         }
     }
     queued
+}
+
+pub(super) fn event_constructor(vm: &mut Vm, this_val: Value, args: &[Value]) -> Value {
+    let Value::Obj(obj) = this_val else {
+        return Value::Undefined;
+    };
+    let event_type = args
+        .first()
+        .map_or_else(String::new, |value| value.format(&vm.heap));
+    let init = match args.get(1).copied() {
+        Some(Value::Obj(init)) => Some(init),
+        _ => None,
+    };
+    let field = |heap: &mut Heap, name: &str| {
+        init.and_then(|init| prop_by_name(init, name, heap))
+            .unwrap_or(Value::Undefined)
+    };
+    let bubbles = field(&mut vm.heap, "bubbles").to_bool(&vm.heap);
+    let cancelable = field(&mut vm.heap, "cancelable").to_bool(&vm.heap);
+    let composed = field(&mut vm.heap, "composed").to_bool(&vm.heap);
+    let type_id = vm.heap.intern(&event_type);
+    for (name, value) in [
+        ("type", Value::Str(type_id)),
+        ("bubbles", Value::Bool(bubbles)),
+        ("cancelable", Value::Bool(cancelable)),
+        ("composed", Value::Bool(composed)),
+        ("defaultPrevented", Value::Bool(false)),
+    ] {
+        let key = vm.heap.intern(name);
+        vm.heap.set_prop(obj, key, value);
+    }
+    // Subclass init fields (KeyboardEvent.key, InputEvent.data, ...):
+    // copy any recognised dictionary members present on the init object.
+    if let Some(init_obj) = init {
+        for name in [
+            "key",
+            "code",
+            "ctrlKey",
+            "shiftKey",
+            "altKey",
+            "metaKey",
+            "repeat",
+            "data",
+            "inputType",
+            "relatedTarget",
+            "animationName",
+            "elapsedTime",
+            "propertyName",
+            "pseudoElement",
+        ] {
+            if let Some(value) = prop_by_name(init_obj, name, &vm.heap) {
+                let key = vm.heap.intern(name);
+                vm.heap.set_prop(obj, key, value);
+            }
+        }
+    }
+    Value::Undefined
+}
+
+pub(super) fn register_wrapper(node: NodeId, wrapper: ObjId, node_proto: ObjId, heap: &mut Heap) {
+    let registry_key = heap.intern("__megiNodeWrappers");
+    let registry = match heap.get_prop(node_proto, registry_key) {
+        Some((Value::Obj(registry), _)) => registry,
+        _ => {
+            let registry = heap.alloc_object(None);
+            heap.set_prop(node_proto, registry_key, Value::Obj(registry));
+            registry
+        }
+    };
+    let id_key = heap.intern(&node.get().to_string());
+    heap.set_prop(registry, id_key, Value::Obj(wrapper));
+    let key = heap.intern("__node");
+    heap.set_prop(wrapper, key, Value::from_f64(f64::from(node.get())));
 }

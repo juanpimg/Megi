@@ -265,125 +265,9 @@ pub(super) fn install_interfaces(
             install_accessor(heap, tag_proto, "noModule", Some(619), Some(620));
         }
     }
-    // UIEvent family (DOM §2.4): subclasses of Event whose prototypes host
-    // dispatch uses so `e instanceof KeyboardEvent` etc. hold for listeners.
-    let ui_event = heap.alloc_object(Some(event));
-    let focus_event = heap.alloc_object(Some(ui_event));
-    let input_event = heap.alloc_object(Some(ui_event));
-    let keyboard_event = heap.alloc_object(Some(ui_event));
-    let mouse_event = heap.alloc_object(Some(ui_event));
-    let composition_event = heap.alloc_object(Some(ui_event));
-    let animation_event = heap.alloc_object(Some(ui_event));
-    let transition_event = heap.alloc_object(Some(ui_event));
-    for (name, proto) in [
-        ("UIEvent", ui_event),
-        ("FocusEvent", focus_event),
-        ("InputEvent", input_event),
-        ("KeyboardEvent", keyboard_event),
-        ("MouseEvent", mouse_event),
-        ("CompositionEvent", composition_event),
-        ("AnimationEvent", animation_event),
-        ("TransitionEvent", transition_event),
-    ] {
-        install_interface(heap, global_obj, name, proto, Some((ID_EVENT_CTOR, None)));
-        let key = heap.intern(&format!("__megiProto{name}"));
-        heap.set_prop(node_proto, key, Value::Obj(proto));
-    }
-    install_node_constants(heap, global_obj);
+    super::dom_interface_api::install_ui_event_family(heap, global_obj, node_proto, event);
+    super::dom_interface_api::install_node_constants(heap, global_obj);
     protos
-}
-
-/// DOM §4.4 Node interface constants (`Node.ELEMENT_NODE`, …).
-fn install_node_constants(heap: &mut Heap, global_obj: ObjId) {
-    let node_key = heap.intern("Node");
-    let Some((Value::Func(func), _)) = heap.get_prop(global_obj, node_key) else {
-        return;
-    };
-    let props = heap.alloc_object(None);
-    for (name, number) in [
-        ("ELEMENT_NODE", 1),
-        ("ATTRIBUTE_NODE", 2),
-        ("TEXT_NODE", 3),
-        ("CDATA_SECTION_NODE", 4),
-        ("ENTITY_REFERENCE_NODE", 5),
-        ("ENTITY_NODE", 6),
-        ("PROCESSING_INSTRUCTION_NODE", 7),
-        ("COMMENT_NODE", 8),
-        ("DOCUMENT_NODE", 9),
-        ("DOCUMENT_TYPE_NODE", 10),
-        ("DOCUMENT_FRAGMENT_NODE", 11),
-        ("NOTATION_NODE", 12),
-        ("DOCUMENT_POSITION_DISCONNECTED", 1),
-        ("DOCUMENT_POSITION_PRECEDING", 2),
-        ("DOCUMENT_POSITION_FOLLOWING", 4),
-        ("DOCUMENT_POSITION_CONTAINS", 8),
-        ("DOCUMENT_POSITION_CONTAINED_BY", 16),
-        ("DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC", 32),
-    ] {
-        let key = heap.intern(name);
-        heap.set_prop(props, key, Value::Int(number));
-    }
-    if let Some(function) = heap.function_mut(func) {
-        function.props = Some(props);
-    }
-}
-
-/// Stores every interface prototype on `Node.prototype` for wrapper lookup.
-fn store_protos(heap: &mut Heap, node_proto: ObjId, protos: &InterfaceProtos) {
-    for (name, proto) in [
-        ("__megiProtoElement", protos.element),
-        ("__megiProtoHTMLElement", protos.html_element),
-        ("__megiProtoHTMLSlotElement", protos.html_slot),
-        ("__megiProtoCharacterData", protos.character_data),
-        ("__megiProtoText", protos.text),
-        ("__megiProtoComment", protos.comment),
-        ("__megiProtoDocumentFragment", protos.document_fragment),
-        ("__megiProtoShadowRoot", protos.shadow_root),
-        ("__megiProtoEvent", protos.event),
-        (
-            "__megiProtoCustomElementRegistry",
-            protos.custom_element_registry,
-        ),
-        ("__megiProtoDocument", protos.document),
-        ("__megiProtoMutationObserver", protos.mutation_observer),
-    ] {
-        let key = heap.intern(name);
-        heap.set_prop(node_proto, key, Value::Obj(proto));
-    }
-}
-
-/// Creates one interface constructor (`Element`, `ShadowRoot`, …).
-fn install_interface(
-    heap: &mut Heap,
-    global_obj: ObjId,
-    name: &str,
-    proto: ObjId,
-    ctor: Option<(u16, Option<&str>)>,
-) {
-    let body = interface_body(heap, ctor);
-    let name_id = heap.intern(name);
-    // Pass-through constructors must receive caller arguments in their frame
-    // registers (the frame copier only copies up to `params.len()`), so they
-    // declare two placeholder params; the precompiled body forwards them.
-    let params = match ctor {
-        Some((_, None)) => vec![
-            heap.intern("__megi_ctor_arg0"),
-            heap.intern("__megi_ctor_arg1"),
-        ],
-        _ => Vec::new(),
-    };
-    let func_id = heap.alloc_function(JsFunction {
-        name: Some(name_id),
-        params,
-        body: FuncBody::Compiled(body),
-        captured_env: None,
-        prototype: Some(proto),
-        bound_this: None,
-        bound_args: Vec::new(),
-        super_ctor: None,
-        props: None,
-    });
-    heap.set_prop(global_obj, name_id, Value::Func(func_id));
 }
 
 /// Builds the constructor body: dispatch to `native` with the interface tag.
@@ -548,4 +432,62 @@ pub(super) fn throw_named(vm: &mut Vm, name: &str, message: &str) -> Value {
     vm.heap.set_prop(obj, message_key, Value::Str(message_val));
     vm.last_error = Some(VmError::Thrown(Value::Obj(obj)));
     Value::Undefined
+}
+
+/// Stores every interface prototype on `Node.prototype` for wrapper lookup.
+fn store_protos(heap: &mut Heap, node_proto: ObjId, protos: &InterfaceProtos) {
+    for (name, proto) in [
+        ("__megiProtoElement", protos.element),
+        ("__megiProtoHTMLElement", protos.html_element),
+        ("__megiProtoHTMLSlotElement", protos.html_slot),
+        ("__megiProtoCharacterData", protos.character_data),
+        ("__megiProtoText", protos.text),
+        ("__megiProtoComment", protos.comment),
+        ("__megiProtoDocumentFragment", protos.document_fragment),
+        ("__megiProtoShadowRoot", protos.shadow_root),
+        ("__megiProtoEvent", protos.event),
+        (
+            "__megiProtoCustomElementRegistry",
+            protos.custom_element_registry,
+        ),
+        ("__megiProtoDocument", protos.document),
+        ("__megiProtoMutationObserver", protos.mutation_observer),
+    ] {
+        let key = heap.intern(name);
+        heap.set_prop(node_proto, key, Value::Obj(proto));
+    }
+}
+
+/// Creates one interface constructor (`Element`, `ShadowRoot`, …).
+pub(super) fn install_interface(
+    heap: &mut Heap,
+    global_obj: ObjId,
+    name: &str,
+    proto: ObjId,
+    ctor: Option<(u16, Option<&str>)>,
+) {
+    let body = interface_body(heap, ctor);
+    let name_id = heap.intern(name);
+    // Pass-through constructors must receive caller arguments in their frame
+    // registers (the frame copier only copies up to `params.len()`), so they
+    // declare two placeholder params; the precompiled body forwards them.
+    let params = match ctor {
+        Some((_, None)) => vec![
+            heap.intern("__megi_ctor_arg0"),
+            heap.intern("__megi_ctor_arg1"),
+        ],
+        _ => Vec::new(),
+    };
+    let func_id = heap.alloc_function(JsFunction {
+        name: Some(name_id),
+        params,
+        body: FuncBody::Compiled(body),
+        captured_env: None,
+        prototype: Some(proto),
+        bound_this: None,
+        bound_args: Vec::new(),
+        super_ctor: None,
+        props: None,
+    });
+    heap.set_prop(global_obj, name_id, Value::Func(func_id));
 }

@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::{Document, Namespace, NodeId, NodeKind};
 
 use super::Vm;
-use super::dom_host_state::{NativeHostState, prop_by_name};
-use super::dom_interfaces::{HTML_NAMESPACE, throw_named, wrap_node_in};
+use super::dom_host_state::NativeHostState;
+use super::dom_interfaces::{HTML_NAMESPACE, install_interface, throw_named, wrap_node_in};
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
@@ -53,7 +53,7 @@ pub(super) fn handle_interface_api(
                 .map_or_else(String::new, |value| value.format(&vm.heap));
             html_element_constructor(vm, this_val, &tag, host_state, doc)
         }
-        ID_EVENT_CTOR => event_constructor(vm, this_val, args),
+        ID_EVENT_CTOR => super::dom_events::event_constructor(vm, this_val, args),
         ID_MUTATION_OBSERVER_CTOR => {
             // DOM §4.4.1: the callback must be callable; it is stored per
             // observer object and invoked by the microtask checkpoint.
@@ -370,7 +370,7 @@ fn html_element_constructor(
         }
         node
     };
-    register_wrapper(node, this_obj, node_proto, &mut vm.heap);
+    super::dom_events::register_wrapper(node, this_obj, node_proto, &mut vm.heap);
     Value::Undefined
 }
 
@@ -417,75 +417,69 @@ fn upgrade_incumbent(
     Value::Undefined
 }
 
-fn register_wrapper(node: NodeId, wrapper: ObjId, node_proto: ObjId, heap: &mut Heap) {
-    let registry_key = heap.intern("__megiNodeWrappers");
-    let registry = match heap.get_prop(node_proto, registry_key) {
-        Some((Value::Obj(registry), _)) => registry,
-        _ => {
-            let registry = heap.alloc_object(None);
-            heap.set_prop(node_proto, registry_key, Value::Obj(registry));
-            registry
-        }
-    };
-    let id_key = heap.intern(&node.get().to_string());
-    heap.set_prop(registry, id_key, Value::Obj(wrapper));
-    let key = heap.intern("__node");
-    heap.set_prop(wrapper, key, Value::from_f64(f64::from(node.get())));
+pub(super) fn install_ui_event_family(
+    heap: &mut Heap,
+    global_obj: ObjId,
+    node_proto: ObjId,
+    event: ObjId,
+) {
+    // UIEvent family (DOM §2.4): subclasses of Event whose prototypes host
+    // dispatch uses so `e instanceof KeyboardEvent` etc. hold for listeners.
+    let ui_event = heap.alloc_object(Some(event));
+    let focus_event = heap.alloc_object(Some(ui_event));
+    let input_event = heap.alloc_object(Some(ui_event));
+    let keyboard_event = heap.alloc_object(Some(ui_event));
+    let mouse_event = heap.alloc_object(Some(ui_event));
+    let composition_event = heap.alloc_object(Some(ui_event));
+    let animation_event = heap.alloc_object(Some(ui_event));
+    let transition_event = heap.alloc_object(Some(ui_event));
+    for (name, proto) in [
+        ("UIEvent", ui_event),
+        ("FocusEvent", focus_event),
+        ("InputEvent", input_event),
+        ("KeyboardEvent", keyboard_event),
+        ("MouseEvent", mouse_event),
+        ("CompositionEvent", composition_event),
+        ("AnimationEvent", animation_event),
+        ("TransitionEvent", transition_event),
+    ] {
+        install_interface(heap, global_obj, name, proto, Some((ID_EVENT_CTOR, None)));
+        let key = heap.intern(&format!("__megiProto{name}"));
+        heap.set_prop(node_proto, key, Value::Obj(proto));
+    }
 }
 
-fn event_constructor(vm: &mut Vm, this_val: Value, args: &[Value]) -> Value {
-    let Value::Obj(obj) = this_val else {
-        return Value::Undefined;
+/// DOM §4.4 Node interface constants (`Node.ELEMENT_NODE`, …).
+pub(super) fn install_node_constants(heap: &mut Heap, global_obj: ObjId) {
+    let node_key = heap.intern("Node");
+    let Some((Value::Func(func), _)) = heap.get_prop(global_obj, node_key) else {
+        return;
     };
-    let event_type = args
-        .first()
-        .map_or_else(String::new, |value| value.format(&vm.heap));
-    let init = match args.get(1).copied() {
-        Some(Value::Obj(init)) => Some(init),
-        _ => None,
-    };
-    let field = |heap: &mut Heap, name: &str| {
-        init.and_then(|init| prop_by_name(init, name, heap))
-            .unwrap_or(Value::Undefined)
-    };
-    let bubbles = field(&mut vm.heap, "bubbles").to_bool(&vm.heap);
-    let cancelable = field(&mut vm.heap, "cancelable").to_bool(&vm.heap);
-    let composed = field(&mut vm.heap, "composed").to_bool(&vm.heap);
-    let type_id = vm.heap.intern(&event_type);
-    for (name, value) in [
-        ("type", Value::Str(type_id)),
-        ("bubbles", Value::Bool(bubbles)),
-        ("cancelable", Value::Bool(cancelable)),
-        ("composed", Value::Bool(composed)),
-        ("defaultPrevented", Value::Bool(false)),
+    let props = heap.alloc_object(None);
+    for (name, number) in [
+        ("ELEMENT_NODE", 1),
+        ("ATTRIBUTE_NODE", 2),
+        ("TEXT_NODE", 3),
+        ("CDATA_SECTION_NODE", 4),
+        ("ENTITY_REFERENCE_NODE", 5),
+        ("ENTITY_NODE", 6),
+        ("PROCESSING_INSTRUCTION_NODE", 7),
+        ("COMMENT_NODE", 8),
+        ("DOCUMENT_NODE", 9),
+        ("DOCUMENT_TYPE_NODE", 10),
+        ("DOCUMENT_FRAGMENT_NODE", 11),
+        ("NOTATION_NODE", 12),
+        ("DOCUMENT_POSITION_DISCONNECTED", 1),
+        ("DOCUMENT_POSITION_PRECEDING", 2),
+        ("DOCUMENT_POSITION_FOLLOWING", 4),
+        ("DOCUMENT_POSITION_CONTAINS", 8),
+        ("DOCUMENT_POSITION_CONTAINED_BY", 16),
+        ("DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC", 32),
     ] {
-        let key = vm.heap.intern(name);
-        vm.heap.set_prop(obj, key, value);
+        let key = heap.intern(name);
+        heap.set_prop(props, key, Value::Int(number));
     }
-    // Subclass init fields (KeyboardEvent.key, InputEvent.data, ...):
-    // copy any recognised dictionary members present on the init object.
-    if let Some(init_obj) = init {
-        for name in [
-            "key",
-            "code",
-            "ctrlKey",
-            "shiftKey",
-            "altKey",
-            "metaKey",
-            "repeat",
-            "data",
-            "inputType",
-            "relatedTarget",
-            "animationName",
-            "elapsedTime",
-            "propertyName",
-            "pseudoElement",
-        ] {
-            if let Some(value) = prop_by_name(init_obj, name, &vm.heap) {
-                let key = vm.heap.intern(name);
-                vm.heap.set_prop(obj, key, value);
-            }
-        }
+    if let Some(function) = heap.function_mut(func) {
+        function.props = Some(props);
     }
-    Value::Undefined
 }
