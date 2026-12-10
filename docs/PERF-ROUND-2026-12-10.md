@@ -123,11 +123,11 @@ execute 0,11). Acumulado tokio: 26,6 s → 9,3–12,4 s (**2,1–2,9×**).
 
 | Métrica | Baseline | Final | Ratio |
 |---|---:|---:|---:|
-| total mediana | 349,0 ms | **202,8 ms** | **1,72×** |
-| total suma | 48.155,7 ms | **29.624,7 ms** | 1,63× |
-| `fonts` suma | 5.484,7 ms | **1.892,6 ms** | 2,90× |
-| `styles` suma | 6.169,5 ms | **3.674,5 ms** | 1,68× |
-| `images` suma | 15.795,2 ms | **8.759,6 ms** | 1,80× |
+| total mediana | 349,0 ms | **202,8–218,7 ms** | **1,60–1,72×** |
+| total suma | 48.155,7 ms | **29.624,7–30.384,0 ms** | 1,58–1,63× |
+| `fonts` suma | 5.484,7 ms | **1.892,6–2.084,8 ms** | 2,63–2,90× |
+| `styles` suma | 6.169,5 ms | **3.641,3–3.674,5 ms** | 1,68–1,69× |
+| `images` suma | 15.795,2 ms | **8.759,6–9.003,1 ms** | 1,75–1,80× |
 
 **0/100 PNG con md5 distinto** respecto a la baseline original.
 
@@ -150,14 +150,14 @@ el perfil de Chrome es nuevo y la red varía):
 
 | Sitio | Chrome | Firefox | Megi |
 |---|---:|---:|---:|
-| example.com | 4,45 s | 5,65 s | **0,27 s** |
-| tokio.rs | 5,58–29,0 s | 6,98–9,31 s | **5,33 s** |
-| iana.org/domains/root/db | 40,2 s | 19,9 s | **6,07 s** |
+| example.com | 5,17 s | 6,08 s | **0,32 s** |
+| tokio.rs | 7,98–29,0 s | 9,76–9,76 s | **4,45–5,33 s** |
+| iana.org/domains/root/db | 20,3–40,2 s | 19,9–21,9 s | **5,67–6,07 s** |
 
-En la última pasada Megi queda por delante de ambos navegadores en pared total
-(incluido el arranque de cada uno); el suelo de arranque medido fue 6,0 s Chrome
-y 5,6 s Firefox bajo carga 2,8. No es un benchmark riguroso: Chrome headless
-varía mucho (5,6–29 s en tokio) y el perfil/caché no se controla entre
+En las dos últimas pasadas Megi queda por delante de ambos navegadores en pared
+total (incluido el arranque de cada uno); el suelo de arranque medido fue 5,6–6,0 s
+Chrome y 4,5–5,6 s Firefox bajo carga ~2,8. No es un benchmark riguroso: Chrome
+headless varía mucho (8–29 s en tokio) y el perfil/caché no se controla entre
 navegadores.
 
 ### Ronda 6: HTTP/2 también para scripts
@@ -199,14 +199,30 @@ La ganancia está limitada por la máquina: `dsh web` consume ~57 % de un núcle
 y la carga media era 2,8, así que dos workers no escalan. En un host libre el
 reparto por filas sí elimina el caso “una tabla = un worker”.
 
+### Ronda 8: clave de caché desde las declaraciones prestadas
+
+La caché de estilos se consultaba **después** de `owned_declarations`, que copia
+cada nombre de propiedad a un `String` por elemento aunque el estilo ya estuviera
+cacheado. Ahora `style_cache_key_matched` calcula la misma clave de 128 bits
+directamente desde los ganadores prestados del cascade; solo el fallo de caché
+materializa los nombres. La clave es bit a bit la misma (misma función de mezcla
+y mismo orden XOR) y un test de la suite CSS cubre el camino.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| `resolve` pre-script | 1,13 s | **0,92–0,95 s** (−17/−19 %) |
+| `resolve` final | 1,25 s | **0,97–1,12 s** |
+| `styles` fase | 1,28–1,36 s | **1,03–1,24 s** |
+| PNG md5 | `455245…` | `455245…` |
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
-- Sigue lejos del objetivo 100×: IANA usa ~1,3 s en `styles`; tokio usa 0,55 s
-  en `scripting` y 0,6 s en `images`. Las siguientes palancas son el matching
-  single-thread dentro de una fila, el intérprete JS y la red de documentos
-  principales. La comparación con Chrome/Firefox es de pared y no controla
-  perfiles ni caché.
+- Sigue lejos del objetivo 100×: IANA usa ~1,0–1,2 s en `styles`; tokio usa
+  0,4–0,6 s en `scripting` y 0,5–0,6 s en `images`. Las siguientes palancas son
+  el matching single-thread dentro de una fila, el intérprete JS y la red de
+  documentos principales. La comparación con Chrome/Firefox es de pared y no
+  controla perfiles ni caché.
 - `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
   (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
   (194 tests) pasa.
