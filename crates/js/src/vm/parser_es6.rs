@@ -118,6 +118,14 @@ impl<'a> Parser<'a> {
                 prop: self.slice(prop_tok.span).to_owned(),
             });
         }
+        if self.eat(TokenKind::LBracket)? {
+            let index = self.parse_expr(0)?;
+            self.expect(TokenKind::RBracket)?;
+            return Ok(Expr::Index {
+                object: Box::new(Expr::This),
+                index: Box::new(index),
+            });
+        }
         Err(VmError::Syntax {
             message: "expected '(' or '.' after 'super'".to_owned(),
             offset: tok.span.end,

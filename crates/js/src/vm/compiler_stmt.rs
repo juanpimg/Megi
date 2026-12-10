@@ -16,7 +16,7 @@ impl<'a> Compiler<'a> {
                 super_class,
                 ctor,
                 methods,
-            } => self.compile_class(name, super_class.as_ref(), ctor.as_ref(), methods)?,
+            } => self.compile_class(name, super_class.as_ref(), ctor.as_ref(), methods, None)?,
             Stmt::VarDecl { name, init } => {
                 let tmp = self.alloc_temp();
                 if let Some(expr) = init {

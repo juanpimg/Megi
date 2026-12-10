@@ -206,6 +206,11 @@ impl Vm {
     pub(super) fn exec_get_func_prop(&mut self, func_id: FuncId, key: StrId) -> Value {
         match self.heap.get_str(key) {
             "prototype" => Value::Obj(self.heap.ensure_function_prototype(func_id)),
+            "name" => self
+                .heap
+                .function(func_id)
+                .and_then(|func| func.name)
+                .map_or(Value::Undefined, Value::Str),
             "call" => Value::NativeFunc(200),
             "apply" => Value::NativeFunc(201),
             "bind" => Value::NativeFunc(202),

@@ -22,6 +22,20 @@ impl<'a> Compiler<'a> {
     fn compile_expr_inner(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
         let saved = self.next_temp;
         match expr {
+            Expr::Class {
+                name,
+                super_class,
+                ctor,
+                methods,
+            } => {
+                self.compile_class(
+                    name,
+                    super_class.as_deref(),
+                    ctor.as_ref(),
+                    methods,
+                    Some(dst),
+                )?;
+            }
             Expr::ObjectComputed { key, value } => {
                 let key_reg = self.alloc_temp();
                 self.compile_expr_into(key, key_reg)?;

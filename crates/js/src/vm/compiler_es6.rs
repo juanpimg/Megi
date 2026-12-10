@@ -12,6 +12,7 @@ impl<'a> Compiler<'a> {
         super_class: Option<&Expr>,
         ctor: Option<&FunctionAst>,
         methods: &[ClassMethod],
+        target: Option<u16>,
     ) -> Result<(), VmError> {
         let ctor_ast = if let Some(c) = ctor {
             c.clone()
@@ -39,7 +40,11 @@ impl<'a> Compiler<'a> {
             dst: ctor_reg,
             func: ctor_id,
         });
-        self.def_ident(name, ctor_reg);
+        if let Some(dst) = target {
+            self.chunk.emit(Op::Move { dst, src: ctor_reg });
+        } else {
+            self.def_ident(name, ctor_reg);
+        }
 
         if let Some(super_expr) = super_class {
             let super_reg = self.alloc_temp();
@@ -176,7 +181,7 @@ pub(super) fn stmts_have_nested_func(stmts: &[Stmt]) -> bool {
 
 fn expr_has_nested_func(expr: &Expr) -> bool {
     match expr {
-        Expr::Func(_) => true,
+        Expr::Func(_) | Expr::Class { .. } => true,
         Expr::Spread(inner) => expr_has_nested_func(inner),
         Expr::ObjectComputed { key, value } => {
             expr_has_nested_func(key) || expr_has_nested_func(value)

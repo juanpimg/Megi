@@ -343,6 +343,15 @@ impl<'a> Parser<'a> {
                 let tok = self.advance()?;
                 Ok(Expr::Str(unescape_string(self.slice(tok.span))))
             }
+            TokenKind::RegExp => {
+                let tok = self.advance()?;
+                let raw = self.slice(tok.span);
+                let pattern = raw.trim_start_matches('/').split('/').next().unwrap_or("");
+                Ok(Expr::Call {
+                    callee: Box::new(Expr::Ident("RegExp".to_owned())),
+                    args: vec![Expr::Str(pattern.to_owned())],
+                })
+            }
             TokenKind::Template => {
                 let tok = self.advance()?;
                 self.parse_template_literal(tok.span)
@@ -365,6 +374,20 @@ impl<'a> Parser<'a> {
                 }
             }
             TokenKind::Function => Ok(Expr::Func(self.parse_function(true)?)),
+            TokenKind::Class => match self.parse_class()? {
+                Stmt::ClassDecl {
+                    name,
+                    super_class,
+                    ctor,
+                    methods,
+                } => Ok(Expr::Class {
+                    name,
+                    super_class: super_class.map(Box::new),
+                    ctor,
+                    methods,
+                }),
+                _ => unreachable!(),
+            },
             TokenKind::LParen => self.parse_paren_or_arrow(),
             TokenKind::LBracket => self.parse_array_literal(),
             TokenKind::LBrace => self.parse_object_literal(),
@@ -388,7 +411,7 @@ impl<'a> Parser<'a> {
         self.advance()?;
         let no_in = self.no_in;
         self.no_in = false;
-        let expr = self.parse_expr(0)?;
+        let expr = self.parse_comma_expr()?;
         self.no_in = no_in;
         self.expect(TokenKind::RParen)?;
         Ok(expr)

@@ -234,6 +234,12 @@ pub enum Expr {
         index: Box<Expr>,
     },
     Array(Vec<Expr>),
+    Class {
+        name: String,
+        super_class: Option<Box<Expr>>,
+        ctor: Option<FunctionAst>,
+        methods: Vec<ClassMethod>,
+    },
     /// Object literal computed property key (`{[expr]: value}`, §12.2.1).
     ObjectComputed {
         key: Box<Expr>,
