@@ -1,6 +1,6 @@
 //! Arena heap, hidden-class shapes, string interner, and mark-and-sweep GC.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::bytecode::Chunk;
 use super::token::Span;
@@ -59,6 +59,8 @@ pub struct Heap {
     chunks: Vec<Chunk>,
     sources: Vec<String>,
     accessors: Vec<Accessor>,
+    /// Own properties explicitly marked non-enumerable by defineProperty.
+    non_enumerable: HashSet<(ObjId, StrId)>,
 }
 
 impl Heap {
@@ -172,6 +174,20 @@ impl Heap {
         if let Some(object) = self.objects.get_mut(id.0 as usize).and_then(Option::as_mut) {
             object.proto = Some(proto);
         }
+    }
+
+    /// Marks an own property enumerable or not (ECMA-262 §6.1.7.1).
+    pub(crate) fn set_enumerable(&mut self, id: ObjId, key: StrId, enumerable: bool) {
+        if enumerable {
+            self.non_enumerable.remove(&(id, key));
+        } else {
+            self.non_enumerable.insert((id, key));
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn is_enumerable(&self, id: ObjId, key: StrId) -> bool {
+        !self.non_enumerable.contains(&(id, key))
     }
 
     /// Array backing slice if object is an array.

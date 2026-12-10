@@ -308,6 +308,20 @@ impl Vm {
                 Value::Str(self.heap.intern(&value.format(&self.heap)))
             };
         }
+        if id == 517 {
+            let Value::Obj(object) = this_val else {
+                return Value::Bool(false);
+            };
+            let name = args
+                .first()
+                .map_or_else(String::new, |value| value.format(&self.heap));
+            let key = self.heap.intern(&name);
+            return Value::Bool(
+                self.heap
+                    .object(object)
+                    .is_some_and(|obj| self.heap.shape(obj.shape).props.contains_key(&key)),
+            );
+        }
         if (125..=140).contains(&id) {
             return math_builtin(&mut self.heap, id, args);
         }
@@ -441,7 +455,12 @@ impl Vm {
                         })
                         .unwrap_or_default();
                     props.sort_unstable_by_key(|(slot, _)| *slot);
-                    keys.extend(props.into_iter().map(|(_, key)| Value::Str(key)));
+                    keys.extend(
+                        props
+                            .into_iter()
+                            .filter(|(_, key)| self.heap.is_enumerable(id, *key))
+                            .map(|(_, key)| Value::Str(key)),
+                    );
                 }
                 Value::Obj(self.heap.alloc_array(keys))
             }

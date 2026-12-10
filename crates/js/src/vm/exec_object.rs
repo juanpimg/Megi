@@ -113,6 +113,12 @@ pub(super) fn install_proto_builtins(heap: &mut Heap, global_obj: ObjId) {
 /// Applies one property descriptor, installing an accessor when `get`/`set`
 /// are present or a data value otherwise (ECMA-262 §6.2.4).
 fn define_one(heap: &mut Heap, oid: ObjId, key: StrId, did: ObjId) {
+    let enumerable_key = heap.intern("enumerable");
+    let enumerable = heap
+        .get_prop(did, enumerable_key)
+        .map(|(value, _)| value.to_bool(heap))
+        .unwrap_or(false);
+    heap.set_enumerable(oid, key, enumerable);
     let get_key = heap.intern("get");
     let set_key = heap.intern("set");
     let val_key = heap.intern("value");

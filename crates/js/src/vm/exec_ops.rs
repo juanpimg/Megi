@@ -293,6 +293,9 @@ impl Vm {
                         })
                         .unwrap_or_default();
                     for (key, value) in properties {
+                        if !self.heap.is_enumerable(source, key) {
+                            continue;
+                        }
                         let value = if let Value::Accessor(accessor) = value {
                             let resolved = self.invoke_getter(accessor, Value::Obj(source));
                             if let Some(error) = self.last_error.take() {
@@ -617,6 +620,8 @@ impl Vm {
                         chunk.ic_slots[ic_idx as usize].slot = slot;
                     }
                     found
+                } else if self.heap.get_str(key) == "hasOwnProperty" {
+                    Value::NativeFunc(517)
                 } else {
                     self.stats.ic_misses += 1;
                     Value::Undefined
