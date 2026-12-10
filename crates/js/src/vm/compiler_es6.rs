@@ -183,6 +183,7 @@ fn expr_has_nested_func(expr: &Expr) -> bool {
     match expr {
         Expr::Func(_) | Expr::Class { .. } => true,
         Expr::Spread(inner) => expr_has_nested_func(inner),
+        Expr::Yield(value) => value.as_deref().is_some_and(expr_has_nested_func),
         Expr::ObjectComputed { key, value } => {
             expr_has_nested_func(key) || expr_has_nested_func(value)
         }

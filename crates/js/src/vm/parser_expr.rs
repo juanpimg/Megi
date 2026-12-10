@@ -357,6 +357,18 @@ impl<'a> Parser<'a> {
                 self.parse_template_literal(tok.span)
             }
             TokenKind::Super => self.parse_super_expr(),
+            TokenKind::Ident if self.slice(self.cur.span) == "yield" => {
+                self.advance()?;
+                let value = if matches!(
+                    self.cur.kind,
+                    TokenKind::Semi | TokenKind::RBrace | TokenKind::Comma | TokenKind::Eof
+                ) {
+                    None
+                } else {
+                    Some(Box::new(self.parse_expr(1)?))
+                };
+                Ok(Expr::Yield(value))
+            }
             TokenKind::Ident => {
                 if self.at_async_function()? {
                     return Ok(Expr::Func(self.parse_async_function(true)?));

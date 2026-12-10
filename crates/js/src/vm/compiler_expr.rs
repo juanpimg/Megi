@@ -50,6 +50,24 @@ impl<'a> Compiler<'a> {
                 });
                 self.chunk.emit(Op::Move { dst, src: object });
             }
+            Expr::Yield(value) => {
+                if let Some(value) = value {
+                    let src = self.alloc_temp();
+                    self.compile_expr_into(value, src)?;
+                    let callee = self.alloc_temp();
+                    let idx = self.chunk.add_const(super::value::Value::NativeFunc(531));
+                    self.chunk.emit(Op::LoadConst { dst: callee, idx });
+                    self.chunk.emit(Op::Call {
+                        dst,
+                        callee,
+                        this_reg: src,
+                        arg_start: src,
+                        arg_count: 1,
+                    });
+                } else {
+                    self.chunk.emit(Op::LoadUndef(dst));
+                }
+            }
             Expr::Spread(inner) => self.compile_strict_ref(inner, dst)?,
             Expr::OptionalMember { object, prop } => {
                 let obj = self.alloc_temp();

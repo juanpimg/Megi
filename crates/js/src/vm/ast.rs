@@ -258,6 +258,8 @@ pub enum Expr {
         object: Box<Expr>,
         index: Box<Expr>,
     },
+    /// Generator yield expression (ECMA-262 §14.4).
+    Yield(Option<Box<Expr>>),
     /// Optional call (`fn?.(args)`).
     OptionalCall {
         callee: Box<Expr>,
