@@ -21,6 +21,7 @@ impl Vm {
                 self.regs[base + dst as usize] = self.regs[base + src as usize];
             }
             Op::LoadThis(dst) => self.regs[base + dst as usize] = frame.this_val,
+            Op::LoadNewTarget(dst) => self.regs[base + dst as usize] = frame.new_target,
             Op::GetGlobal { dst, name } => self.exec_get_var(frame, dst, name),
             Op::GetGlobalStrict { dst, name } => self.exec_get_var_strict(frame, dst, name)?,
             Op::SetGlobal { name, src } => self.exec_set_var(frame, name, src),
@@ -274,6 +275,7 @@ impl Vm {
             Op::OptionalCall {
                 dst,
                 callee,
+                this_reg,
                 arg_start,
                 arg_count,
             } => {
@@ -283,7 +285,7 @@ impl Vm {
                 ) {
                     self.regs[base + dst as usize] = Value::Undefined;
                 } else {
-                    self.exec_call(base, dst, callee, 0, arg_start, arg_count)?;
+                    self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?;
                 }
             }
             Op::SpreadArray { dst, src } => {
@@ -634,6 +636,7 @@ impl Vm {
                 self.drain_pending_callbacks();
                 Ok(())
             }
+            Value::NativeFunc(262) => self.exec_reflect_construct(base, dst, arg_start, arg_count),
             Value::NativeFunc(id) => {
                 let res = self.call_native(id, this_val, args_begin, argc);
                 self.regs[base + dst as usize] = res;

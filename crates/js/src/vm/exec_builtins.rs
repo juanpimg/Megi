@@ -130,6 +130,9 @@ impl Vm {
         self.heap
             .set_prop(self.global_obj, function_key, Value::Obj(function_ctor));
         let reflect = self.heap.alloc_object(None);
+        let reflect_construct = self.heap.intern("construct");
+        self.heap
+            .set_prop(reflect, reflect_construct, Value::NativeFunc(262));
         let reflect_key = self.heap.intern("Reflect");
         self.heap
             .set_prop(self.global_obj, reflect_key, Value::Obj(reflect));

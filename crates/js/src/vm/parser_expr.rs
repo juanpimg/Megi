@@ -104,6 +104,18 @@ impl<'a> Parser<'a> {
 
     fn parse_new(&mut self) -> Result<Expr, VmError> {
         self.advance()?;
+        // ES2015 §12.3.8.1: `new.target` is a MetaProperty, not a constructor call.
+        if self.cur.kind == TokenKind::Dot {
+            self.advance()?;
+            let tok = self.expect(TokenKind::Ident)?;
+            if self.slice(tok.span) != "target" {
+                return Err(VmError::Syntax {
+                    message: "expected 'target' after 'new.'".to_owned(),
+                    offset: tok.span.start,
+                });
+            }
+            return Ok(Expr::NewTarget);
+        }
         let mut callee = self.parse_primary()?;
         loop {
             if self.cur.kind == TokenKind::Dot {

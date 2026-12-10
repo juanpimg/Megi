@@ -213,6 +213,7 @@ fn expr_has_nested_func(expr: &Expr) -> bool {
         | Expr::Str(_)
         | Expr::Ident(_)
         | Expr::This
+        | Expr::NewTarget
         | Expr::SuperMember { .. }
         | Expr::Update { .. } => false,
     }

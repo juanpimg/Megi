@@ -9,6 +9,7 @@ pub mod bytecode;
 pub mod compiler;
 mod compiler_es6;
 mod compiler_expr;
+mod compiler_optional;
 mod compiler_stmt;
 mod dom_browser_apis;
 mod dom_events;

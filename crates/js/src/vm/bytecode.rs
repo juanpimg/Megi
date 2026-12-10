@@ -123,6 +123,8 @@ pub enum Op {
         src: u16,
     },
     LoadThis(u16),
+    /// `new.target` of the current call (undefined outside constructors).
+    LoadNewTarget(u16),
 
     GetGlobal {
         dst: u16,
@@ -317,6 +319,8 @@ pub enum Op {
     OptionalCall {
         dst: u16,
         callee: u16,
+        /// `this` for the call: the member base, or the frame's `this` for `super`.
+        this_reg: u16,
         arg_start: u16,
         arg_count: u8,
     },

@@ -278,6 +278,7 @@ impl Vm {
             env: captured_env,
             func_id: Some(func_id),
             construct_obj: None,
+            new_target: Value::Undefined,
             arguments: Some({
                 let mut all = bound_args.clone();
                 all.extend_from_slice(call_args);
@@ -425,7 +426,13 @@ impl Vm {
         };
         let begin = frame.base + arg_start as usize;
         let args = self.regs[begin..begin + arg_count as usize].to_vec();
-        self.push_func_frame(frame.base, dst, super_id, frame.this_val, &args)
+        self.push_func_frame(frame.base, dst, super_id, frame.this_val, &args)?;
+        // ECMA-262 §9.2.2: a `super()` call keeps the derived constructor's
+        // `new.target` instead of replacing it with the parent constructor.
+        if let Some(callee_frame) = self.frames.last_mut() {
+            callee_frame.new_target = frame.new_target;
+        }
+        Ok(())
     }
 
     pub(super) fn exec_super_get(&mut self, frame: CallFrame, dst: u16, key: StrId) {

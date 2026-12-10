@@ -59,6 +59,8 @@ pub(super) struct CallFrame {
     pub(super) env: Option<ObjId>,
     pub(super) func_id: Option<FuncId>,
     pub(super) construct_obj: Option<ObjId>,
+    /// `new.target` for this call (ECMA-262 §10.2.2), undefined for plain calls.
+    pub(super) new_target: Value,
     /// Full argument list for the `arguments` object (ECMA-262 §10.4.4).
     pub(super) arguments: Option<ObjId>,
 }
@@ -183,6 +185,7 @@ impl Vm {
             env: None,
             func_id: None,
             construct_obj: None,
+            new_target: Value::Undefined,
             arguments: None,
         });
         self.run_loop()
@@ -278,6 +281,7 @@ impl Vm {
             if let Some(obj) = frame.construct_obj {
                 roots.push(Value::Obj(obj));
             }
+            roots.push(frame.new_target);
             if let Some(fid) = frame.func_id {
                 roots.push(Value::Func(fid));
             }
@@ -425,6 +429,7 @@ impl Vm {
             env: captured_env,
             func_id: Some(func_id),
             construct_obj: None,
+            new_target: Value::Undefined,
             arguments: None,
         });
         while self.frames.len() > caller_depth {

@@ -178,6 +178,8 @@ pub enum Expr {
     Str(String),
     Ident(String),
     This,
+    /// `new.target` meta-property (ES2015 §12.3.8.1).
+    NewTarget,
     Unary {
         op: UnaryOp,
         expr: Box<Expr>,

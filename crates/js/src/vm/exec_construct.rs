@@ -86,6 +86,7 @@ impl Vm {
                     env: captured_env,
                     func_id: Some(func_id),
                     construct_obj: Some(this_obj),
+                    new_target: callee,
                     arguments: Some(
                         self.heap
                             .alloc_array(self.regs[args_begin..args_begin + argc].to_vec()),
@@ -98,6 +99,73 @@ impl Vm {
                 other.typeof_str()
             ))),
         }
+    }
+
+    /// `Reflect.construct(target, argumentsList[, newTarget])` (ECMA-262 §26.1.2):
+    /// runs `target` as a constructor whose `new.target` is `newTarget`, with the
+    /// fresh object's prototype taken from `newTarget.prototype`.
+    pub(super) fn exec_reflect_construct(
+        &mut self,
+        base: usize,
+        dst: u16,
+        arg_start: u16,
+        arg_count: u8,
+    ) -> Result<(), VmError> {
+        let args_begin = base + arg_start as usize;
+        let argc = arg_count as usize;
+        let target = self
+            .regs
+            .get(args_begin)
+            .copied()
+            .unwrap_or(Value::Undefined);
+        let args = match self.regs.get(args_begin + 1).copied() {
+            Some(Value::Obj(list)) if argc > 1 => self
+                .heap
+                .array_elements(list)
+                .map_or_else(Vec::new, <[Value]>::to_vec),
+            _ => Vec::new(),
+        };
+        let new_target = if argc > 2 {
+            self.regs[args_begin + 2]
+        } else {
+            target
+        };
+        let Value::Func(func_id) = target else {
+            if let Some(marker) = self.marked_constructor(target) {
+                let result = self.construct_builtin(marker, &args);
+                self.regs[base + dst as usize] = result;
+                return Ok(());
+            }
+            return Err(VmError::Type(
+                "Reflect.construct target is not a constructor".to_owned(),
+            ));
+        };
+        // GetPrototypeFromConstructor (§10.1.13): read `newTarget.prototype`.
+        let prototype = match new_target {
+            Value::Func(id) => Some(self.heap.ensure_function_prototype(id)),
+            Value::Obj(id) => {
+                let key = self.heap.intern("prototype");
+                match self.heap.get_prop(id, key).map(|(value, _)| value) {
+                    Some(Value::Obj(proto)) => Some(proto),
+                    _ => None,
+                }
+            }
+            _ => {
+                return Err(VmError::Type(
+                    "Reflect.construct newTarget is not a constructor".to_owned(),
+                ));
+            }
+        };
+        self.ensure_heap_budget()?;
+        let this_obj = self.heap.alloc_object(prototype);
+        self.push_func_frame(base, dst, func_id, Value::Obj(this_obj), &args)?;
+        if let Some(frame) = self.frames.last_mut() {
+            // A bound target must not override the constructed `this`.
+            frame.this_val = Value::Obj(this_obj);
+            frame.construct_obj = Some(this_obj);
+            frame.new_target = new_target;
+        }
+        Ok(())
     }
 
     /// ECMA-262 §19/§22: creates the object for `Object`, `Array` and

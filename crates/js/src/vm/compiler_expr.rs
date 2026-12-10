@@ -27,18 +27,7 @@ impl<'a> Compiler<'a> {
                 self.chunk.emit(Op::OptionalGetIndex { dst, obj, idx });
             }
             Expr::OptionalCall { callee, args } => {
-                let callee_reg = self.alloc_temp();
-                self.compile_expr_into(callee, callee_reg)?;
-                let arg_start = self.alloc_consecutive(args.len() as u16);
-                for (i, arg) in args.iter().enumerate() {
-                    self.compile_expr_into(arg, arg_start + i as u16)?;
-                }
-                self.chunk.emit(Op::OptionalCall {
-                    dst,
-                    callee: callee_reg,
-                    arg_start,
-                    arg_count: args.len() as u8,
-                });
+                self.compile_optional_call(callee, args, dst)?;
             }
             Expr::Null => {
                 self.chunk.emit(Op::LoadNull(dst));
@@ -66,6 +55,9 @@ impl<'a> Compiler<'a> {
             Expr::Ident(name) => self.load_ident_into(name, dst),
             Expr::This => {
                 self.chunk.emit(Op::LoadThis(dst));
+            }
+            Expr::NewTarget => {
+                self.chunk.emit(Op::LoadNewTarget(dst));
             }
             Expr::Unary { op, expr } => self.compile_unary(*op, expr, dst)?,
             Expr::Binary { op, lhs, rhs } => self.compile_binary(*op, lhs, rhs, dst)?,
