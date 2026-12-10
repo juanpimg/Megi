@@ -237,7 +237,7 @@ impl VmHost for WebDomHost {
                 }
                 Value::Undefined
             }
-            id @ 433..=443 => super::dom_browser_apis::handle_browser_api(
+            id @ 433..=444 => super::dom_browser_apis::handle_browser_api(
                 id,
                 this_val,
                 args,

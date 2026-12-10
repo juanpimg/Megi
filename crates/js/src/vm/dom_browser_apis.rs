@@ -36,6 +36,7 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
     let ck = heap.intern("check");
     heap.set_prop(fonts, ck, Value::NativeFunc(440));
     install_accessor(heap, fonts, "size", Some(441), None);
+    install_accessor(heap, fonts, "status", Some(444), None);
     let ready_p = fulfilled(Value::Obj(fonts), heap);
     let rdy_k = heap.intern("ready");
     heap.set_prop(fonts, rdy_k, ready_p);
@@ -46,7 +47,7 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
     install_accessor(heap, doc_obj, "currentScript", Some(443), None);
 }
 
-/// Dispatches native ids `433..=443`.
+/// Dispatches native ids `433..=444`.
 pub(super) fn handle_browser_api(
     id: u16,
     this_val: Value,
@@ -96,6 +97,10 @@ pub(super) fn handle_browser_api(
         439 => register_service_worker(args, state, heap),
         440 => check_font(args, state, heap),
         441 => font_count(state),
+        // CSS Font Loading §3.4: this engine loads fonts synchronously on the
+        // pipeline stage, so an empty (or fully resolved) set is never pending
+        // — `status` is "loaded" from construction, as is `fonts.ready`.
+        444 => Value::Str(heap.intern("loaded")),
         442 | 443 => {
             let (nid, node_proto) = {
                 let st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -241,13 +246,17 @@ fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) 
     let family = spec.split_whitespace().last().unwrap_or(&spec);
     #[cfg(any(feature = "js", feature = "native-vm"))]
     let ok = {
+        // CSS Font Loading §3.4 `check()`: true when no font in the list is
+        // still loading. A family that was never declared with @font-face is
+        // not pending (browsers return true for unknown families); a declared
+        // family that did not become available is.
         let fp = state
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .font
             .clone();
-        fp.is_some_and(|p| {
-            (p.available)(family) || (p.declared)().iter().any(|d| d.family == family)
+        fp.is_none_or(|p| {
+            (p.available)(family) || !(p.declared)().iter().any(|d| d.family == family)
         })
     };
     #[cfg(not(any(feature = "js", feature = "native-vm")))]
