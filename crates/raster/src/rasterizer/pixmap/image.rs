@@ -47,6 +47,38 @@ impl Pixmap {
 
         let image_width = image.width as f32;
         let image_height = image.height as f32;
+        // Integer-aligned 1:1 draw: bilinear sampling at exact pixel centres returns
+        // the source pixel unchanged (or a transparent skip), so copy it directly.
+        // This is the common case for a screenshot or an unscaled SVG/image and avoids
+        // four checked pixel lookups plus the f32 interpolation per pixel.
+        if rect.width == image_width
+            && rect.height == image_height
+            && rect.x.fract() == 0.0
+            && rect.y.fract() == 0.0
+            && x0f == rect.x
+            && y0f == rect.y
+            && x1f == rect.x + rect.width
+            && y1f == rect.y + rect.height
+        {
+            let stride = self.width as usize;
+            let image_stride = image.width as usize * 4;
+            let source_x = ix0 as usize - rect.x as usize;
+            let source_y = iy0 as usize - rect.y as usize;
+            for y in iy0..iy1 {
+                let row = y as usize * stride;
+                let source_row = (source_y + (y - iy0) as usize) * image_stride + source_x * 4;
+                for x in ix0..ix1 {
+                    let offset = source_row + (x - ix0) as usize * 4;
+                    let pixel = &image.data[offset..offset + 4];
+                    if pixel[3] == 0 {
+                        continue;
+                    }
+                    let src = Color::new(pixel[0], pixel[1], pixel[2], pixel[3]);
+                    self.pixels[row + x as usize] = blend_over(self.pixels[row + x as usize], src);
+                }
+            }
+            return;
+        }
         let stride = self.width as usize;
         for y in iy0..iy1 {
             let py = y as f32;

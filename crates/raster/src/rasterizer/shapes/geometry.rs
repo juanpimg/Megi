@@ -103,10 +103,17 @@ pub(crate) fn bilinear_sample(image: &megi_display::RgbaImage, u: f32, v: f32) -
     let y1 = (y0 + 1).min(image.height - 1);
     let fx = u - x0 as f32;
     let fy = v - y0 as f32;
-    let p00 = image.pixel(x0, y0)?;
-    let p10 = image.pixel(x1, y0)?;
-    let p01 = image.pixel(x0, y1)?;
-    let p11 = image.pixel(x1, y1)?;
+    let stride = image.width as usize * 4;
+    let row0 = &image.data[y0 as usize * stride..(y0 as usize + 1) * stride];
+    let row1 = &image.data[y1 as usize * stride..(y1 as usize + 1) * stride];
+    let at = |row: &[u8], column: u32| -> [u8; 4] {
+        let start = column as usize * 4;
+        [row[start], row[start + 1], row[start + 2], row[start + 3]]
+    };
+    let p00 = at(row0, x0);
+    let p10 = at(row0, x1);
+    let p01 = at(row1, x0);
+    let p11 = at(row1, x1);
     // #1718: interpolate premultiplied samples. Interpolating straight RGBA
     // darkens a colour towards the RGB of a fully transparent neighbour,
     // leaving a halo once the result is composited.
@@ -131,10 +138,13 @@ pub(crate) fn bilinear_sample(image: &megi_display::RgbaImage, u: f32, v: f32) -
     }
     let alpha = blended[3];
     let mut out = [0u8; 4];
-    out[3] = alpha.round().clamp(0.0, 255.0) as u8;
+    // `round` lowers to libm on baseline x86-64; every input here is clamped to a
+    // non-negative range, where `(x + 0.5) as u8` is the same result.
+    out[3] = (alpha.clamp(0.0, 255.0) + 0.5) as u8;
     if alpha > 0.5 {
         for channel in 0..3 {
-            out[channel] = (blended[channel] * 255.0 / alpha).round().clamp(0.0, 255.0) as u8;
+            let value = (blended[channel] * 255.0 / alpha).clamp(0.0, 255.0);
+            out[channel] = (value + 0.5) as u8;
         }
     }
     Some(out)
@@ -313,5 +323,28 @@ mod bilinear_tests {
             sample[0] >= 250 && sample[3] > 0,
             "the colour must survive interpolation with a transparent neighbour: {sample:?}"
         );
+    }
+
+    #[test]
+    fn integer_sample_positions_return_the_source_pixels() {
+        // The 1:1 `draw_image` fast path assumes a sample at an exact pixel centre
+        // returns the source pixel (and transparent black for `a == 0`). Verify the
+        // premultiply/unpremultiply round trip for every alpha boundary.
+        let pixels: [[u8; 4]; 8] = [
+            [0, 0, 0, 0],
+            [9, 8, 7, 1],
+            [10, 20, 30, 2],
+            [40, 50, 60, 127],
+            [70, 80, 90, 128],
+            [200, 100, 50, 254],
+            [255, 255, 255, 255],
+            [255, 0, 0, 63],
+        ];
+        for (index, pixel) in pixels.iter().enumerate() {
+            let image = megi_display::RgbaImage::new(1, 1, pixel.to_vec()).expect("1x1 image");
+            let sample = bilinear_sample(&image, 0.0, 0.0).expect("sample");
+            let expected = if index == 0 { [0, 0, 0, 0] } else { *pixel };
+            assert_eq!(sample, expected, "pixel {index}");
+        }
     }
 }
