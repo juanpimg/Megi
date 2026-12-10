@@ -140,6 +140,10 @@ pub struct NativeHostState {
     pub(crate) media_store: super::dom_media::MediaStore,
     /// Decoded MSE payloads per media element.
     pub(crate) mse_store: super::dom_mse_store::MseStore,
+    /// WebGPU resource arena (buffers/shaders/pipelines/commands).
+    pub(super) webgpu: super::webgpu_store::WebGpuStore,
+    /// Performance execution profile: WebGPU adapter resolves non-null.
+    pub performance_profile: bool,
     /// Host media decode provider copied from the runtime (MSE appends).
     #[cfg(all(not(feature = "js"), feature = "native-vm"))]
     pub(crate) media_decode: Option<crate::native_vm_runtime::types::MediaDecodeProvider>,
@@ -256,6 +260,8 @@ impl NativeHostState {
             mse_store: super::dom_mse_store::MseStore::default(),
             #[cfg(all(not(feature = "js"), feature = "native-vm"))]
             media_decode: None,
+            webgpu: super::webgpu_store::WebGpuStore::default(),
+            performance_profile: false,
             #[cfg(any(feature = "js", feature = "native-vm"))]
             sw_pending_registrations: Vec::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]

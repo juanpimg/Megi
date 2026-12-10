@@ -153,7 +153,7 @@ impl Vm {
         // byte-backed objects whose identity is their bytes_kind tag, so
         // instanceof answers from the tag instead of a prototype chain.
         if let (Value::Obj(object), Value::NativeFunc(ctor_id)) = (lhs_value, rhs_value)
-            && (210..=214).contains(&ctor_id)
+            && ((210..=214).contains(&ctor_id) || (724..=727).contains(&ctor_id))
             && let Some(kind) = self
                 .heap
                 .object(object)
@@ -164,6 +164,10 @@ impl Vm {
                 211 => kind == super::typed_data::KIND_UINT8,
                 212 => kind == super::typed_data::KIND_UINT8_CLAMPED,
                 213 => kind == super::typed_data::KIND_INT32,
+                724 => kind == super::typed_data::KIND_UINT16,
+                725 => kind == super::typed_data::KIND_INT16,
+                726 => kind == super::typed_data::KIND_UINT32,
+                727 => kind == super::typed_data::KIND_INT8,
                 _ => kind == super::typed_data::KIND_FLOAT64,
             };
             self.regs[base + dst as usize] = Value::Bool(matches);

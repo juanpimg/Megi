@@ -241,7 +241,12 @@ impl JsRuntime {
             .current_script = node;
     }
 
-    pub fn set_performance_profile(&mut self, _enabled: bool) {}
+    pub fn set_performance_profile(&mut self, enabled: bool) {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .performance_profile = enabled;
+    }
 
     pub fn init_connected_frames(&mut self) {
         let doc_arc = self.inner.document();

@@ -6,6 +6,10 @@ pub(super) const KIND_UINT8: u8 = 1;
 pub(super) const KIND_UINT8_CLAMPED: u8 = 2;
 pub(super) const KIND_INT32: u8 = 3;
 pub(super) const KIND_FLOAT64: u8 = 4;
+pub(super) const KIND_UINT16: u8 = 5;
+pub(super) const KIND_INT16: u8 = 6;
+pub(super) const KIND_UINT32: u8 = 7;
+pub(super) const KIND_INT8: u8 = 8;
 
 /// Numeric value read from a `TypedArray` slot.
 #[derive(Clone, Copy, Debug)]
@@ -28,8 +32,9 @@ impl TypedElem {
 #[must_use]
 pub(super) const fn elem_size(kind: u8) -> usize {
     match kind {
-        KIND_INT32 => 4,
+        KIND_INT32 | KIND_UINT32 => 4,
         KIND_FLOAT64 => 8,
+        KIND_UINT16 | KIND_INT16 => 2,
         _ => 1,
     }
 }
@@ -59,6 +64,19 @@ pub(super) fn typed_get(bytes: &[u8], kind: u8, idx: usize) -> Option<TypedElem>
     let slice = bytes.get(offset..offset + stride)?;
     match kind {
         KIND_UINT8 | KIND_UINT8_CLAMPED => Some(TypedElem::Int(i32::from(slice[0]))),
+        KIND_INT8 => Some(TypedElem::Int(i32::from(i8::from_le_bytes([slice[0]])))),
+        KIND_UINT16 => {
+            let arr: [u8; 2] = slice.try_into().unwrap_or([0; 2]);
+            Some(TypedElem::Int(i32::from(u16::from_le_bytes(arr))))
+        }
+        KIND_INT16 => {
+            let arr: [u8; 2] = slice.try_into().unwrap_or([0; 2]);
+            Some(TypedElem::Int(i32::from(i16::from_le_bytes(arr))))
+        }
+        KIND_UINT32 => {
+            let arr: [u8; 4] = slice.try_into().unwrap_or([0; 4]);
+            Some(TypedElem::Int(u32::from_le_bytes(arr) as i32))
+        }
         KIND_INT32 => {
             let arr: [u8; 4] = slice.try_into().unwrap_or([0; 4]);
             Some(TypedElem::Int(i32::from_le_bytes(arr)))
@@ -96,6 +114,31 @@ pub(super) fn typed_set(bytes: &mut [u8], kind: u8, idx: usize, num: f64) {
             slice.copy_from_slice(&v.to_le_bytes());
         }
         KIND_FLOAT64 => slice.copy_from_slice(&num.to_le_bytes()),
+        KIND_INT8 => slice[0] = (num as i64) as i8 as u8,
+        KIND_UINT16 => {
+            let v = if num.is_finite() {
+                num as i64 as u16
+            } else {
+                0
+            };
+            slice.copy_from_slice(&v.to_le_bytes());
+        }
+        KIND_INT16 => {
+            let v = if num.is_finite() {
+                num as i64 as i16
+            } else {
+                0
+            };
+            slice.copy_from_slice(&v.to_le_bytes());
+        }
+        KIND_UINT32 => {
+            let v = if num.is_finite() {
+                num as i64 as u32
+            } else {
+                0
+            };
+            slice.copy_from_slice(&v.to_le_bytes());
+        }
         _ => {}
     }
 }

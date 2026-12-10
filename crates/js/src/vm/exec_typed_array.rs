@@ -3,8 +3,8 @@
 
 use super::heap::Heap;
 use super::typed_data::{
-    KIND_ARRAY_BUFFER, KIND_FLOAT64, KIND_INT32, KIND_UINT8, KIND_UINT8_CLAMPED, elem_size,
-    typed_get, typed_set,
+    KIND_ARRAY_BUFFER, KIND_FLOAT64, KIND_INT8, KIND_INT16, KIND_INT32, KIND_UINT8,
+    KIND_UINT8_CLAMPED, KIND_UINT16, KIND_UINT32, elem_size, typed_get, typed_set,
 };
 use super::value::{ObjId, Value};
 
@@ -17,6 +17,10 @@ pub(super) fn install_typed_array_builtins(heap: &mut Heap, global_obj: ObjId) {
         ("Uint8ClampedArray", 212),
         ("Int32Array", 213),
         ("Float64Array", 214),
+        ("Uint16Array", 724),
+        ("Int16Array", 725),
+        ("Uint32Array", 726),
+        ("Int8Array", 727),
     ] {
         let key = heap.intern(name);
         heap.set_prop(global_obj, key, Value::NativeFunc(id));
@@ -34,7 +38,8 @@ pub(super) fn typed_array_method(name: &str) -> Option<u16> {
     }
 }
 
-/// Dispatches `ArrayBuffer` (210), TypedArray constructors (211..=214), and methods (215..=217).
+/// Dispatches `ArrayBuffer` (210), TypedArray constructors (211..=214,
+/// 724..=727), and methods (215..=217).
 pub(super) fn typed_array_builtin(
     id: u16,
     this_val: Value,
@@ -49,11 +54,15 @@ pub(super) fn typed_array_builtin(
                 .min(16 * 1024 * 1024);
             Value::Obj(heap.alloc_bytes(vec![0_u8; len], KIND_ARRAY_BUFFER))
         }
-        211..=214 => {
+        211..=214 | 724..=727 => {
             let kind = match id {
                 211 => KIND_UINT8,
                 212 => KIND_UINT8_CLAMPED,
                 213 => KIND_INT32,
+                724 => KIND_UINT16,
+                725 => KIND_INT16,
+                726 => KIND_UINT32,
+                727 => KIND_INT8,
                 _ => KIND_FLOAT64,
             };
             construct_typed(kind, args, heap)

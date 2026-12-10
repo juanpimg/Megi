@@ -38,6 +38,7 @@ mod dom_shadow;
 mod dom_upgrade;
 mod dom_vm_host;
 mod dom_web_apis;
+mod dom_webgpu;
 pub mod exec;
 mod exec_array;
 mod exec_async;
@@ -70,6 +71,8 @@ mod typed_data;
 pub mod value;
 pub(super) mod wasm_exec;
 pub(super) mod wasm_interp;
+pub(super) mod webgpu_store;
+pub(super) mod webgpu_wgsl;
 
 pub use dom_events::UiEventFields;
 pub use dom_host_state::{ListenerTarget, NativeHostState, prop_by_name};

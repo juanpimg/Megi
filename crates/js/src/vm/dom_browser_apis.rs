@@ -49,6 +49,7 @@ pub(super) fn install_browser_apis(heap: &mut Heap, global_obj: ObjId, doc_obj: 
     heap.set_prop(nav, swk, Value::Obj(sw));
     let nk = heap.intern("navigator");
     heap.set_prop(global_obj, nk, Value::Obj(nav));
+    super::webgpu_store::install_webgpu(heap, global_obj, nav);
 
     let fonts = heap.alloc_object(None);
     let ck = heap.intern("check");

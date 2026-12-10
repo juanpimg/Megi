@@ -25,7 +25,7 @@ impl Vm {
             return Ok(());
         }
         match callee {
-            Value::NativeFunc(id @ 210..=214) => {
+            Value::NativeFunc(id @ (210..=214 | 724..=727)) => {
                 let args = self.regs[args_begin..args_begin + argc].to_vec();
                 let res = super::exec_typed_array::typed_array_builtin(
                     id,

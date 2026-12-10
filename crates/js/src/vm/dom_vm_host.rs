@@ -366,6 +366,9 @@ impl VmHost for WebDomHost {
                     .unwrap_or_else(PoisonError::into_inner)
                     .now_ms as f64,
             ),
+            id @ (700..=721) => {
+                super::dom_webgpu::handle_webgpu_api(id, this_val, args, &self.host_state, vm)
+            }
             id @ (680..=695) => super::dom_media_api::handle_media_api(
                 id,
                 this_val,
