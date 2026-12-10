@@ -636,12 +636,15 @@ fn mutation_observer_reobserve_after_disconnect_still_delivers() {
 }
 
 #[test]
-fn when_defined_resolves_with_the_constructor() {
+fn when_defined_resolves_with_undefined_per_spec() {
+    // WHATWG HTML §4.13.11 (and WPT CustomElementRegistry): whenDefined
+    // promises resolve with undefined, both pending-at-define and
+    // already-defined.
     let mut runtime = megi_js::JsRuntime::new().expect("runtime");
     runtime
         .eval(
             "globalThis.__got = 'pending'; \
-             customElements.whenDefined('x-foo').then(function (c) { globalThis.__got = c.name; }); \
+             customElements.whenDefined('x-foo').then(function (c) { globalThis.__got = String(c); }); \
              class XFoo {} \
              customElements.define('x-foo', XFoo);",
             "t",
@@ -649,22 +652,20 @@ fn when_defined_resolves_with_the_constructor() {
         .expect("whenDefined script");
     runtime.run_microtasks().expect("microtasks");
     assert_eq!(
-        runtime.eval("globalThis.__got", "t").expect("ctor name"),
-        "XFoo"
+        runtime.eval("globalThis.__got", "t").expect("resolved value"),
+        "undefined"
     );
-    // Already-defined names resolve immediately with the constructor too.
-    let out = runtime
+    runtime
         .eval(
             "globalThis.__got2 = 'pending'; \
-             customElements.whenDefined('x-foo').then(function (c) { globalThis.__got2 = c.name; });",
+             customElements.whenDefined('x-foo').then(function (c) { globalThis.__got2 = String(c); });",
             "t",
         )
         .expect("whenDefined again");
-    let _ = out;
     runtime.run_microtasks().expect("microtasks");
     assert_eq!(
-        runtime.eval("globalThis.__got2", "t").expect("ctor name2"),
-        "XFoo"
+        runtime.eval("globalThis.__got2", "t").expect("resolved value2"),
+        "undefined"
     );
 }
 
