@@ -1,0 +1,177 @@
+//! `ToPrimitive` and `+` coercion for the native VM.
+//!
+//! Split out of `exec_builtins.rs`, which is over the AGENTS.md §4 size cap.
+//! Normative references: ECMA-262 §7.1.1 (`ToPrimitive`), §7.1.1.1
+//! (`OrdinaryToPrimitive`) and §13.15.3
+//! (`ApplyStringOrNumericBinaryOperator`).
+
+use super::super::exec::Vm;
+use super::super::exec_collections::error_builtin;
+use super::super::token::VmError;
+use super::super::value::Value;
+
+impl Vm {
+    /// ECMA-262 §7.1.1 `ToPrimitive(input)` with no preferred type. The only
+    /// caller is the `+` operator, which passes no hint.
+    fn primitive_of(&mut self, value: Value) -> Result<Value, VmError> {
+        let Value::Obj(id) = value else {
+            return Ok(value);
+        };
+        if self.is_symbol(value) {
+            // A Symbol object's ToPrimitive yields the symbol primitive via
+            // Symbol.prototype.valueOf. The VM represents symbols as marked
+            // objects, so the marked object *is* our symbol primitive.
+            return Ok(value);
+        }
+        match self.heap.find_prop_name(id, "__megiToPrimitive") {
+            Some(Value::Func(func)) => {
+                // §7.1.1 step 6: `Call(exoticToPrim, input, «hint»)`.
+                let hint = Value::Str(self.heap.intern("default"));
+                let result = self.call_callback_with_this(func, value, vec![hint]);
+                if self.call_aborted() {
+                    return Ok(Value::Undefined);
+                }
+                if self.is_primitive(result) {
+                    return Ok(result);
+                }
+                // §7.1.1 step 6.d: an object result from @@toPrimitive throws.
+                return Err(self.type_error_value("Cannot convert object to primitive value"));
+            }
+            Some(Value::NativeFunc(native_id)) => {
+                let result = self.call_native(native_id, value, 0, 0);
+                if self.call_aborted() {
+                    return Ok(Value::Undefined);
+                }
+                if self.is_primitive(result) {
+                    return Ok(result);
+                }
+                return Err(self.type_error_value("Cannot convert object to primitive value"));
+            }
+            Some(Value::Undefined | Value::Null) | None => {}
+            // §7.1.1 step 5: GetMethod rejects a non-callable @@toPrimitive.
+            Some(_) => return Err(self.type_error_value("@@toPrimitive is not a function")),
+        }
+        // §7.1.1 step 8: the "default" hint becomes "number", so §7.1.1.1
+        // tries `valueOf` before `toString`.
+        for name in ["valueOf", "toString"] {
+            let result = match self.heap.find_prop_name(id, name) {
+                Some(Value::Func(func)) => self.call_callback_with_this(func, value, Vec::new()),
+                Some(Value::NativeFunc(native_id)) => self.call_native(native_id, value, 0, 0),
+                _ => continue,
+            };
+            if self.call_aborted() {
+                return Ok(Value::Undefined);
+            }
+            if self.is_primitive(result) {
+                return Ok(result);
+            }
+        }
+        Err(self.type_error_value("Cannot convert object to primitive value"))
+    }
+
+    pub(crate) fn eval_add(&mut self, a: Value, b: Value) -> Result<Value, VmError> {
+        let a = self.primitive_of(a)?;
+        if self.call_aborted() {
+            return Ok(Value::Undefined);
+        }
+        let b = self.primitive_of(b)?;
+        if self.call_aborted() {
+            return Ok(Value::Undefined);
+        }
+        // §13.15.3: ToNumeric(Symbol) throws TypeError, and so does
+        // ToString(Symbol) on the concatenation path.
+        if self.is_symbol(a) || self.is_symbol(b) {
+            return Err(self.type_error_value("Cannot convert a Symbol value to a number"));
+        }
+        if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) {
+            let mut s = a.format(&self.heap);
+            s.push_str(&b.format(&self.heap));
+            return Ok(Value::Str(self.heap.intern(&s)));
+        }
+        if let (Value::Int(x), Value::Int(y)) = (a, b)
+            && let Some(sum) = x.checked_add(y)
+        {
+            return Ok(Value::Int(sum));
+        }
+        Ok(Value::from_f64(a.to_f64(&self.heap) + b.to_f64(&self.heap)))
+    }
+
+    /// True for ECMAScript primitives. Symbols are primitives represented by a
+    /// marked heap object (§6.1.5); every other object value is not primitive.
+    fn is_primitive(&self, value: Value) -> bool {
+        match value {
+            Value::Obj(id) => self.heap.find_prop_name(id, "__megiSymbol").is_some(),
+            _ => true,
+        }
+    }
+
+    fn is_symbol(&self, value: Value) -> bool {
+        match value {
+            Value::Obj(id) => self.heap.find_prop_name(id, "__megiSymbol").is_some(),
+            _ => false,
+        }
+    }
+
+    /// True when a nested call left an exception pending: the call was
+    /// abandoned and the VM dispatch loop will route the error (to a handler
+    /// or out of `eval`), so coercion must not continue or raise a second one.
+    fn call_aborted(&self) -> bool {
+        self.last_error.is_some()
+    }
+
+    fn type_error_value(&mut self, message: &str) -> VmError {
+        let message = Value::Str(self.heap.intern(message));
+        let error = error_builtin(91, Value::Undefined, &[message], &mut self.heap);
+        VmError::Thrown(error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn eval(vm: &mut Vm, source: &str) -> String {
+        vm.eval(source)
+            .map(|value| value.format(&vm.heap))
+            .unwrap_or_else(|error| format!("error: {error}"))
+    }
+
+    #[test]
+    fn symbol_to_primitive_receives_the_input_as_this_and_the_default_hint() {
+        let mut vm = Vm::new();
+        let log = eval(
+            &mut vm,
+            r#"
+            var log = '';
+            var holder = {};
+            holder[Symbol.toPrimitive] = function (hint) {
+                log += (this === holder) + ':' + hint;
+                return 1;
+            };
+            holder + 1;
+            log;
+            "#,
+        );
+        assert_eq!(log, "true:default");
+    }
+
+    #[test]
+    fn addition_stops_when_a_to_primitive_call_was_aborted() {
+        let mut vm = Vm::new();
+        let out = eval(
+            &mut vm,
+            r#"
+            var out = '';
+            var trace = '';
+            try {
+                ({valueOf: function () { trace += '1'; return Symbol('s'); }}) +
+                ({valueOf: function () { trace += '2'; throw 'boom'; }});
+            } catch (e) {
+                out = trace + ':' + e;
+            }
+            out;
+            "#,
+        );
+        assert_eq!(out, "12:boom");
+    }
+}
