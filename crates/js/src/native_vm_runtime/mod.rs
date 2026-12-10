@@ -33,6 +33,7 @@ pub struct JsRuntime {
     import_map: Option<ImportMap>,
     module_resolver: Option<ModuleResolver>,
     module_loader: Option<ModuleLoader>,
+    sw_caches: service_worker::SwCaches,
     virtual_now_ms: u64,
     last_error: Option<String>,
     last_event_error: Option<String>,
@@ -93,6 +94,7 @@ impl JsRuntime {
             media_decode: None,
             frame_loader: None,
             worker_loader: None,
+            sw_caches: service_worker::new_sw_caches(),
             workers: HashMap::new(),
             sandbox_flags: crate::host::SandboxFlags::default(),
             opaque_origin: false,
@@ -365,7 +367,12 @@ impl JsRuntime {
                 self.module_resolver.as_ref(),
                 self.module_loader.as_ref(),
             );
-            if drained == 0 {
+            let sw_drained = service_worker::drain_registrations(
+                &mut self.inner,
+                self.worker_loader.as_ref(),
+                &self.sw_caches,
+            );
+            if drained == 0 && sw_drained == 0 {
                 break;
             }
         }

@@ -46,6 +46,13 @@ pub(super) struct PendingFetch {
     pub signal: ObjId,
 }
 
+#[cfg(any(feature = "js", feature = "native-vm"))]
+pub(crate) struct SwPendingRegistration {
+    pub promise: ObjId,
+    pub url: String,
+    pub scope: String,
+}
+
 pub(super) struct XhrEntry {
     pub method: String,
     pub url: String,
@@ -124,6 +131,9 @@ pub struct NativeHostState {
     pub(super) signal_listeners: HashMap<ObjId, Vec<FuncId>>,
     /// Queued dialog toggle/close events for the microtask checkpoint.
     pub(super) pending_dialog_events: Vec<(NodeId, &'static str)>,
+    /// Pending `navigator.serviceWorker.register()` calls awaiting the
+    /// microtask checkpoint (worker evaluation happens there).
+    pub(crate) sw_pending_registrations: Vec<SwPendingRegistration>,
     /// Live WebAssembly instances keyed by their wrapper object id.
     pub(super) wasm_instances: HashMap<ObjId, super::wasm_interp::WasmInstance>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
@@ -235,6 +245,8 @@ impl NativeHostState {
             signal_listeners: HashMap::new(),
             pending_dialog_events: Vec::new(),
             wasm_instances: HashMap::new(),
+            #[cfg(any(feature = "js", feature = "native-vm"))]
+            sw_pending_registrations: Vec::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]
             intersection_configs: HashMap::new(),
             #[cfg(any(feature = "js", feature = "native-vm"))]

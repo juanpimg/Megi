@@ -397,7 +397,12 @@ impl JsRuntime {
             .sw_registrations
             .last()
             .cloned()?;
-        super::service_worker::try_navigation(&sw_url, self.worker_loader.as_ref(), url)
+        super::service_worker::try_navigation(
+            &sw_url,
+            self.worker_loader.as_ref(),
+            url,
+            &self.sw_caches,
+        )
     }
 
     pub fn seed_media_metadata(&mut self, node: NodeId, metadata: MediaMetadata) {

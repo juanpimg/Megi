@@ -46,7 +46,7 @@ pub(super) mod exec_json;
 mod exec_math;
 mod exec_object;
 mod exec_ops;
-mod exec_promise;
+pub(super) mod exec_promise;
 mod exec_regexp;
 mod exec_string;
 mod exec_typed_array;

@@ -116,7 +116,7 @@ fn property(value: Value, name: &str, heap: &Heap) -> Option<Value> {
 }
 
 /// Settlement of an object: `Some((value, rejected))` once settled.
-pub(super) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
+pub(crate) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
     let value = property(Value::Obj(id), "__value", heap)?;
     let rejected = property(Value::Obj(id), "__rejected", heap)
         .is_some_and(|value| matches!(value, Value::Bool(true)));
@@ -144,7 +144,7 @@ pub(super) fn rejected(value: Value, heap: &mut Heap) -> Value {
 }
 
 /// A fulfilled promise linked to `Promise.prototype`.
-pub(super) fn fulfilled(value: Value, vm: &mut Vm) -> Value {
+pub(crate) fn fulfilled(value: Value, vm: &mut Vm) -> Value {
     let promise = vm.new_pending_promise();
     vm.settle_promise(promise, value, false);
     Value::Obj(promise)

@@ -266,6 +266,70 @@ impl VmHost for WebDomHost {
                 }
                 Value::Undefined
             }
+            439 => {
+                // navigator.serviceWorker.register(): defer evaluation of
+                // the worker script to the microtask checkpoint (the
+                // drain runs the install event and settles this promise).
+                let raw_url = args
+                    .first()
+                    .map_or_else(String::new, |v| v.format(&vm.heap));
+                let (resolved_url, scope) = {
+                    #[cfg(any(feature = "js", feature = "native-vm"))]
+                    {
+                        let base = self
+                            .host_state
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .url
+                            .clone();
+                        let resolved = crate::host::resolve_url_against(&base, &raw_url);
+                        let scope = match args.get(1).copied() {
+                            Some(Value::Obj(opts)) => {
+                                super::dom_host_state::prop_by_name(opts, "scope", &vm.heap)
+                                    .map(|v| {
+                                        crate::host::resolve_url_against(&base, &v.format(&vm.heap))
+                                    })
+                                    .unwrap_or_else(|| {
+                                        resolved.rsplit_once('/').map_or_else(
+                                            || "/".to_owned(),
+                                            |(dir, _)| format!("{dir}/"),
+                                        )
+                                    })
+                            }
+                            _ => resolved
+                                .rsplit_once('/')
+                                .map_or_else(|| "/".to_owned(), |(dir, _)| format!("{dir}/")),
+                        };
+                        (resolved, scope)
+                    }
+                    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                    {
+                        (raw_url.clone(), "/".to_owned())
+                    }
+                };
+                #[cfg(any(feature = "js", feature = "native-vm"))]
+                {
+                    let mut st = self
+                        .host_state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner);
+                    st.sw_registrations.push(resolved_url.clone());
+                    let promise = vm.new_pending_promise();
+                    st.sw_pending_registrations.push(
+                        super::dom_host_state::SwPendingRegistration {
+                            promise,
+                            url: resolved_url,
+                            scope,
+                        },
+                    );
+                    Value::Obj(promise)
+                }
+                #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                {
+                    let _ = (resolved_url, scope);
+                    Value::Undefined
+                }
+            }
             id @ 433..=444 => super::dom_browser_apis::handle_browser_api(
                 id,
                 this_val,
