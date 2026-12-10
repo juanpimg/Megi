@@ -110,7 +110,40 @@ pub(super) fn dispatch_ui_event_from_state(
         (st.global_obj, st.doc_obj, st.node_proto, batches)
     };
 
-    let ev = vm.heap.alloc_object(None);
+    // The event object carries the interface prototype for its kind so
+    // `e instanceof KeyboardEvent` (etc.) holds in listeners.
+    let ev_proto_name = match extra {
+        UiEventFields::Keyboard { .. } => "KeyboardEvent",
+        UiEventFields::Input { .. } => "InputEvent",
+        UiEventFields::Focus => "FocusEvent",
+        UiEventFields::Composition { .. } => "CompositionEvent",
+        UiEventFields::Animation { .. } => "AnimationEvent",
+        UiEventFields::Transition { .. } => "TransitionEvent",
+        UiEventFields::Simple
+            if matches!(
+                event_type,
+                "click"
+                    | "dblclick"
+                    | "mousedown"
+                    | "mouseup"
+                    | "mousemove"
+                    | "mouseover"
+                    | "mouseout"
+                    | "mouseenter"
+                    | "mouseleave"
+                    | "contextmenu"
+            ) =>
+        {
+            "MouseEvent"
+        }
+        UiEventFields::Simple => "Event",
+    };
+    let ev_proto = super::dom_interfaces::proto_on(
+        &mut vm.heap,
+        node_proto,
+        &format!("__megiProto{ev_proto_name}"),
+    );
+    let ev = vm.heap.alloc_object(ev_proto);
     let target_val = match target {
         ListenerTarget::Window => Value::Obj(global_obj),
         ListenerTarget::Document => Value::Obj(doc_obj),

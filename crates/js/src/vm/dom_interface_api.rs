@@ -462,5 +462,30 @@ fn event_constructor(vm: &mut Vm, this_val: Value, args: &[Value]) -> Value {
         let key = vm.heap.intern(name);
         vm.heap.set_prop(obj, key, value);
     }
+    // Subclass init fields (KeyboardEvent.key, InputEvent.data, ...):
+    // copy any recognised dictionary members present on the init object.
+    if let Some(init_obj) = init {
+        for name in [
+            "key",
+            "code",
+            "ctrlKey",
+            "shiftKey",
+            "altKey",
+            "metaKey",
+            "repeat",
+            "data",
+            "inputType",
+            "relatedTarget",
+            "animationName",
+            "elapsedTime",
+            "propertyName",
+            "pseudoElement",
+        ] {
+            if let Some(value) = prop_by_name(init_obj, name, &vm.heap) {
+                let key = vm.heap.intern(name);
+                vm.heap.set_prop(obj, key, value);
+            }
+        }
+    }
     Value::Undefined
 }

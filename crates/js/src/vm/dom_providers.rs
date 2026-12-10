@@ -395,13 +395,35 @@ fn handle_history(
 ) -> Value {
     match id {
         394 | 395 => {
-            let st_json = args
-                .first()
-                .map_or_else(|| "null".to_owned(), |v| v.format(heap));
+            // History state is stored structured-cloned; the host provider
+            // observes its JSON serialization (mirrors the Boa binding).
+            let st_json = match args.first().copied() {
+                None | Some(Value::Undefined) => "null".to_owned(),
+                Some(v @ (Value::Obj(_) | Value::Str(_) | Value::Int(_) | Value::Num(_))) => {
+                    let parsed = super::exec_json::json_builtin(38, &[v], heap);
+                    parsed.format(heap)
+                }
+                Some(v) => v.format(heap),
+            };
             let next_url = args
                 .get(2)
                 .filter(|v| !matches!(v, Value::Undefined | Value::Null))
-                .map(|v| v.format(heap));
+                .map(|v| v.format(heap))
+                .map(|url| {
+                    #[cfg(any(feature = "js", feature = "native-vm"))]
+                    {
+                        let base = state
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .url
+                            .clone();
+                        crate::host::resolve_url_against(&base, &url)
+                    }
+                    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                    {
+                        url
+                    }
+                });
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             let target_url = next_url.clone().unwrap_or_else(|| st.url.clone());
             if id == 394 {
@@ -462,12 +484,16 @@ fn handle_history(
                 .len() as i32,
         ),
         400 => {
-            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-            let s = st
-                .history_stack
-                .get(st.history_index)
-                .map_or_else(|| "null".to_owned(), |(s, _)| s.clone());
-            Value::Str(heap.intern(&s))
+            // history.state returns the (structured-cloned) state value,
+            // reconstructed from its JSON serialization.
+            let s = {
+                let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.history_stack
+                    .get(st.history_index)
+                    .map_or_else(|| "null".to_owned(), |(s, _)| s.clone())
+            };
+            let json_value = Value::Str(heap.intern(&s));
+            super::exec_json::json_builtin(37, &[json_value], heap)
         }
         _ => Value::Undefined,
     }

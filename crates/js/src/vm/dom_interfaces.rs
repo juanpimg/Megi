@@ -263,6 +263,30 @@ pub(super) fn install_interfaces(
             install_accessor(heap, tag_proto, "noModule", Some(619), Some(620));
         }
     }
+    // UIEvent family (DOM §2.4): subclasses of Event whose prototypes host
+    // dispatch uses so `e instanceof KeyboardEvent` etc. hold for listeners.
+    let ui_event = heap.alloc_object(Some(event));
+    let focus_event = heap.alloc_object(Some(ui_event));
+    let input_event = heap.alloc_object(Some(ui_event));
+    let keyboard_event = heap.alloc_object(Some(ui_event));
+    let mouse_event = heap.alloc_object(Some(ui_event));
+    let composition_event = heap.alloc_object(Some(ui_event));
+    let animation_event = heap.alloc_object(Some(ui_event));
+    let transition_event = heap.alloc_object(Some(ui_event));
+    for (name, proto) in [
+        ("UIEvent", ui_event),
+        ("FocusEvent", focus_event),
+        ("InputEvent", input_event),
+        ("KeyboardEvent", keyboard_event),
+        ("MouseEvent", mouse_event),
+        ("CompositionEvent", composition_event),
+        ("AnimationEvent", animation_event),
+        ("TransitionEvent", transition_event),
+    ] {
+        install_interface(heap, global_obj, name, proto, Some((ID_EVENT_CTOR, None)));
+        let key = heap.intern(&format!("__megiProto{name}"));
+        heap.set_prop(node_proto, key, Value::Obj(proto));
+    }
     install_node_constants(heap, global_obj);
     protos
 }

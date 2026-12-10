@@ -212,9 +212,14 @@ fn host_providers_cssom_layout_viewport_media_storage_nav_and_cookies() {
         saved.lock().unwrap().as_slice(),
         [("token".into(), "next".into())]
     );
+    // pushState observes the JSON-serialized state and the URL resolved
+    // against the document URL, matching the Boa history binding.
     assert_eq!(
         nav_log.lock().unwrap().as_slice(),
-        ["push:s1:/step1", "assign:https://app.megi/next"]
+        [
+            "push:\"s1\":https://app.megi/step1",
+            "assign:https://app.megi/next"
+        ]
     );
     let surfaces = rt.canvas_surfaces();
     let surf = surfaces.get(&cv_id).expect("canvas surface");
