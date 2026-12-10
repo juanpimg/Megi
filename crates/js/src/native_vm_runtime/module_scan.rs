@@ -341,7 +341,7 @@ pub(crate) fn statements(source: &str) -> Vec<&str> {
 /// Replaces the `import.meta` meta-property (ECMA-262 §13.3.12) — including the whitespace
 /// the grammar allows around the dot — with the prelude binding that carries the host's
 /// import-meta object. Text inside strings, templates, regexes and comments is left alone.
-#[expect(dead_code, reason = "import.meta rewriting lands with dynamic imports")]
+#[allow(dead_code)]
 pub(crate) fn rewrite_import_meta(source: &str) -> String {
     let scan = scan(source);
     let src = source.as_bytes();
@@ -373,7 +373,7 @@ pub(crate) fn rewrite_import_meta(source: &str) -> String {
 }
 
 /// End offset of `import` + trivia + `.` + trivia + `meta` starting at `from`.
-#[expect(dead_code, reason = "import.meta rewriting lands with dynamic imports")]
+#[allow(dead_code)]
 fn import_meta_end(src: &[u8], from: usize) -> Option<usize> {
     let mut index = from;
     while src.get(index).is_some_and(|byte| is_whitespace(*byte)) {
