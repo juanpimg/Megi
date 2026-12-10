@@ -161,6 +161,14 @@ impl<'a> Parser<'a> {
         if self.cur.kind == TokenKind::Question && optional_punctuator {
             self.advance()?; // '?'
             self.advance()?; // '.'
+            // ECMA-262 §13.3: `?.` must be followed by an identifier, a
+            // bracketed index or an argument list -- never a template literal.
+            if self.cur.kind == TokenKind::Template {
+                return Err(VmError::Syntax {
+                    message: "template literal after optional chain punctuator".to_owned(),
+                    offset: self.cur.span.start,
+                });
+            }
             if self.cur.kind == TokenKind::LParen {
                 self.advance()?;
                 let mut args = Vec::new();
