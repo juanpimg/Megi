@@ -84,7 +84,7 @@ pub(super) fn install_web_apis(
     }
     // Wider camelCase surface (CSSOM §6.5.1): scripts such as GSAP write
     // `style.marginTop`, `style.transform`, ... Getter ids are 800+index,
-    // setter ids 900+index into STYLE_PROPS; handle_style maps them back.
+    // setter ids 1000+index into STYLE_PROPS; handle_style maps them back.
     install_accessor(heap, st_proto, "length", Some(613), None);
     for (idx, name) in STYLE_PROPS.iter().enumerate() {
         install_accessor(
@@ -92,7 +92,7 @@ pub(super) fn install_web_apis(
             st_proto,
             name,
             Some(800 + idx as u16),
-            Some(900 + idx as u16),
+            Some(1000 + idx as u16),
         );
     }
     (
@@ -245,7 +245,7 @@ pub(super) fn handle_web_api(
             Value::Obj(obj)
         }
         366..=370 => handle_class_list(id, this_val, args, doc, heap),
-        371..=375 | 501..=512 | 613 | 800..=859 | 900..=959 => {
+        371..=375 | 501..=512 | 613 | 800..=861 | 1000..=1061 => {
             super::dom_style::handle_style(id, this_val, args, doc, heap)
         }
         _ => Value::Undefined,

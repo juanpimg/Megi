@@ -11,8 +11,12 @@ use super::heap::Heap;
 use super::value::Value;
 
 /// Camel-case CSS properties reflected onto the style object beyond the six
-/// legacy accessors (ids 501..=512). Getter id = 800 + index, setter = 900 +
-/// index; `handle_style` converts the name to kebab-case for the attribute.
+/// legacy accessors (ids 501..=512). Getter id = 800 + index, setter =
+/// 1000 + index (960..=989 is the interface-constructor range, so setters
+/// cannot live at 900 + index for a 62-entry table); `handle_style`
+/// converts the name to kebab-case for the attribute.
+pub(super) const STYLE_GET_BASE: u16 = 800;
+pub(super) const STYLE_SET_BASE: u16 = 1000;
 pub(super) const STYLE_PROPS: &[&str] = &[
     "marginTop",
     "marginRight",
@@ -78,6 +82,9 @@ pub(super) const STYLE_PROPS: &[&str] = &[
     "outline",
 ];
 
+// Getter range 800..=861 and setter range 1000..=1061 must cover the table.
+const _: () = assert!(STYLE_PROPS.len() <= 62);
+
 fn style_prop_kebab(camel: &str) -> String {
     let mut out = String::with_capacity(camel.len() + 4);
     for ch in camel.chars() {
@@ -132,7 +139,7 @@ pub(super) fn handle_style(
         .collect();
     match id {
         613 => Value::Int(decls.len() as i32),
-        800..=859 => {
+        800..=861 => {
             let property = style_prop_kebab(STYLE_PROPS[(id - 800) as usize]);
             let found = decls
                 .iter()
@@ -141,8 +148,8 @@ pub(super) fn handle_style(
                 .map_or("", |(_, value)| value.as_str());
             Value::Str(heap.intern(found))
         }
-        900..=959 => {
-            let property = style_prop_kebab(STYLE_PROPS[(id - 900) as usize]);
+        1000..=1061 => {
+            let property = style_prop_kebab(STYLE_PROPS[(id - STYLE_SET_BASE) as usize]);
             let value = args.first().map_or_else(String::new, |v| v.format(heap));
             decls.retain(|(key, _)| key != &property);
             if !value.is_empty() {

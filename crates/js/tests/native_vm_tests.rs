@@ -519,6 +519,25 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn style_objectfit_and_outline_accessors_roundtrip() {
+    // STYLE_PROPS has 62 entries; getters/setters for the last ones
+    // (objectFit, outline) must dispatch instead of falling through.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var el = document.createElement('div'); \
+             el.style.objectFit = 'cover'; el.style.outline = '1px solid red'; \
+             [el.style.objectFit, el.style.outline, el.getAttribute('style')].join('|');",
+            "t",
+        )
+        .expect("style script");
+    assert_eq!(
+        out,
+        "cover|1px solid red|object-fit: cover; outline: 1px solid red;"
+    );
+}
+
+#[test]
 fn gc_keeps_host_timer_callback_closures_alive() {
     // The only reference to this closure (and its captured environment) is
     // the host timer queue; a collection between scheduling and firing
