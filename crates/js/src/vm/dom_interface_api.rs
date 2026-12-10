@@ -244,7 +244,21 @@ pub(super) fn handle_interface_api(
                 wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
             })
         }
-        ID_EVENT_COMPOSED_PATH => Value::Obj(vm.heap.alloc_array(Vec::new())),
+        ID_EVENT_COMPOSED_PATH => {
+            // DOM §3.2: the propagation path stashed by dispatch, empty
+            // outside dispatch.
+            let elements = if let Value::Obj(ev) = this_val {
+                super::dom_host_state::prop_by_name(ev, "__megiPath", &vm.heap)
+                    .and_then(|v| match v {
+                        Value::Obj(arr) => vm.heap.array_elements(arr).map(<[Value]>::to_vec),
+                        _ => None,
+                    })
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            Value::Obj(vm.heap.alloc_array(elements))
+        }
         ID_LOCAL_NAME_GET => {
             let name = node_from_value(this_val, &vm.heap)
                 .and_then(|nid| {

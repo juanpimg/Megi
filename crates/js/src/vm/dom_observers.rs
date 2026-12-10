@@ -27,6 +27,8 @@ pub(crate) struct MutationRegistration {
     pub subtree: bool,
     pub character_data: bool,
     pub attribute_filter: Vec<String>,
+    pub attribute_old_value: bool,
+    pub character_data_old_value: bool,
     pub attrs_snapshot: HashMap<NodeId, Vec<(String, String)>>,
     pub children_snapshot: HashMap<NodeId, Vec<NodeId>>,
     pub text_snapshot: HashMap<NodeId, String>,
@@ -102,10 +104,14 @@ fn poll_registration(
                         .map(|(_, v)| v.clone());
                     if old.as_ref() != Some(value) {
                         let name_id = vm.heap.intern(name);
-                        let old_val = old.map_or(Value::Null, |v| {
-                            let id = vm.heap.intern(&v);
-                            Value::Str(id)
-                        });
+                        let old_val = if reg.attribute_old_value {
+                            old.map_or(Value::Null, |v| {
+                                let id = vm.heap.intern(&v);
+                                Value::Str(id)
+                            })
+                        } else {
+                            Value::Null
+                        };
                         records.push(make_record(
                             vm,
                             doc,
@@ -122,7 +128,11 @@ fn poll_registration(
                 for (name, old) in &previous {
                     if !current.iter().any(|(n, _)| n == name) {
                         let name_id = vm.heap.intern(name);
-                        let old_id = vm.heap.intern(old);
+                        let old_val = if reg.attribute_old_value {
+                            Value::Str(vm.heap.intern(old))
+                        } else {
+                            Value::Null
+                        };
                         records.push(make_record(
                             vm,
                             doc,
@@ -131,7 +141,7 @@ fn poll_registration(
                             "attributes",
                             &[
                                 ("attributeName", Value::Str(name_id)),
-                                ("oldValue", Value::Str(old_id)),
+                                ("oldValue", old_val),
                             ],
                         ));
                     }
@@ -169,13 +179,48 @@ fn poll_registration(
                     };
                     let added_val = wrap_all(vm, &added);
                     let removed_val = wrap_all(vm, &removed);
+                    // Sibling anchors of the first change (DOM §4.4.1):
+                    // added nodes anchor in the current list, removals in
+                    // the previous snapshot.
+                    let prev_sib = added
+                        .first()
+                        .and_then(|first| current.iter().position(|c| c == first))
+                        .and_then(|i| if i > 0 { current.get(i - 1) } else { None })
+                        .or_else(|| {
+                            removed
+                                .first()
+                                .and_then(|first| previous.iter().position(|c| c == first))
+                                .and_then(|i| if i > 0 { previous.get(i - 1) } else { None })
+                        });
+                    let next_sib = added
+                        .last()
+                        .and_then(|last| current.iter().position(|c| c == last))
+                        .and_then(|i| current.get(i + 1))
+                        .or_else(|| {
+                            removed
+                                .last()
+                                .and_then(|last| previous.iter().position(|c| c == last))
+                                .and_then(|i| previous.get(i + 1))
+                        });
+                    let wrap_opt = |vm: &mut Vm, nid: Option<&NodeId>| {
+                        nid.map_or(Value::Null, |n| {
+                            wrap_node_in(doc, *n, node_proto, &mut vm.heap)
+                        })
+                    };
+                    let prev_val = wrap_opt(vm, prev_sib);
+                    let next_val = wrap_opt(vm, next_sib);
                     records.push(make_record(
                         vm,
                         doc,
                         node_proto,
                         node,
                         "childList",
-                        &[("addedNodes", added_val), ("removedNodes", removed_val)],
+                        &[
+                            ("addedNodes", added_val),
+                            ("removedNodes", removed_val),
+                            ("previousSibling", prev_val),
+                            ("nextSibling", next_val),
+                        ],
                     ));
                 }
             }
@@ -202,14 +247,18 @@ fn poll_registration(
             if let Some(previous) = reg.text_snapshot.get(&node)
                 && *previous != current
             {
-                let old_id = vm.heap.intern(previous);
+                let old_val = if reg.character_data_old_value {
+                    Value::Str(vm.heap.intern(previous))
+                } else {
+                    Value::Null
+                };
                 records.push(make_record(
                     vm,
                     doc,
                     node_proto,
                     node,
                     "characterData",
-                    &[("oldValue", Value::Str(old_id))],
+                    &[("oldValue", old_val)],
                 ));
             }
             reg.text_snapshot.insert(node, current);
@@ -293,6 +342,8 @@ pub(super) fn handle_observer_method(
                 subtree,
                 character_data,
                 attribute_filter,
+                attribute_old_value: opt_bool("attributeOldValue").unwrap_or(false),
+                character_data_old_value: opt_bool("characterDataOldValue").unwrap_or(false),
                 attrs_snapshot: HashMap::new(),
                 children_snapshot: HashMap::new(),
                 text_snapshot: HashMap::new(),

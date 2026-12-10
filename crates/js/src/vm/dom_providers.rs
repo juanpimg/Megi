@@ -170,10 +170,54 @@ fn read_cookie(state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
     Value::Str(heap.intern(&c))
 }
 
+/// RFC 6265 §5.3: storing a cookie upserts by name. The first segment is
+/// name=value (attributes after ';' never appear in the getter); an empty
+/// value with `Max-Age=0` deletes the entry.
+fn upsert_cookie(stored: &str, set_cookie: &str) -> String {
+    let (pair, attrs) = match set_cookie.split_once(';') {
+        Some((pair, attrs)) => (pair, attrs),
+        None => (set_cookie, ""),
+    };
+    let (name, value) = match pair.split_once('=') {
+        Some((name, value)) => (name.trim(), value.trim()),
+        None => (pair.trim(), ""),
+    };
+    if name.is_empty() && !set_cookie.is_empty() {
+        return stored.to_owned();
+    }
+    let expired = attrs.split(';').any(|attr| {
+        let attr = attr.trim().to_ascii_lowercase();
+        attr.strip_prefix("max-age=")
+            .and_then(|n| n.trim().parse::<i64>().ok())
+            .is_some_and(|n| n <= 0)
+    });
+    let mut entries: Vec<String> = stored
+        .split(';')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(ToOwned::to_owned)
+        .collect();
+    // Replace in place (position preserved) or append when new.
+    let existing = entries
+        .iter()
+        .position(|entry| entry.split('=').next().map(str::trim) == Some(name));
+    match (existing, expired) {
+        (Some(index), true) => {
+            entries.remove(index);
+        }
+        (Some(index), false) => {
+            entries[index] = format!("{name}={value}");
+        }
+        (None, false) => entries.push(format!("{name}={value}")),
+        (None, true) => {}
+    }
+    entries.join("; ")
+}
+
 fn write_cookie(arg: Option<&Value>, state: &Arc<Mutex<NativeHostState>>, heap: &Heap) -> Value {
     let v = arg.map_or_else(String::new, |x| x.format(heap));
     let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-    st.cookies = v.clone();
+    st.cookies = upsert_cookie(&st.cookies, &v);
     #[cfg(any(feature = "js", feature = "native-vm"))]
     if let Some(s) = st.cookie_set.clone() {
         let url = st.url.clone();

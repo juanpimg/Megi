@@ -746,6 +746,106 @@ fn uint32_array_reads_back_large_values() {
 }
 
 #[test]
+fn composed_path_reports_the_propagation_route() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var span = document.createElement('span'); \
+             var div = document.createElement('div'); \
+             div.appendChild(span); document.body.appendChild(div); \
+             globalThis.__ev = null; globalThis.__path = ''; \
+             span.addEventListener('click', function (e) { \
+               globalThis.__ev = e; \
+               globalThis.__path = e.composedPath().map(function (n) { return n === window ? 'win' : n.nodeName; }).join(','); \
+             }); \
+             span.dispatchEvent(new Event('click', { bubbles: true })); \
+             globalThis.__path + '|' + globalThis.__ev.composedPath().length;",
+            "t",
+        )
+        .expect("composedPath script");
+    assert_eq!(out, "SPAN,DIV,BODY,HTML,#document,win|0");
+}
+
+#[test]
+fn document_cookie_upserts_by_name() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("document.cookie = 'a=1'; document.cookie", "a=1"),
+        ("document.cookie = 'b=2'; document.cookie", "a=1; b=2"),
+        ("document.cookie = 'a=9'; document.cookie", "a=9; b=2"),
+        (
+            "document.cookie = 'c=3; Path=/'; document.cookie",
+            "a=9; b=2; c=3",
+        ),
+        (
+            "document.cookie = 'b=; Max-Age=0'; document.cookie",
+            "a=9; c=3",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("cookie script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
+fn mutation_records_carry_old_values_only_when_requested() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "globalThis.__recs = []; \
+             var el = document.createElement('div'); document.body.appendChild(el); \
+             globalThis.__el = el; \
+             var obs = new MutationObserver(function (rs) { globalThis.__recs.push.apply(globalThis.__recs, rs); }); \
+             globalThis.__obs = obs; \
+             obs.observe(el, { attributes: true, childList: true }); \
+             el.setAttribute('data-x', '1'); \
+             var kid = document.createElement('span'); el.appendChild(kid);",
+            "t",
+        )
+        .expect("mutation setup");
+    runtime.run_microtasks().expect("microtasks");
+    let out = runtime
+        .eval(
+            "globalThis.__recs.map(function (r) { \
+               return r.type === 'attributes' ? 'attr:' + r.attributeName + ':' + r.oldValue \
+                 : 'list:' + (r.previousSibling ? r.previousSibling.nodeName : 'null') + ':' + (r.nextSibling ? r.nextSibling.nodeName : 'null'); \
+             }).join('|');",
+            "t",
+        )
+        .expect("record summary");
+    assert_eq!(out, "attr:data-x:null|list:null:null");
+
+    // With attributeOldValue the previous value is reported; childList
+    // records name the insertion neighbours.
+    runtime
+        .eval(
+            "globalThis.__recs = []; \
+             globalThis.__obs.disconnect(); \
+             globalThis.__el.appendChild(document.createElement('b')); \
+             var obs2 = new MutationObserver(function (rs) { globalThis.__recs.push.apply(globalThis.__recs, rs); }); \
+             obs2.observe(globalThis.__el, { attributes: true, attributeOldValue: true, childList: true }); \
+             globalThis.__el.setAttribute('data-x', '2'); \
+             globalThis.__el.appendChild(document.createElement('span'));",
+            "t",
+        )
+        .expect("mutation setup 2");
+    runtime.run_microtasks().expect("microtasks 2");
+    let out = runtime
+        .eval(
+            "globalThis.__recs.map(function (r) { \
+               return r.type === 'attributes' ? 'attr:' + r.oldValue \
+                 : 'list:' + (r.previousSibling ? r.previousSibling.nodeName : 'null') + ':' + (r.nextSibling ? r.nextSibling.nodeName : 'null'); \
+             }).join('|');",
+            "t",
+        )
+        .expect("record summary 2");
+    assert_eq!(out, "attr:1|list:B:null");
+}
+
+#[test]
 fn event_dispatch_runs_capture_target_bubble_phases() {
     // WHATWG DOM §2.9: capture (window→parent), at-target (both kinds in
     // registration order), bubble (parent→window, bubbling events only),

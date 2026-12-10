@@ -217,6 +217,22 @@ fn fire_phases(
         (st.global_obj, st.doc_obj, st.node_proto, batches)
     };
     let ev_val = Value::Obj(ev);
+    // Composed path (DOM §3.2): wrappers in propagation order, stashed so
+    // Event.composedPath() can clone it during dispatch; cleared after.
+    let loc_vals: Vec<Value> = path
+        .iter()
+        .map(|&loc| match loc {
+            ListenerTarget::Window => Value::Obj(global_obj),
+            ListenerTarget::Document => Value::Obj(doc_obj),
+            ListenerTarget::Node(nid) => {
+                let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+                wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
+            }
+        })
+        .collect();
+    let path_k = vm.heap.intern("__megiPath");
+    let path_arr = vm.heap.alloc_array(loc_vals.clone());
+    vm.heap.set_prop(ev, path_k, Value::Obj(path_arr));
     let cur_k = vm.heap.intern("currentTarget");
     let target_k = vm.heap.intern("target");
     let stop_k = vm.heap.intern("__stopped");
@@ -248,14 +264,7 @@ fn fire_phases(
             break;
         }
         let loc = path[idx];
-        let loc_val = match loc {
-            ListenerTarget::Window => Value::Obj(global_obj),
-            ListenerTarget::Document => Value::Obj(doc_obj),
-            ListenerTarget::Node(nid) => {
-                let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
-                wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
-            }
-        };
+        let loc_val = loc_vals[idx];
         // WHATWG DOM §2.9: every listener sees `target` retargeted against
         // itself, so code outside a shadow tree only sees its host.
         if let Some(target_node) = target_node {
@@ -303,6 +312,7 @@ fn fire_phases(
     }
     vm.heap.set_prop(ev, phase_k, Value::Int(0));
     vm.heap.set_prop(ev, cur_k, Value::Null);
+    vm.heap.delete_prop(ev, path_k);
     let prevented = vm
         .heap
         .get_prop(ev, dpk)
