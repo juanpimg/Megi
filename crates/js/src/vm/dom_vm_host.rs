@@ -372,7 +372,10 @@ impl VmHost for WebDomHost {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .timer_callbacks_fired += 1;
-                vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(16.0)]);
+                // rAF timestamps come from the virtual clock: successive
+                // batches (after the embedder advances time) must observe
+                // increasing values or progress-based tweens never finish.
+                vm.queue_callback(func, Value::Undefined, vec![Value::from_f64(now as f64)]);
             } else {
                 let mut st = self
                     .host_state

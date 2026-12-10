@@ -80,12 +80,32 @@ impl<'a> Compiler<'a> {
             } else {
                 proto_reg
             };
-            self.chunk.emit(Op::SetProp {
-                obj: target_obj,
-                key,
-                val: m_reg,
-                ic,
-            });
+            match method.kind {
+                super::ast::ClassMethodKind::Method => {
+                    self.chunk.emit(Op::SetProp {
+                        obj: target_obj,
+                        key,
+                        val: m_reg,
+                        ic,
+                    });
+                }
+                super::ast::ClassMethodKind::Getter => {
+                    self.chunk.emit(Op::SetAccessor {
+                        obj: target_obj,
+                        key,
+                        src: m_reg,
+                        is_get: true,
+                    });
+                }
+                super::ast::ClassMethodKind::Setter => {
+                    self.chunk.emit(Op::SetAccessor {
+                        obj: target_obj,
+                        key,
+                        src: m_reg,
+                        is_get: false,
+                    });
+                }
+            }
         }
         self.next_temp = ctor_reg;
         Ok(())

@@ -272,6 +272,11 @@ fn define_inner(
         .position(|(key, _)| *key == name)
         .map(|index| state.when_defined.remove(index).1);
     drop(state);
+    // Mirror the name into the Document so `:defined` (Selectors §5.4) sees
+    // the definition during style matching, exactly as the Boa binding did.
+    doc.lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .define_custom_element(&name);
     // HTML §4.13.5.1 step 18: upgrade candidates in shadow-including tree
     // order. The tag prototype is installed afterwards so an element that had
     // no wrapper yet is upgraded starting from its standard interface.
@@ -415,7 +420,7 @@ fn convert_sequence(value: Value, vm: &mut Vm) -> Result<Vec<String>, SequenceEr
 ///
 /// `Err(())` means a trap routed an exception to an outer handler: the caller
 /// must stop without touching the VM again.
-fn get_property(vm: &mut Vm, value: Value, key: &str) -> Result<Value, ()> {
+pub(super) fn get_property(vm: &mut Vm, value: Value, key: &str) -> Result<Value, ()> {
     let key_id = vm.heap.intern(key);
     get_property_by_id(vm, value, key_id)
 }

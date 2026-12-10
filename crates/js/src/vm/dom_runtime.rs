@@ -184,7 +184,9 @@ impl DomRuntime {
                 super::dom_net_canvas::drain_pending_fetches(&mut self.vm, &self.host_state);
             let observed =
                 super::dom_observers::poll_and_queue(&mut self.vm, &self.doc, &self.host_state);
-            if fetched == 0 && observed == 0 {
+            let reacted =
+                super::dom_upgrade::drain_reactions(&mut self.vm, &self.doc, &self.host_state);
+            if fetched == 0 && observed == 0 && reacted == 0 {
                 break;
             }
         }
@@ -271,6 +273,7 @@ fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
     for (k, gid, sid) in [
         ("value", Some(471_u16), Some(472)),
         ("textContent", Some(312_u16), Some(313_u16)),
+        ("isConnected", Some(633_u16), None),
         ("innerHTML", Some(314), Some(315)),
         ("outerHTML", Some(316), None),
         ("id", Some(317), Some(318)),

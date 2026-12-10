@@ -81,6 +81,19 @@ fn simple_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
     }
 }
 
+/// The node ids an insertion of `cid` actually moves: a fragment's children,
+/// otherwise the node itself.
+fn insertion_roots(doc: &Document, cid: NodeId) -> Vec<NodeId> {
+    if matches!(
+        doc.try_node(cid).map(|n| &n.kind),
+        Some(megi_core::NodeKind::DocumentFragment)
+    ) {
+        doc.children_ids(cid).collect()
+    } else {
+        vec![cid]
+    }
+}
+
 /// True when `descendant` is `ancestor` or one of its descendants.
 fn is_inclusive_ancestor(doc: &Document, ancestor: NodeId, descendant: NodeId) -> bool {
     let mut current = Some(descendant);
@@ -120,9 +133,11 @@ pub(super) fn call_extended(
                 return Some(Value::Undefined);
             };
             let reference = args.get(1).and_then(|v| node_from(*v, heap));
+            let roots = insertion_roots(&lock(), new_node);
             let inserted = lock()
                 .insert_before_child(nid, new_node, reference)
                 .unwrap_or(new_node);
+            super::dom_upgrade::queue_connected(&lock(), &roots, host_state);
             // Script insertion steps (HTML §4.12.1) apply to insertBefore too.
             #[cfg(any(feature = "js", feature = "native-vm"))]
             {
@@ -170,7 +185,13 @@ pub(super) fn call_extended(
             let Some(old_node) = args.get(1).and_then(|v| node_from(*v, heap)) else {
                 return Some(Value::Undefined);
             };
+            let roots = insertion_roots(&lock(), new_node);
+            {
+                let doc = lock();
+                super::dom_upgrade::queue_disconnected(&doc, &[old_node], host_state);
+            }
             let removed = lock().replace_node(nid, new_node, old_node).ok();
+            super::dom_upgrade::queue_connected(&lock(), &roots, host_state);
             wrap_opt(removed, node_proto, heap)
         }
         340 => {
@@ -195,7 +216,9 @@ pub(super) fn call_extended(
         342 => Value::Bool(lock().children(nid).next().is_some()),
         343 => {
             // WHATWG DOM §4.4.6: ChildNode.remove() detaches the node.
-            lock().detach(nid);
+            let mut doc = lock();
+            super::dom_upgrade::queue_disconnected(&doc, &[nid], host_state);
+            doc.detach(nid);
             Value::Undefined
         }
         344 => {
@@ -275,9 +298,10 @@ pub(super) fn call_extended(
                     _ => None,
                 };
                 if let Some((parent, reference)) = placement {
-                    for child in children {
-                        let _ = doc.insert_node(parent, child, reference);
+                    for child in &children {
+                        let _ = doc.insert_node(parent, *child, reference);
                     }
+                    super::dom_upgrade::queue_connected(&doc, &children, host_state);
                 }
             }
             Value::Undefined
@@ -291,13 +315,18 @@ pub(super) fn call_extended(
             } else {
                 None
             };
+            let mut roots = Vec::new();
             for arg in args {
                 let child = match node_from(*arg, heap) {
-                    Some(child) => child,
+                    Some(child) => {
+                        roots.extend(insertion_roots(&doc, child));
+                        child
+                    }
                     None => doc.create_text_node(&arg.format(heap)),
                 };
                 let _ = doc.insert_node(nid, child, reference);
             }
+            super::dom_upgrade::queue_connected(&doc, &roots, host_state);
             Value::Undefined
         }
         605 | 606 => {
@@ -311,13 +340,18 @@ pub(super) fn call_extended(
             } else {
                 doc.try_node(nid).and_then(|n| n.next_sibling)
             };
+            let mut roots = Vec::new();
             for arg in args {
                 let child = match node_from(*arg, heap) {
-                    Some(child) => child,
+                    Some(child) => {
+                        roots.extend(insertion_roots(&doc, child));
+                        child
+                    }
                     None => doc.create_text_node(&arg.format(heap)),
                 };
                 let _ = doc.insert_node(parent, child, reference);
             }
+            super::dom_upgrade::queue_connected(&doc, &roots, host_state);
             Value::Undefined
         }
         608 => {
@@ -370,6 +404,7 @@ pub(super) fn call_extended(
             }
             Value::Undefined
         }
+        633 => Value::Bool(super::dom_upgrade::is_connected(&lock(), nid)),
         377 | 378 | 379 | 460 | 461 => {
             // WHATWG DOM §4.4: sibling/parent accessors, with the element-only
             // variants skipping text and comment nodes.

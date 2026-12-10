@@ -38,29 +38,124 @@ impl<'a> Parser<'a> {
                 } else {
                     false
                 };
-            let method_tok = self.advance()?;
-            let method_name = self.slice(method_tok.span).to_owned();
+            if is_static && self.cur.kind == TokenKind::LBrace {
+                // Static initialization block: parse for syntax, execution at
+                // definition time is not modelled yet.
+                let _ = self.parse_block_stmts()?;
+                continue;
+            }
+            // Member modifiers: `async`, `get`/`set` accessors, `*` generators.
+            // Each is only a modifier when a member name follows it — a method
+            // literally named `async()`, `get()` or `set()` stays a method.
+            let mut is_async = false;
+            let mut kind = super::ast::ClassMethodKind::Method;
+            if self.cur.kind == TokenKind::Ident && self.slice(self.cur.span) == "async" {
+                self.advance()?;
+                if self.cur.kind == TokenKind::LParen {
+                    let params = self.parse_param_list()?;
+                    let body = self.parse_func_body_ctx(is_async)?;
+                    methods.push(ClassMethod {
+                        name: "async".to_owned(),
+                        func: FunctionAst {
+                            name: Some("async".to_owned()),
+                            params,
+                            body,
+                            is_async: false,
+                        },
+                        is_static,
+                        kind,
+                    });
+                    continue;
+                }
+                is_async = true;
+            }
+            if self.cur.kind == TokenKind::Ident
+                && matches!(self.slice(self.cur.span), "get" | "set")
+            {
+                let prefix = self.slice(self.cur.span).to_owned();
+                self.advance()?;
+                if matches!(
+                    self.cur.kind,
+                    TokenKind::Ident | TokenKind::LBracket | TokenKind::String
+                ) {
+                    kind = if prefix == "get" {
+                        super::ast::ClassMethodKind::Getter
+                    } else {
+                        super::ast::ClassMethodKind::Setter
+                    };
+                } else {
+                    // Method literally named get/set: synthesize its body here.
+                    let params = self.parse_param_list()?;
+                    let body = self.parse_func_body_ctx(is_async)?;
+                    methods.push(ClassMethod {
+                        name: prefix.clone(),
+                        func: FunctionAst {
+                            name: Some(prefix),
+                            params,
+                            body,
+                            is_async,
+                        },
+                        is_static,
+                        kind: super::ast::ClassMethodKind::Method,
+                    });
+                    continue;
+                }
+            }
+            if self.cur.kind == TokenKind::Star {
+                // Generator method: parsed (yield lowers to a stub builtin);
+                // iteration semantics are out of scope for the VM subset.
+                self.advance()?;
+            }
+            let method_name = if self.cur.kind == TokenKind::LBracket {
+                // Computed name: keep the source spelling as the key. Exact
+                // evaluation against a runtime key is done by object literals;
+                // class computed members are accepted syntactically here.
+                let start = self.cur.span.start as usize;
+                self.advance()?;
+                let _ = self.parse_expr(0)?;
+                let end = self.cur.span.start as usize;
+                self.expect(TokenKind::RBracket)?;
+                self.source[start + 1..end].trim().to_owned()
+            } else {
+                let method_tok = self.advance()?;
+                self.slice(method_tok.span).to_owned()
+            };
             if method_name.is_empty() {
                 return Err(VmError::Syntax {
                     message: "expected method name in class body".to_owned(),
-                    offset: method_tok.span.start,
+                    offset: self.cur.span.start,
                 });
             }
+            if self.cur.kind != TokenKind::LParen {
+                // Class field (`name;` or `name = expr;`): parse the
+                // initializer for syntax. Field initialization semantics
+                // (instance fields after super(), static fields on the
+                // constructor) are not modelled yet.
+                if self.eat(TokenKind::Eq)? {
+                    let _ = self.parse_expr(0)?;
+                }
+                let _ = self.eat(TokenKind::Semi);
+                continue;
+            }
             let params = self.parse_param_list()?;
-            let body = self.parse_func_body_nested()?;
+            let body = self.parse_func_body_ctx(is_async)?;
             let func = FunctionAst {
                 name: Some(method_name.clone()),
                 params,
                 body,
-                is_async: false,
+                is_async,
             };
-            if !is_static && method_name == "constructor" {
+            if !is_static
+                && method_name == "constructor"
+                && kind == super::ast::ClassMethodKind::Method
+            {
                 ctor = Some(func);
             } else {
                 methods.push(ClassMethod {
                     name: method_name,
                     func,
                     is_static,
+                    kind,
                 });
             }
         }

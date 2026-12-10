@@ -18,6 +18,14 @@ pub enum ListenerTarget {
     Node(NodeId),
 }
 
+/// One queued custom-element reaction (HTML §4.13.5), drained at the
+/// microtask checkpoint after the triggering mutation returns.
+pub(super) struct CustomReaction {
+    pub node: NodeId,
+    pub kind: &'static str,
+    pub args: Vec<Value>,
+}
+
 /// A fetch deferred to the microtask checkpoint because it carries an
 /// AbortSignal: the provider call (and the aborted check) happens when the
 /// checkpoint drains, matching the Boa fetch wrapper's timing — an abort()
@@ -76,6 +84,8 @@ pub struct NativeHostState {
     pub(super) mutation_callbacks: HashMap<ObjId, FuncId>,
     /// Live MutationObserver registrations with delivery snapshots.
     pub(super) mutation_registrations: Vec<super::dom_observers::MutationRegistration>,
+    /// Queued custom-element reactions awaiting the microtask checkpoint.
+    pub(super) custom_reactions: Vec<CustomReaction>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
     pub timer_task_limit: usize,
@@ -170,6 +180,7 @@ impl NativeHostState {
             timers: Vec::new(),
             mutation_callbacks: HashMap::new(),
             mutation_registrations: Vec::new(),
+            custom_reactions: Vec::new(),
             timer_task_limit: usize::MAX,
             timer_callbacks_fired: 0,
             message_queue: Vec::new(),

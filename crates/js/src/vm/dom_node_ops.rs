@@ -248,17 +248,48 @@ fn call_node(
             if let (Some(k), Some(v)) = (
                 args.first().map(|v| v.format(heap)),
                 args.get(1).map(|v| v.format(heap)),
-            ) && let Some(el) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut())
-            {
-                el.set_attribute(Attribute::new(&k, &v), true);
+            ) {
+                let mut doc = lock();
+                let old = doc
+                    .try_node(nid)
+                    .and_then(|n| n.as_element())
+                    .and_then(|e| e.get_attribute(&k))
+                    .map(str::to_owned);
+                if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                    el.set_attribute(Attribute::new(&k, &v), true);
+                }
+                super::dom_upgrade::queue_attribute_changed(
+                    &doc,
+                    nid,
+                    &k,
+                    old.as_deref(),
+                    Some(&v),
+                    heap,
+                    host_state,
+                );
             }
             Value::Undefined
         }
         328 => {
-            if let Some(k) = args.first().map(|v| v.format(heap))
-                && let Some(el) = lock().try_node_mut(nid).and_then(|n| n.as_element_mut())
-            {
-                el.remove_attribute(&k);
+            if let Some(k) = args.first().map(|v| v.format(heap)) {
+                let mut doc = lock();
+                let old = doc
+                    .try_node(nid)
+                    .and_then(|n| n.as_element())
+                    .and_then(|e| e.get_attribute(&k))
+                    .map(str::to_owned);
+                if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
+                    el.remove_attribute(&k);
+                }
+                super::dom_upgrade::queue_attribute_changed(
+                    &doc,
+                    nid,
+                    &k,
+                    old.as_deref(),
+                    None,
+                    heap,
+                    host_state,
+                );
             }
             Value::Undefined
         }
@@ -274,6 +305,16 @@ fn call_node(
             };
             if let Some(cid) = node_from(child_val, heap) {
                 let mut doc = lock();
+                // Fragment insertions move the children, not the fragment:
+                // capture the real roots before they are reparented.
+                let roots: Vec<NodeId> = if matches!(
+                    doc.try_node(cid).map(|n| &n.kind),
+                    Some(megi_core::NodeKind::DocumentFragment)
+                ) {
+                    doc.children_ids(cid).collect()
+                } else {
+                    vec![cid]
+                };
                 // WHATWG DOM §4.2.3: appendChild is "pre-insert node into parent
                 // before null", so a DocumentFragment inserts its children.
                 let _ = doc.insert_node(nid, cid, None);
@@ -293,6 +334,7 @@ fn call_node(
                 {
                     object.proto = Some(proto);
                 }
+                super::dom_upgrade::queue_connected(&doc, &roots, host_state);
                 #[cfg(any(feature = "js", feature = "native-vm"))]
                 if let Some(el) = doc.try_node(cid).and_then(|n| n.as_element())
                     && el.local_name.eq_ignore_ascii_case("script")
@@ -331,7 +373,9 @@ fn call_node(
                 return Value::Null;
             };
             if let Some(cid) = node_from(child_val, heap) {
-                let _ = lock().remove_child(nid, cid);
+                let mut doc = lock();
+                super::dom_upgrade::queue_disconnected(&doc, &[cid], host_state);
+                let _ = doc.remove_child(nid, cid);
             }
             child_val
         }

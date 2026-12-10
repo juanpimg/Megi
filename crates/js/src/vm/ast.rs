@@ -38,6 +38,15 @@ pub struct ClassMethod {
     pub name: String,
     pub func: FunctionAst,
     pub is_static: bool,
+    pub kind: ClassMethodKind,
+}
+
+/// Whether a class member is a plain method or an accessor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassMethodKind {
+    Method,
+    Getter,
+    Setter,
 }
 
 /// JavaScript statement AST node.
