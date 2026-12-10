@@ -216,7 +216,18 @@ impl Vm {
             },
             242 => Value::Obj(self.heap.alloc_array(args.to_vec())),
             243 => Value::NativeFunc(244), // an empty callable function
-            245 => Value::Obj(self.heap.alloc_object(None)),
+            245 => {
+                let id = self.heap.alloc_object(None);
+                let marker = self.heap.intern("__megiDate");
+                self.heap.set_prop(id, marker, Value::Bool(true));
+                let text_key = self.heap.intern("__dateText");
+                let text = args
+                    .first()
+                    .map_or_else(|| "0".to_owned(), |value| value.format(&self.heap));
+                let text_id = self.heap.intern(&text);
+                self.heap.set_prop(id, text_key, Value::Str(text_id));
+                Value::Obj(id)
+            }
             255 => {
                 // ES2020 §20.4: a Symbol is a unique, non-string primitive.
                 // Represented as a marked object so no Value variant changes

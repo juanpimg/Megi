@@ -44,6 +44,14 @@ impl Vm {
         let Value::Obj(id) = value else {
             return Ok(value);
         };
+        if self.heap.find_prop_name(id, "__megiDate").is_some() {
+            let text = self
+                .heap
+                .find_prop_name(id, "__dateText")
+                .map(|value| value.format(&self.heap))
+                .unwrap_or_default();
+            return Ok(Value::Str(self.heap.intern(&text)));
+        }
         if self.heap.find_prop_name(id, "__megiBigInt").is_some()
             || self.heap.find_prop_name(id, "__bigintWrapper").is_some()
         {
@@ -232,6 +240,36 @@ impl Vm {
     }
 
     pub(crate) fn eval_add(&mut self, a: Value, b: Value) -> Result<Value, VmError> {
+        // Date's default hint is string, so mixing it with an object yields
+        // string concatenation rather than a numeric conversion.
+        let date_text = |value: Value| match value {
+            Value::Obj(id) => self
+                .heap
+                .find_prop_name(id, "__megiDate")
+                .and_then(|_| self.heap.find_prop_name(id, "__dateText"))
+                .map(|text| text.format(&self.heap)),
+            _ => None,
+        };
+        if let (Some(text), true, true) = (
+            date_text(a).or_else(|| date_text(b)),
+            matches!(a, Value::Obj(_)),
+            matches!(b, Value::Obj(_)),
+        ) {
+                let other = if date_text(a).is_some() { b } else { a };
+                let other_text = if let Value::Obj(other_id) = other
+                    && self.heap.find_prop_name(other_id, "__megiDate").is_some()
+                {
+                    date_text(other).unwrap_or_default()
+                } else {
+                    "[object Object]".to_owned()
+                };
+                let joined = if date_text(a).is_some() {
+                    format!("{text}{other_text}")
+                } else {
+                    format!("{other_text}{text}")
+                };
+            return Ok(Value::Str(self.heap.intern(&joined)));
+        }
         let a = self.primitive_of(a)?;
         if self.call_aborted() {
             return Ok(Value::Undefined);

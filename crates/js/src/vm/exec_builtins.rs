@@ -354,6 +354,17 @@ impl Vm {
                 Value::Str(self.heap.intern(&value.format(&self.heap)))
             };
         }
+        if id == 528 {
+            let text = match this_val {
+                Value::Obj(object) => self
+                    .heap
+                    .find_prop_name(object, "__dateText")
+                    .map(|value| value.format(&self.heap))
+                    .unwrap_or_default(),
+                _ => String::new(),
+            };
+            return Value::Str(self.heap.intern(&text));
+        }
         if id == 521 {
             let description = match this_val {
                 Value::Obj(object) => self

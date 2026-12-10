@@ -669,6 +669,10 @@ impl Vm {
                     && self.heap.find_prop_name(obj_id, "__megiSymbol").is_some()
                 {
                     Value::NativeFunc(521)
+                } else if self.heap.get_str(key) == "toString"
+                    && self.heap.find_prop_name(obj_id, "__megiDate").is_some()
+                {
+                    Value::NativeFunc(528)
                 } else if self.heap.get_str(key) == "hasOwnProperty" {
                     Value::NativeFunc(517)
                 } else {
