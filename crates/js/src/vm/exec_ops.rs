@@ -268,6 +268,14 @@ impl Vm {
                     self.heap.set_prop(id, key, Value::Accessor(accessor_id));
                 }
             }
+            Op::SetComputedProp { obj, key, val } => {
+                let key_value = self.regs[base + key as usize];
+                let value = self.regs[base + val as usize];
+                if let Value::Obj(id) = self.regs[base + obj as usize] {
+                    let key_id = self.heap.index_key(key_value);
+                    self.heap.set_prop(id, key_id, value);
+                }
+            }
             Op::SpreadObject { dst, src } => {
                 if let Value::Obj(target) = self.regs[base + dst as usize]
                     && let Value::Obj(source) = self.regs[base + src as usize]

@@ -232,6 +232,11 @@ pub enum Expr {
         index: Box<Expr>,
     },
     Array(Vec<Expr>),
+    /// Object literal computed property key (`{[expr]: value}`, §12.2.1).
+    ObjectComputed {
+        key: Box<Expr>,
+        value: Box<Expr>,
+    },
     /// Array literal spread element (`...expr`, ES2015 §12.2.1).
     Spread(Box<Expr>),
     /// Optional property access (`obj?.prop`, ES2020 §12.3.1).

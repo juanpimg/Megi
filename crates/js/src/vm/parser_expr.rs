@@ -406,6 +406,24 @@ impl<'a> Parser<'a> {
                 }
                 continue;
             }
+            if self.cur.kind == TokenKind::LBracket {
+                self.advance()?;
+                let key = self.parse_expr(0)?;
+                self.expect(TokenKind::RBracket)?;
+                self.expect(TokenKind::Colon)?;
+                let value = self.parse_expr(1)?;
+                entries.push((
+                    "\u{0}computed".to_owned(),
+                    Expr::ObjectComputed {
+                        key: Box::new(key),
+                        value: Box::new(value),
+                    },
+                ));
+                if !self.eat(TokenKind::Comma)? {
+                    break;
+                }
+                continue;
+            }
             // ES2020 §12.2.1: accessor definitions `get x() {}` / `set x(v) {}`.
             if self.cur.kind == TokenKind::Ident {
                 let word = self.slice(self.cur.span);

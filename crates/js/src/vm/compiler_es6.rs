@@ -176,6 +176,9 @@ fn expr_has_nested_func(expr: &Expr) -> bool {
     match expr {
         Expr::Func(_) => true,
         Expr::Spread(inner) => expr_has_nested_func(inner),
+        Expr::ObjectComputed { key, value } => {
+            expr_has_nested_func(key) || expr_has_nested_func(value)
+        }
         Expr::OptionalMember { object, .. } | Expr::OptionalIndex { object, .. } => {
             expr_has_nested_func(object)
         }

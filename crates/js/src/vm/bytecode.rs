@@ -363,6 +363,12 @@ pub enum Op {
         src: u16,
         is_get: bool,
     },
+    /// Sets a property whose key is a runtime value (computed key).
+    SetComputedProp {
+        obj: u16,
+        key: u16,
+        val: u16,
+    },
     /// Creates an iterator record for `src` (`GetIterator`, ECMA-262 §7.4.2).
     GetIterator {
         dst: u16,

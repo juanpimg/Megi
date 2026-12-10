@@ -22,6 +22,20 @@ impl<'a> Compiler<'a> {
     fn compile_expr_inner(&mut self, expr: &Expr, dst: u16) -> Result<(), VmError> {
         let saved = self.next_temp;
         match expr {
+            Expr::ObjectComputed { key, value } => {
+                let key_reg = self.alloc_temp();
+                self.compile_expr_into(key, key_reg)?;
+                let value_reg = self.alloc_temp();
+                self.compile_expr_into(value, value_reg)?;
+                let object = self.alloc_temp();
+                self.chunk.emit(Op::NewObject(object));
+                self.chunk.emit(Op::SetComputedProp {
+                    obj: object,
+                    key: key_reg,
+                    val: value_reg,
+                });
+                self.chunk.emit(Op::Move { dst, src: object });
+            }
             Expr::Spread(inner) => self.compile_strict_ref(inner, dst)?,
             Expr::OptionalMember { object, prop } => {
                 let obj = self.alloc_temp();
@@ -211,6 +225,21 @@ impl<'a> Compiler<'a> {
                 self.chunk.emit(Op::NewObject(dst));
                 let val_reg = self.alloc_temp();
                 for (k, v) in entries {
+                    if k == "\u{0}computed" {
+                        let Expr::ObjectComputed { key, value } = v else {
+                            continue;
+                        };
+                        let key_reg = self.alloc_temp();
+                        self.compile_expr_into(key, key_reg)?;
+                        let val_reg = self.alloc_temp();
+                        self.compile_expr_into(value, val_reg)?;
+                        self.chunk.emit(Op::SetComputedProp {
+                            obj: dst,
+                            key: key_reg,
+                            val: val_reg,
+                        });
+                        continue;
+                    }
                     if k == "\u{0}spread" {
                         self.compile_strict_ref(v, val_reg)?;
                         self.chunk.emit(Op::SpreadObject { dst, src: val_reg });
