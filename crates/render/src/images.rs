@@ -37,7 +37,9 @@
 //! to `paint` ([`megi_paint::ImageStore`]) and `layout`
 //! (`layout_document_with_measurer_and_replaced_sizes`), respectively.
 
+mod api;
 mod load;
+mod prerender;
 mod priority;
 #[cfg(feature = "js")]
 mod probe;
@@ -47,7 +49,8 @@ mod sources;
 mod tests;
 mod types;
 
-pub use load::{load_images, load_images_with_context};
+pub use api::load_images;
+pub use load::load_images_with_context;
 pub use priority::IMAGE_BAND_SCREENS;
 #[cfg(feature = "js")]
 pub(crate) use probe::{ProbeOutcome, collect_probe_requests, probe_requests_with_loader};
