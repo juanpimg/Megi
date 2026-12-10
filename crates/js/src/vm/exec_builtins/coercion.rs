@@ -74,6 +74,95 @@ impl Vm {
         Err(self.type_error_value("Cannot convert object to primitive value"))
     }
 
+    /// Arbitrary-precision decimal addition (ECMA-262 §6.1.6.1).
+    fn bigint_add(&mut self, a: Value, b: Value) -> Option<Value> {
+        let read = |value: Value| match value {
+            Value::Obj(id) => self
+                .heap
+                .find_prop_name(id, "__bigintValue")
+                .map(|value| value.format(&self.heap)),
+            _ => None,
+        };
+        let (left, right) = (read(a)?, read(b)?);
+        let left_negative = left.starts_with('-');
+        let right_negative = right.starts_with('-');
+        let left_digits = left.trim_start_matches('-');
+        let right_digits = right.trim_start_matches('-');
+        let (negative, sum) = if left_negative == right_negative {
+            let mut carry = 0_u32;
+            let mut digits = Vec::new();
+            let left: Vec<u32> = left_digits
+                .bytes()
+                .rev()
+                .map(|byte| u32::from(byte - b'0'))
+                .collect();
+            let right: Vec<u32> = right_digits
+                .bytes()
+                .rev()
+                .map(|byte| u32::from(byte - b'0'))
+                .collect();
+            for index in 0..left.len().max(right.len()) {
+                let total = left.get(index).copied().unwrap_or(0)
+                    + right.get(index).copied().unwrap_or(0)
+                    + carry;
+                digits.push((total % 10) as u8);
+                carry = total / 10;
+            }
+            if carry != 0 {
+                digits.push(carry as u8);
+            }
+            digits.reverse();
+            let text: String = digits
+                .into_iter()
+                .map(|digit| char::from(b'0' + digit))
+                .collect();
+            (left_negative && text != "0", text)
+        } else {
+            // Opposite signs: subtract the smaller magnitude.
+            let bigger = left_digits.len() > right_digits.len()
+                || (left_digits.len() == right_digits.len() && left_digits >= right_digits);
+            let (larger, smaller, sign) = if bigger {
+                (left_digits, right_digits, left_negative)
+            } else {
+                (right_digits, left_digits, right_negative)
+            };
+            let mut borrow = 0_i32;
+            let mut digits = Vec::new();
+            let larger: Vec<i32> = larger
+                .bytes()
+                .rev()
+                .map(|byte| i32::from(byte - b'0'))
+                .collect();
+            let smaller: Vec<i32> = smaller
+                .bytes()
+                .rev()
+                .map(|byte| i32::from(byte - b'0'))
+                .collect();
+            for (index, &digit) in larger.iter().enumerate() {
+                let mut value = digit - borrow - smaller.get(index).copied().unwrap_or(0);
+                if value < 0 {
+                    value += 10;
+                    borrow = 1;
+                } else {
+                    borrow = 0;
+                }
+                digits.push(value as u8);
+            }
+            while digits.len() > 1 && digits.last() == Some(&0) {
+                digits.pop();
+            }
+            digits.reverse();
+            let text: String = digits
+                .into_iter()
+                .map(|digit| char::from(b'0' + digit))
+                .collect();
+            (sign && text != "0", text)
+        };
+        let text = if negative { format!("-{sum}") } else { sum };
+        let value = Value::Str(self.heap.intern(&text));
+        Some(self.construct_builtin(259, &[value]))
+    }
+
     pub(crate) fn eval_add(&mut self, a: Value, b: Value) -> Result<Value, VmError> {
         let a = self.primitive_of(a)?;
         if self.call_aborted() {
@@ -100,6 +189,11 @@ impl Vm {
         };
         if is_bigint(a) != is_bigint(b) {
             return Err(self.type_error_value("Cannot mix BigInt and other types"));
+        }
+        if is_bigint(a) && is_bigint(b) {
+            return Ok(self
+                .bigint_add(a, b)
+                .unwrap_or_else(|| Value::from_f64(f64::NAN)));
         }
         if let (Value::Int(x), Value::Int(y)) = (a, b)
             && let Some(sum) = x.checked_add(y)
