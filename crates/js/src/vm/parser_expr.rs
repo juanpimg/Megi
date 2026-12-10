@@ -638,6 +638,9 @@ fn token_to_assign_op(kind: TokenKind) -> Option<AssignOp> {
         TokenKind::StarEq => Some(AssignOp::MulAssign),
         TokenKind::SlashEq => Some(AssignOp::DivAssign),
         TokenKind::PercentEq => Some(AssignOp::ModAssign),
+        TokenKind::PipeEq => Some(AssignOp::BitOrAssign),
+        TokenKind::AmpEq => Some(AssignOp::BitAndAssign),
+        TokenKind::CaretEq => Some(AssignOp::BitXorAssign),
         _ => None,
     }
 }

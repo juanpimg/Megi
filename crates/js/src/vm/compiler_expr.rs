@@ -611,6 +611,9 @@ impl<'a> Compiler<'a> {
             AssignOp::MulAssign => Op::Mul { dst, lhs: cur, rhs },
             AssignOp::DivAssign => Op::Div { dst, lhs: cur, rhs },
             AssignOp::ModAssign => Op::Mod { dst, lhs: cur, rhs },
+            AssignOp::BitOrAssign => Op::BitOr { dst, lhs: cur, rhs },
+            AssignOp::BitAndAssign => Op::BitAnd { dst, lhs: cur, rhs },
+            AssignOp::BitXorAssign => Op::BitXor { dst, lhs: cur, rhs },
             AssignOp::Assign => unreachable!(),
         };
         self.chunk.emit(compound);

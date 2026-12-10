@@ -724,6 +724,16 @@ impl Vm {
                         id, &owned, &state, &document, self,
                     );
                 }
+                if id == 530 {
+                    let text: String = args
+                        .iter()
+                        .map(|value| {
+                            let code = value.to_f64(&self.heap) as u32;
+                            char::from_u32(code).unwrap_or('\u{fffd}')
+                        })
+                        .collect();
+                    return Value::Str(self.heap.intern(&text));
+                }
                 if id >= 52 {
                     let owned = args.to_vec();
                     let mut host = self.host.take();

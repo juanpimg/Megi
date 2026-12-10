@@ -49,6 +49,7 @@ impl Vm {
             (_, "apply") => Value::NativeFunc(201),
             (_, "bind") => Value::NativeFunc(202),
             (id @ 210..=214, "prototype") => self.typed_array_ctor_proto(id),
+            (13, "fromCharCode") => Value::NativeFunc(530),
             (14, "isInteger") => Value::NativeFunc(94),
             (14, "isFinite") => Value::NativeFunc(95),
             (14, "parseInt") => Value::NativeFunc(11),

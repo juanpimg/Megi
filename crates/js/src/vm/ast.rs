@@ -161,6 +161,9 @@ pub enum AssignOp {
     MulAssign,
     DivAssign,
     ModAssign,
+    BitOrAssign,
+    BitAndAssign,
+    BitXorAssign,
 }
 
 /// Assignable l-value targets.
