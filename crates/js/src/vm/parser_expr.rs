@@ -29,7 +29,12 @@ impl<'a> Parser<'a> {
             }
             if min_bp <= 2 && self.cur.kind == TokenKind::Question {
                 self.advance()?;
+                // ES2020 §12.13: the `then` branch is parsed with +In, the
+                // `else` branch keeps the enclosing NoIn restriction.
+                let saved_no_in = self.no_in;
+                self.no_in = false;
                 let then_expr = self.parse_expr(0)?;
+                self.no_in = saved_no_in;
                 self.expect(TokenKind::Colon)?;
                 let else_expr = self.parse_expr(2)?;
                 lhs = Expr::Conditional {
