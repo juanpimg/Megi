@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Attribute, Document, Namespace, NodeId};
+use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 
 use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
 use super::dom_interfaces::wrap_node_in;
@@ -130,8 +130,24 @@ fn call_node(
     host_state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
-    let Some(nid) = node_from(this_val, heap) else {
-        return Value::Undefined;
+    // The `document` object carries no `__node` anchor (setting one would
+    // change listener-target resolution), so Node.prototype accessors on
+    // it fall back to the document root here.
+    let nid = match node_from(this_val, heap) {
+        Some(nid) => nid,
+        None => {
+            let is_document = matches!(this_val, Value::Obj(obj) if {
+                let st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+                obj == st.doc_obj
+            });
+            if !is_document {
+                return Value::Undefined;
+            }
+            doc_mutex
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .root()
+        }
     };
     let lock = || doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
     match id {
@@ -210,10 +226,20 @@ fn call_node(
             Value::Undefined
         }
         321 => {
-            let name = lock()
-                .try_node(nid)
-                .and_then(|n| n.as_element())
-                .map_or_else(|| "#text".to_owned(), |e| e.local_name.to_uppercase());
+            // DOM §3.2 nodeName by node kind.
+            let doc = lock();
+            let name = doc.try_node(nid).map_or_else(
+                || "#text".to_owned(),
+                |node| match &node.kind {
+                    NodeKind::Element(element) => element.local_name.to_uppercase(),
+                    NodeKind::Text(_) => "#text".to_owned(),
+                    NodeKind::Comment(_) => "#comment".to_owned(),
+                    NodeKind::Document => "#document".to_owned(),
+                    NodeKind::DocumentFragment => "#document-fragment".to_owned(),
+                    NodeKind::Doctype { name, .. } => name.clone(),
+                    NodeKind::ProcessingInstruction { target, .. } => target.clone(),
+                },
+            );
             Value::Str(heap.intern(&name))
         }
         322 => {

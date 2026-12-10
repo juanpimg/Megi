@@ -519,6 +519,55 @@ fn string_literal_bfv_escapes_decode_to_control_characters() {
 }
 
 #[test]
+fn node_name_matches_node_kind() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "[document.nodeName, document.createComment('x').nodeName, \
+              document.createTextNode('t').nodeName, \
+              document.createDocumentFragment().nodeName, \
+              document.createElement('div').nodeName].join('|');",
+            "t",
+        )
+        .expect("nodeName script");
+    assert_eq!(out, "#document|#comment|#text|#document-fragment|DIV");
+}
+
+#[test]
+fn main_element_is_a_valid_shadow_host() {
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    let out = runtime
+        .eval(
+            "var m = document.createElement('main'); \
+             m.attachShadow({ mode: 'open' }); \
+             m.shadowRoot ? 'attached' : 'missing';",
+            "t",
+        )
+        .expect("attachShadow script");
+    assert_eq!(out, "attached");
+}
+
+#[test]
+fn dialog_close_without_open_queues_no_events() {
+    // HTML §4.14.4: close() on a closed dialog is a no-op for events;
+    // show()/close() on an open one queue toggle (and close) events.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    runtime
+        .eval(
+            "var d = document.createElement('dialog'); document.body.appendChild(d); \
+             globalThis.__log = ''; \
+             d.addEventListener('toggle', function () { globalThis.__log += 'toggle;'; }); \
+             d.addEventListener('close', function () { globalThis.__log += 'close;'; }); \
+             d.close(); d.show(); d.close(); d.close();",
+            "t",
+        )
+        .expect("dialog script");
+    runtime.run_microtasks().expect("microtasks");
+    let out = runtime.eval("globalThis.__log", "t").expect("dialog log");
+    assert_eq!(out, "toggle;toggle;close;");
+}
+
+#[test]
 fn timer_callbacks_validate_callable_and_clear_returns_undefined() {
     // HTML §8.1.5: clearTimeout/clearInterval return undefined; scheduling
     // a non-callable (other than a string) throws TypeError.

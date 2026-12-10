@@ -358,8 +358,10 @@ pub(super) fn can_play_type_mime_with(mime: &str, external: bool) -> &'static st
             }
         }
         "video/mp4" | "audio/mp4" => {
-            if external
-                && !tokens.is_empty()
+            if tokens.is_empty() {
+                // Bare supported container is "maybe" when a decoder exists.
+                if external { "maybe" } else { "" }
+            } else if external
                 && tokens.iter().all(|token| {
                     matches!(
                         token
@@ -439,5 +441,24 @@ pub(super) fn is_mse_type_supported(mime: &str, external: bool) -> bool {
                     .all(|c| matches!(c.as_str(), "opus" | "vorbis"))
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::can_play_type_mime_with;
+
+    #[test]
+    fn bare_mp4_is_maybe_only_with_external_codecs() {
+        // WHATWG HTML §4.8.2: a supported container without codecs is
+        // "maybe" (only when a decoder is actually available).
+        assert_eq!(can_play_type_mime_with("video/mp4", true), "maybe");
+        assert_eq!(can_play_type_mime_with("audio/mp4", true), "maybe");
+        assert_eq!(can_play_type_mime_with("video/mp4", false), "");
+        assert_eq!(
+            can_play_type_mime_with("video/mp4; codecs=\"avc1.42E01E\"", true),
+            "probably"
+        );
+        assert_eq!(can_play_type_mime_with("video/zzz", true), "");
     }
 }

@@ -20,6 +20,8 @@ pub(super) fn may_change_distribution(id: u16) -> bool {
             | 343 // ChildNode.remove
             | 454 // element.slot setter
             | 458 // slot.assign
+            | 313 // textContent setter
+            | 602..=606 // insertAdjacentHTML / prepend / append / before / after
     )
 }
 

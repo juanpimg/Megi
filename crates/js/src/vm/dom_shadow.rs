@@ -29,6 +29,7 @@ const SHADOW_HOST_SAFELIST: &[&str] = &[
     "h5",
     "h6",
     "header",
+    "main",
     "nav",
     "p",
     "section",

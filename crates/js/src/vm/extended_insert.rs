@@ -184,7 +184,20 @@ pub(super) fn call_extended_insert(
             Value::Undefined
         }
         730 => {
-            // HTMLDialogElement.close(returnValue)
+            // HTMLDialogElement.close(returnValue): on a closed dialog the
+            // spec throws InvalidStateError; the extended-arm plumbing has
+            // no Vm handle to raise through, so it is a silent no-op here
+            // (still no events and no returnValue change).
+            let was_open = {
+                let guard = lock();
+                guard
+                    .try_node(nid)
+                    .and_then(|n| n.as_element())
+                    .is_some_and(|e| e.get_attribute("open").is_some())
+            };
+            if !was_open {
+                return Some(Value::Undefined);
+            }
             let return_value = args.first().map_or_else(String::new, |v| v.format(heap));
             {
                 let mut guard = lock();
@@ -197,6 +210,7 @@ pub(super) fn call_extended_insert(
                     );
                 }
             }
+            queue_dialog_event(host_state, nid, "toggle");
             queue_dialog_event(host_state, nid, "close");
             Value::Undefined
         }

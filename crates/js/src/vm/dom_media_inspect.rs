@@ -71,8 +71,8 @@ fn walk_isobmff(mut data: &[u8], fallback_timescale: u32, info: &mut SegmentInfo
             b"mvhd" | b"mdhd" => {
                 if payload.len() >= 4 {
                     let version = payload[0];
-                    let (ts, dur) = if version == 1 && payload.len() >= 28 {
-                        (read_be_u32(payload, 16), read_be_u64(payload, 20))
+                    let (ts, dur) = if version == 1 && payload.len() >= 32 {
+                        (read_be_u32(payload, 20), read_be_u64(payload, 24))
                     } else if version == 0 && payload.len() >= 20 {
                         (
                             read_be_u32(payload, 12),
@@ -154,5 +154,53 @@ fn walk_isobmff(mut data: &[u8], fallback_timescale: u32, info: &mut SegmentInfo
             _ => {}
         }
         data = &data[total..];
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::inspect_segment;
+
+    fn mvhd_box(version: u8, timescale: u32, duration: u64) -> Vec<u8> {
+        // mvhd payload: version/flags, creation, modification, timescale,
+        // duration (64-bit fields for v1, 32-bit for v0).
+        let mut payload = vec![version, 0, 0, 0];
+        if version == 1 {
+            payload.extend_from_slice(&1_u64.to_be_bytes());
+            payload.extend_from_slice(&2_u64.to_be_bytes());
+            payload.extend_from_slice(&timescale.to_be_bytes());
+            payload.extend_from_slice(&duration.to_be_bytes());
+        } else {
+            payload.extend_from_slice(&1_u32.to_be_bytes());
+            payload.extend_from_slice(&2_u32.to_be_bytes());
+            payload.extend_from_slice(&timescale.to_be_bytes());
+            payload.extend_from_slice(&(duration as u32).to_be_bytes());
+        }
+        let mut out = Vec::new();
+        out.extend_from_slice(&((payload.len() + 8) as u32).to_be_bytes());
+        out.extend_from_slice(b"mvhd");
+        out.extend_from_slice(&payload);
+        out
+    }
+
+    fn moov_wrap(inner: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(&((inner.len() + 8) as u32).to_be_bytes());
+        out.extend_from_slice(b"moov");
+        out.extend_from_slice(inner);
+        out
+    }
+
+    #[test]
+    fn mvhd_version1_timescale_and_duration_offsets() {
+        let bytes = moov_wrap(&mvhd_box(1, 1000, 5000));
+        let info = inspect_segment(&bytes, 90000);
+        assert_eq!(info.timescale, Some(1000));
+        assert_eq!(info.init_duration, Some(5.0));
+
+        let bytes_v0 = moov_wrap(&mvhd_box(0, 600, 1200));
+        let info_v0 = inspect_segment(&bytes_v0, 90000);
+        assert_eq!(info_v0.timescale, Some(600));
+        assert_eq!(info_v0.init_duration, Some(2.0));
     }
 }
