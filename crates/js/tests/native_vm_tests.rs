@@ -625,6 +625,33 @@ fn intersection_observer_rejects_invalid_root_margin() {
 }
 
 #[test]
+fn optional_index_is_not_evaluated_when_base_is_nullish() {
+    // ECMA-262 §13.3.2/§13.3.9: a nullish base short-circuits the whole
+    // chain, including index and argument evaluation.
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        (
+            "var c = 0; function idx() { c++; return 'x'; } var o = null; var r = o?.[idx()]?.(); c + ',' + String(r)",
+            "0,undefined",
+        ),
+        (
+            "var c = 0; function idx() { c++; return 'x'; } var o = { x: function () { return 7; } }; o?.[idx()]?.() + ',' + c",
+            "7,1",
+        ),
+        (
+            "var c = 0; function idx() { c++; return 'x'; } var o = null; var r = o?.[idx()]; c + ',' + String(r)",
+            "0,undefined",
+        ),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("optional script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn compound_assignment_evaluates_target_reference_once() {
     // ECMA-262 §13.15.2/§13.15.3: the LHS reference (base + key) is
     // evaluated once, before the RHS, for both plain and compound

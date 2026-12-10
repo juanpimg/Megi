@@ -294,16 +294,32 @@ impl<'a> Compiler<'a> {
                 guard,
             });
         } else if let Expr::OptionalIndex { object, index } = callee {
-            let idx_reg = self.alloc_temp();
             self.compile_expr_into(object, this_reg)?;
+            // ES2020 §13.3.2: nullish base skips the index expression;
+            // land with the chain guard set so args/call are skipped.
+            let guard_reg = self.chain_guard_reg();
+            let skip = self.chunk.emit(Op::JumpIfNullish {
+                cond: this_reg,
+                target: 0,
+            });
+            let idx_reg = self.alloc_temp();
             self.compile_expr_into(index, idx_reg)?;
-            let guard = Some(self.chain_guard_reg());
             self.chunk.emit(Op::OptionalGetIndex {
                 dst: callee_reg,
                 obj: this_reg,
                 idx: idx_reg,
-                guard,
+                guard: Some(guard_reg),
             });
+            let done = self.chunk.emit(Op::Jump(0));
+            let land = self.chunk.code.len() as u32;
+            self.chunk.patch_jump(skip, land);
+            self.chunk.emit(Op::LoadBool {
+                dst: guard_reg,
+                val: true,
+            });
+            self.chunk.emit(Op::LoadUndef(callee_reg));
+            let after = self.chunk.code.len() as u32;
+            self.chunk.patch_jump(done, after);
         } else if let Expr::SuperMember { prop } = callee {
             self.chunk.emit(Op::LoadThis(this_reg));
             let key = self.heap.intern(prop);
