@@ -39,10 +39,6 @@ pub(super) fn run_frame_tasks(
     max_steps: usize,
 ) -> Result<usize, JsError> {
     let mut ran = 0_usize;
-    let inboxes = {
-        let mut st = parent_state.lock().unwrap_or_else(PoisonError::into_inner);
-        std::mem::take(&mut st.frame_inboxes)
-    };
     for (iframe, frame) in frames.iter_mut() {
         if ran >= max_steps {
             break;
@@ -52,7 +48,6 @@ pub(super) fn run_frame_tasks(
             continue;
         }
         if !frame.scripts_ran {
-            frame.scripts_ran = true;
             let scripts: Vec<String> = {
                 let doc_arc = frame.runtime.document();
                 let doc = doc_arc.lock().unwrap_or_else(PoisonError::into_inner);
@@ -62,16 +57,29 @@ pub(super) fn run_frame_tasks(
                     .filter(|s| !s.trim().is_empty())
                     .collect()
             };
-            for src in scripts {
+            let mut completed = true;
+            while frame.scripts_done < scripts.len() {
                 if ran >= max_steps {
+                    completed = false;
                     break;
                 }
+                let src = scripts[frame.scripts_done].clone();
                 let _ = frame.runtime.eval(&src);
                 ran = ran.saturating_add(1);
+                frame.scripts_done += 1;
+            }
+            if completed {
+                frame.scripts_ran = true;
             }
         }
-        // Parent-to-child messages queued during the parent script turn.
-        if let Some(msgs) = inboxes.get(iframe) {
+        // Parent-to-child messages queued during the parent script turn:
+        // take only this frame's queue, and put back whatever the budget
+        // could not deliver so nothing is dropped.
+        let msgs = {
+            let mut st = parent_state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.frame_inboxes.remove(iframe)
+        };
+        if let Some(msgs) = msgs {
             let funcs = {
                 let child_state = frame.runtime.host_state();
                 let st = child_state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -80,9 +88,17 @@ pub(super) fn run_frame_tasks(
                     .cloned()
                     .unwrap_or_default()
             };
+            let mut remaining: Vec<(String, String)> = Vec::new();
             for (json, origin) in msgs {
-                let ev = make_message_event(&mut frame.runtime.vm, json, origin);
+                if ran >= max_steps {
+                    remaining.push((json, origin));
+                    continue;
+                }
+                let ev = make_message_event(&mut frame.runtime.vm, &json, &origin);
                 for func in &funcs {
+                    if ran >= max_steps {
+                        break;
+                    }
                     frame.runtime.vm.queue_callback(
                         func.0,
                         Value::Obj(frame.runtime.vm.global_obj),
@@ -91,21 +107,33 @@ pub(super) fn run_frame_tasks(
                     ran = ran.saturating_add(1);
                 }
             }
+            if !remaining.is_empty() {
+                let mut st = parent_state.lock().unwrap_or_else(PoisonError::into_inner);
+                let entry = st.frame_inboxes.entry(*iframe).or_default();
+                entry.splice(0..0, remaining);
+            }
         }
         frame.runtime.run_timers();
         frame.runtime.run_microtasks();
     }
 
-    // Child-to-parent messages: dispatch on the parent window.
-    let mut parent_deliveries: Vec<(String, String)> = Vec::new();
+    // Child-to-parent messages: dispatch on the parent window, within the
+    // same budget; undelivered messages stay queued in the child inbox.
+    let mut delivered_any = false;
     for frame in frames.values() {
-        let mut inbox = frame
-            .parent_inbox
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        parent_deliveries.append(&mut inbox);
-    }
-    if !parent_deliveries.is_empty() {
+        if ran >= max_steps {
+            break;
+        }
+        let msgs: Vec<(String, String)> = {
+            let mut inbox = frame
+                .parent_inbox
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            std::mem::take(&mut *inbox)
+        };
+        if msgs.is_empty() {
+            continue;
+        }
         let funcs = {
             let st = parent_state.lock().unwrap_or_else(PoisonError::into_inner);
             st.listeners
@@ -113,15 +141,33 @@ pub(super) fn run_frame_tasks(
                 .cloned()
                 .unwrap_or_default()
         };
-        for (json, origin) in &parent_deliveries {
-            let ev = make_message_event(&mut parent_rt.vm, json, origin);
+        let mut remaining: Vec<(String, String)> = Vec::new();
+        for (json, origin) in msgs {
+            if ran >= max_steps {
+                remaining.push((json, origin));
+                continue;
+            }
+            let ev = make_message_event(&mut parent_rt.vm, &json, &origin);
             for func in &funcs {
+                if ran >= max_steps {
+                    break;
+                }
                 parent_rt
                     .vm
                     .queue_callback(func.0, Value::Obj(parent_rt.vm.global_obj), vec![ev]);
                 ran = ran.saturating_add(1);
+                delivered_any = true;
             }
         }
+        if !remaining.is_empty() {
+            let mut inbox = frame
+                .parent_inbox
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            inbox.splice(0..0, remaining);
+        }
+    }
+    if delivered_any {
         parent_rt.run_microtasks();
     }
     Ok(ran)
@@ -152,4 +198,42 @@ pub(super) fn make_frame(
     sandbox: SandboxFlags,
 ) -> ChildFrameState {
     make_child_frame(document, url, sandbox)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn undelivered_frame_messages_survive_a_zero_budget() {
+        let parent_doc =
+            megi_html::parse_document("<html><body><iframe id='f'></iframe></body></html>", false);
+        let iframe = parent_doc.get_element_by_id("f").expect("iframe");
+        let mut parent_rt = DomRuntime::new(parent_doc, "https://parent.test/");
+        let child_doc = megi_html::parse_document(
+            "<html><body><script>window.__got='';              window.addEventListener('message', function (e) { window.__got = e.data; });             </script></body></html>",
+            false,
+        );
+        let child = make_frame(child_doc, "about:blank".to_owned(), SandboxFlags::default());
+        let mut frames: HashMap<NodeId, ChildFrameState> = HashMap::new();
+        frames.insert(iframe, child);
+        let state = parent_rt.host_state();
+        {
+            let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.frame_inboxes
+                .insert(iframe, vec![("\"hi\"".to_owned(), "null".to_owned())]);
+        }
+        run_frame_tasks(&mut parent_rt, &state, &mut frames, 0).expect("zero budget");
+        {
+            let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+            assert_eq!(
+                st.frame_inboxes.get(&iframe).map(Vec::len),
+                Some(1),
+                "undelivered frame message must stay queued"
+            );
+        }
+        run_frame_tasks(&mut parent_rt, &state, &mut frames, 10).expect("deliver");
+        let child = frames.get_mut(&iframe).expect("child frame");
+        assert_eq!(child.runtime.eval("window.__got").expect("child got"), "hi");
+    }
 }

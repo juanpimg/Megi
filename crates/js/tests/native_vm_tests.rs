@@ -703,6 +703,28 @@ fn compound_assignment_evaluates_target_reference_once() {
 }
 
 #[test]
+fn legacy_octal_string_escapes_decode() {
+    // Annex B: \0..\377 octal escapes in sloppy strings (\\101 = 'A',
+    // \\0 before 8/9 is NUL followed by the digit).
+    let mut runtime = megi_js::JsRuntime::new().expect("runtime");
+    for (script, expected) in [
+        ("'\\101'.charCodeAt(0)", "65"),
+        ("'\\0'.length", "1"),
+        ("'\\08'.length", "2"),
+        ("'\\08'.charCodeAt(1)", "56"),
+        ("'\\377'.charCodeAt(0)", "255"),
+        ("'\\400'.length", "2"),
+        ("'\\1'.charCodeAt(0)", "1"),
+    ] {
+        assert_eq!(
+            runtime.eval(script, "t").expect("octal escape script"),
+            expected,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn legacy_octal_literals_and_split_empty_separator() {
     // Annex B legacy octal (sloppy): 0123 = 83; 08/09 stay decimal.
     // String split("") splits into UTF-16 code units.

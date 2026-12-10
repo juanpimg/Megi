@@ -106,41 +106,74 @@ pub(super) fn unescape_string(raw: &str) -> String {
 /// Decodes ECMA-262 §12.9.3 escape sequences in the *inner* text of a string
 /// or template literal chunk (quotes already stripped).
 pub(super) fn decode_escapes(inner: &str) -> String {
+    let chars: Vec<char> = inner.chars().collect();
     let mut out = String::with_capacity(inner.len());
-    let mut chars = inner.chars();
-    while let Some(c) = chars.next() {
+    let mut i = 0_usize;
+    while i < chars.len() {
+        let c = chars[i];
+        i += 1;
         if c != '\\' {
             out.push(c);
             continue;
         }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            // ECMA-262 §12.9.3: \b U+0008, \f U+000C, \v U+000B.
-            Some('b') => out.push('\u{0008}'),
-            Some('f') => out.push('\u{000c}'),
-            Some('v') => out.push('\u{000b}'),
-            Some('0') => out.push('\0'),
-            Some('\\') => out.push('\\'),
-            Some('\'') => out.push('\''),
-            Some('"') => out.push('"'),
-            Some('`') => out.push('`'),
-            Some('$') => out.push('$'),
-            Some('x') => {
-                if let (Some(a), Some(b)) = (chars.next(), chars.next())
+        let Some(esc) = chars.get(i).copied() else {
+            break;
+        };
+        i += 1;
+        match esc {
+            'n' => out.push('\n'),
+            'r' => out.push('\r'),
+            't' => out.push('\t'),
+            // ECMA-262 \u00a712.9.3: \b U+0008, \f U+000C, \v U+000B.
+            'b' => out.push('\u{0008}'),
+            'f' => out.push('\u{000c}'),
+            'v' => out.push('\u{000b}'),
+            '0'..='7' => {
+                // Annex B legacy octal escape: up to three octal digits
+                // when the first is 0..3, two when it is 4..7. A `0`
+                // followed by 8/9 stays NUL and leaves the digit literal.
+                let mut value = esc.to_digit(8).unwrap_or(0);
+                let max_more = if value <= 3 { 2 } else { 1 };
+                for _ in 0..max_more {
+                    match chars.get(i) {
+                        Some(&d @ '0'..='7') => {
+                            value = value * 8 + d.to_digit(8).unwrap_or(0);
+                            i += 1;
+                        }
+                        _ => break,
+                    }
+                }
+                out.push(char::from_u32(value).unwrap_or('\u{fffd}'));
+            }
+            '\\' => out.push('\\'),
+            '\'' => out.push('\''),
+            '"' => out.push('"'),
+            '`' => out.push('`'),
+            '$' => out.push('$'),
+            '\n' => {}
+            '\r' => {
+                if chars.get(i) == Some(&'\n') {
+                    i += 1;
+                }
+            }
+            'x' => {
+                let a = chars.get(i).copied();
+                let b = chars.get(i + 1).copied();
+                i += usize::from(a.is_some()) + usize::from(b.is_some());
+                if let (Some(a), Some(b)) = (a, b)
                     && let Ok(v) = u8::from_str_radix(&format!("{a}{b}"), 16)
                 {
                     out.push(v as char);
                 }
             }
-            // ECMA-262 §11.8.4: `\uHHHH` is one code point, including control
+            // ECMA-262 \u00a711.8.4: `\uHHHH` is one code point, including control
             // characters such as the tab/vertical-tab used by Test262.
-            Some('u') => {
+            'u' => {
                 let mut hex = String::with_capacity(4);
                 for _ in 0..4 {
-                    if let Some(digit) = chars.next() {
+                    if let Some(digit) = chars.get(i).copied() {
                         hex.push(digit);
+                        i += 1;
                     }
                 }
                 if let Ok(value) = u32::from_str_radix(&hex, 16)
@@ -149,8 +182,7 @@ pub(super) fn decode_escapes(inner: &str) -> String {
                     out.push(character);
                 }
             }
-            Some(other) => out.push(other),
-            None => break,
+            other => out.push(other),
         }
     }
     out

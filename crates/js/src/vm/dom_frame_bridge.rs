@@ -22,6 +22,8 @@ pub(crate) struct ChildFrameState {
     pub sandbox: crate::host::SandboxFlags,
     pub url: String,
     pub scripts_ran: bool,
+    /// Inline scripts already executed (resumed after a budget cut).
+    pub scripts_done: usize,
     /// Child-to-parent messages: (JSON text, sender origin).
     pub parent_inbox: Arc<Mutex<Vec<(String, String)>>>,
 }
@@ -96,6 +98,7 @@ pub(crate) fn make_child_frame(
         sandbox,
         url,
         scripts_ran: false,
+        scripts_done: 0,
         parent_inbox,
     }
 }
