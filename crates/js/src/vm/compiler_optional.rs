@@ -41,6 +41,27 @@ impl<'a> Compiler<'a> {
                     idx: idx_reg,
                 });
             }
+            Expr::OptionalMember { object, prop } => {
+                self.compile_expr_into(object, this_reg)?;
+                let key = self.heap.intern(prop);
+                let ic = self.chunk.alloc_ic();
+                self.chunk.emit(Op::OptionalGetProp {
+                    dst: callee_reg,
+                    obj: this_reg,
+                    key,
+                    ic,
+                });
+            }
+            Expr::OptionalIndex { object, index } => {
+                let idx_reg = self.alloc_temp();
+                self.compile_expr_into(object, this_reg)?;
+                self.compile_expr_into(index, idx_reg)?;
+                self.chunk.emit(Op::OptionalGetIndex {
+                    dst: callee_reg,
+                    obj: this_reg,
+                    idx: idx_reg,
+                });
+            }
             Expr::SuperMember { prop } => {
                 self.chunk.emit(Op::LoadThis(this_reg));
                 let key = self.heap.intern(prop);

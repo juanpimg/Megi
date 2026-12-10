@@ -505,6 +505,27 @@ impl<'a> Compiler<'a> {
                 key,
                 ic,
             });
+        } else if let Expr::OptionalMember { object, prop } = callee {
+            // ES2020 §13.3.9: the reference base is the `this` value even
+            // when the member access itself is optional (`a?.b()`).
+            self.compile_expr_into(object, this_reg)?;
+            let key = self.heap.intern(prop);
+            let ic = self.chunk.alloc_ic();
+            self.chunk.emit(Op::OptionalGetProp {
+                dst: callee_reg,
+                obj: this_reg,
+                key,
+                ic,
+            });
+        } else if let Expr::OptionalIndex { object, index } = callee {
+            let idx_reg = self.alloc_temp();
+            self.compile_expr_into(object, this_reg)?;
+            self.compile_expr_into(index, idx_reg)?;
+            self.chunk.emit(Op::OptionalGetIndex {
+                dst: callee_reg,
+                obj: this_reg,
+                idx: idx_reg,
+            });
         } else if let Expr::SuperMember { prop } = callee {
             self.chunk.emit(Op::LoadThis(this_reg));
             let key = self.heap.intern(prop);
