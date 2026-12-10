@@ -635,36 +635,7 @@ impl Vm {
                     Value::Undefined
                 }
             }
-            Value::NativeFunc(fid) => match (fid, self.heap.get_str(key)) {
-                (14, "isInteger") => Value::NativeFunc(94),
-                (14, "isFinite") => Value::NativeFunc(95),
-                (14, "parseInt") => Value::NativeFunc(11),
-                (14, "parseFloat") => Value::NativeFunc(12),
-                (14, "NaN") => Value::from_f64(f64::NAN),
-                (14, "POSITIVE_INFINITY") => Value::from_f64(f64::INFINITY),
-                (14, "NEGATIVE_INFINITY") => Value::from_f64(f64::NEG_INFINITY),
-                (14, "MAX_VALUE") => Value::from_f64(f64::MAX),
-                (14, "MIN_VALUE") => Value::from_f64(f64::MIN_POSITIVE),
-                (14, "EPSILON") => Value::from_f64(f64::EPSILON),
-                (101, "resolve") => Value::NativeFunc(99),
-                (101, "all") => Value::NativeFunc(111),
-                (_, "toString") => Value::NativeFunc(523),
-                (id, "name") => {
-                    let name = match id {
-                        90 => "Error",
-                        91 => "TypeError",
-                        92 => "RangeError",
-                        261 => "ReferenceError",
-                        _ => "",
-                    };
-                    if name.is_empty() {
-                        Value::Undefined
-                    } else {
-                        Value::Str(self.heap.intern(name))
-                    }
-                }
-                _ => Value::Undefined,
-            },
+            Value::NativeFunc(fid) => self.native_func_prop(fid, key),
             Value::Str(sid) => match self.heap.get_str(key) {
                 "length" => Value::Int(self.heap.get_str(sid).chars().count() as i32),
                 "charAt" => Value::NativeFunc(20),
@@ -753,7 +724,7 @@ impl Vm {
 
         match callee {
             Value::NativeFunc(id @ (200..=206 | 210..=218)) => {
-                self.exec_func_or_proto_native(id, base, dst, this_val, args_begin, argc)
+                self.exec_native_func_method(id, base, dst, this_val, args_begin, argc)
             }
             Value::NativeFunc(420) => {
                 let args = self.regs[args_begin..args_begin + argc].to_vec();
@@ -779,6 +750,10 @@ impl Vm {
                 Ok(())
             }
             Value::NativeFunc(262) => self.exec_reflect_construct(base, dst, arg_start, arg_count),
+            Value::NativeFunc(id @ 524..=527) => {
+                self.exec_extra_native(id, base, dst, this_val, args_begin, argc);
+                Ok(())
+            }
             Value::NativeFunc(id) => {
                 let res = self.call_native(id, this_val, args_begin, argc);
                 self.regs[base + dst as usize] = res;

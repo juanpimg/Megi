@@ -64,6 +64,11 @@ impl Vm {
                 Ok(())
             }
             Value::Func(func_id) => {
+                if self.bound_native_target(func_id).is_some() {
+                    return Err(VmError::Type(
+                        "bound function is not a constructor".to_owned(),
+                    ));
+                }
                 if self.frames.len() >= self.budget.max_call_depth {
                     return Err(VmError::BudgetExceeded("call depth"));
                 }
@@ -147,6 +152,11 @@ impl Vm {
                 "Reflect.construct target is not a constructor".to_owned(),
             ));
         };
+        if self.bound_native_target(func_id).is_some() {
+            return Err(VmError::Type(
+                "Reflect.construct target is not a constructor".to_owned(),
+            ));
+        }
         // GetPrototypeFromConstructor (§10.1.13): read `newTarget.prototype`.
         let prototype = match new_target {
             Value::Func(id) => Some(self.heap.ensure_function_prototype(id)),

@@ -12,7 +12,7 @@ use super::exec_promise::promise_builtin;
 use super::exec_regexp::regexp_builtin;
 use super::exec_string::string_builtin;
 use super::parse_numbers::{global_parse_float, global_parse_int};
-use super::value::Value;
+use super::value::{Accessor, Value};
 
 // ToPrimitive and `+` coercion live in their own file (§4 file-size cap).
 mod coercion;
@@ -100,6 +100,10 @@ impl Vm {
         let to_string_key = self.heap.intern("toString");
         self.heap
             .set_prop(array_proto, to_string_key, Value::NativeFunc(36));
+        for (name, id) in [("join", 30_u16), ("push", 10)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(array_proto, k, Value::NativeFunc(id));
+        }
         let array_proto_key = self.heap.intern("__MegiArrayProto");
         self.heap
             .set_prop(self.global_obj, array_proto_key, Value::Obj(array_proto));
@@ -124,11 +128,51 @@ impl Vm {
             .set_prop(self.global_obj, obj_key, Value::Obj(obj_ctor));
         self.heap
             .set_prop(obj_ctor, ctor_key, Value::NativeFunc(241));
+        let object_proto = self.heap.alloc_object(None);
+        for (name, id) in [("hasOwnProperty", 517_u16), ("propertyIsEnumerable", 524)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(object_proto, k, Value::NativeFunc(id));
+        }
+        self.heap.set_prop(obj_ctor, mk, Value::Obj(object_proto));
+        for (name, id) in [
+            ("getOwnPropertyDescriptor", 525_u16),
+            ("getOwnPropertyNames", 526),
+        ] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(obj_ctor, k, Value::NativeFunc(id));
+        }
+
+        // %TypedArray%.prototype: the Test262 harness captures its
+        // `byteLength` getter through `Object.getPrototypeOf(Uint8Array.prototype)`.
+        let typed_array_proto = self.heap.alloc_object(None);
+        let byte_length_key = self.heap.intern("byteLength");
+        let byte_length = self.heap.alloc_accessor(Accessor {
+            get: Some(Value::NativeFunc(527)),
+            set: None,
+        });
+        self.heap.set_prop(
+            typed_array_proto,
+            byte_length_key,
+            Value::Accessor(byte_length),
+        );
+        let typed_proto_key = self.heap.intern("__megiTypedArrayProto");
+        self.heap.set_prop(
+            self.global_obj,
+            typed_proto_key,
+            Value::Obj(typed_array_proto),
+        );
 
         // Function and Reflect are first-class namespace objects (§19.2/§26).
         let function_ctor = self.heap.alloc_object(None);
         self.heap
             .set_prop(function_ctor, ctor_key, Value::NativeFunc(243));
+        let function_proto = self.heap.alloc_object(None);
+        for (name, id) in [("call", 200_u16), ("apply", 201), ("bind", 202)] {
+            let k = self.heap.intern(name);
+            self.heap.set_prop(function_proto, k, Value::NativeFunc(id));
+        }
+        self.heap
+            .set_prop(function_ctor, mk, Value::Obj(function_proto));
         let function_key = self.heap.intern("Function");
         self.heap
             .set_prop(self.global_obj, function_key, Value::Obj(function_ctor));
