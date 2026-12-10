@@ -524,6 +524,26 @@ impl Vm {
                 arg_count,
             } => self.exec_call(base, dst, callee, this_reg, arg_start, arg_count)?,
             Op::Return(reg) => self.exec_return(base, reg),
+            Op::CreateAsyncPromise { dst } => {
+                self.ensure_heap_budget()?;
+                let promise = self.new_pending_promise();
+                self.regs[base + dst as usize] = Value::Obj(promise);
+            }
+            Op::ResolvePromise { promise, value } => {
+                let promise = self.regs[base + promise as usize];
+                let value = self.regs[base + value as usize];
+                if let Value::Obj(id) = promise {
+                    self.resolve_promise_with(id, value);
+                }
+            }
+            Op::RejectPromise { promise, value } => {
+                let promise = self.regs[base + promise as usize];
+                let value = self.regs[base + value as usize];
+                if let Value::Obj(id) = promise {
+                    self.settle_promise(id, value, true);
+                }
+            }
+            Op::Await { src, dst, promise } => self.exec_await(src, dst, promise)?,
             Op::Throw(reg) => {
                 return Err(VmError::Thrown(self.regs[base + reg as usize]));
             }
@@ -656,6 +676,7 @@ impl Vm {
                     Value::Undefined
                 }
             }
+            Value::NativeFunc(101) => self.promise_ctor_prop(key),
             Value::NativeFunc(fid) => self.native_func_prop(fid, key),
             Value::Str(sid) => match self.heap.get_str(key) {
                 "length" => Value::Int(self.heap.get_str(sid).chars().count() as i32),
@@ -771,6 +792,12 @@ impl Vm {
                 Ok(())
             }
             Value::NativeFunc(262) => self.exec_reflect_construct(base, dst, arg_start, arg_count),
+            // `Promise.reject` is dispatched here because the central native
+            // table is owned by exec_builtins.rs.
+            Value::NativeFunc(super::exec_promise::PROMISE_REJECT) => {
+                self.call_promise_reject(base, dst, args_begin, argc);
+                Ok(())
+            }
             Value::NativeFunc(id @ 524..=527) => {
                 self.exec_extra_native(id, base, dst, this_val, args_begin, argc);
                 Ok(())

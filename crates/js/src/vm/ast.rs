@@ -21,6 +21,8 @@ pub struct FunctionAst {
     pub name: Option<String>,
     pub params: Vec<String>,
     pub body: FunctionBody,
+    /// `async function` / `async () =>` (ES2017 §14.6): the body may `await`.
+    pub is_async: bool,
 }
 
 /// Single `case <expr>:` or `default:` arm inside a `switch` statement.
@@ -254,6 +256,8 @@ pub enum Expr {
         callee: Box<Expr>,
         args: Vec<Expr>,
     },
+    /// `await expr` inside an async function (ES2017 §12.9).
+    Await(Box<Expr>),
     Object(Vec<(String, Expr)>),
     Func(FunctionAst),
 }

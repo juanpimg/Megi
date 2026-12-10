@@ -39,6 +39,8 @@ pub(super) struct Parser<'a> {
     pub(super) lazy: bool,
     /// ECMA-262 §13.7.1: `in` is not allowed unparenthesised in a for header.
     pub(super) no_in: bool,
+    /// Inside an async function body, where `await` is an operator (§12.9).
+    pub(super) in_async: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -51,6 +53,7 @@ impl<'a> Parser<'a> {
             cur,
             lazy,
             no_in: false,
+            in_async: false,
         })
     }
 
@@ -103,6 +106,9 @@ impl<'a> Parser<'a> {
     }
 
     pub(super) fn parse_stmt(&mut self) -> Result<Stmt, VmError> {
+        if self.at_async_function()? {
+            return Ok(Stmt::FuncDecl(self.parse_async_function(false)?));
+        }
         match self.cur.kind {
             TokenKind::Semi => {
                 self.advance()?;
@@ -147,7 +153,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_block_stmts(&mut self) -> Result<Vec<Stmt>, VmError> {
+    pub(super) fn parse_block_stmts(&mut self) -> Result<Vec<Stmt>, VmError> {
         self.expect(TokenKind::LBrace)?;
         let mut stmts = Vec::new();
         while self.cur.kind != TokenKind::RBrace && self.cur.kind != TokenKind::Eof {
@@ -181,21 +187,7 @@ impl<'a> Parser<'a> {
     }
 
     pub(super) fn parse_function(&mut self, optional_name: bool) -> Result<FunctionAst, VmError> {
-        self.expect(TokenKind::Function)?;
-        let name = if self.cur.kind == TokenKind::Ident {
-            let tok = self.advance()?;
-            Some(self.slice(tok.span).to_owned())
-        } else if optional_name {
-            None
-        } else {
-            return Err(VmError::Syntax {
-                message: "function declaration requires a name".to_owned(),
-                offset: self.cur.span.start,
-            });
-        };
-        let params = self.parse_param_list()?;
-        let body = self.parse_func_body()?;
-        Ok(FunctionAst { name, params, body })
+        self.parse_function_inner(optional_name, false)
     }
 
     pub(super) fn parse_param_list(&mut self) -> Result<Vec<String>, VmError> {

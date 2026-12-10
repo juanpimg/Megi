@@ -75,6 +75,15 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_prefix(&mut self) -> Result<Expr, VmError> {
+        // ECMA-262 §12.9: `await` is an operator only inside async functions;
+        // elsewhere it stays an ordinary identifier.
+        if self.in_async
+            && self.cur.kind == TokenKind::Ident
+            && self.slice(self.cur.span) == "await"
+        {
+            self.advance()?;
+            return Ok(Expr::Await(Box::new(self.parse_expr(22)?)));
+        }
         match self.cur.kind {
             TokenKind::PlusPlus | TokenKind::MinusMinus => {
                 let inc = self.cur.kind == TokenKind::PlusPlus;
@@ -309,6 +318,9 @@ impl<'a> Parser<'a> {
             }
             TokenKind::Super => self.parse_super_expr(),
             TokenKind::Ident => {
+                if self.at_async_function()? {
+                    return Ok(Expr::Func(self.parse_async_function(true)?));
+                }
                 let tok = self.advance()?;
                 let name = decode_identifier(self.slice(tok.span));
                 if self.cur.kind == TokenKind::Arrow && !self.cur.line_before {
@@ -353,14 +365,19 @@ impl<'a> Parser<'a> {
 
     fn parse_arrow_body(&mut self, params: Vec<String>) -> Result<FunctionAst, VmError> {
         let body = if self.cur.kind == TokenKind::LBrace {
-            self.parse_func_body()?
+            self.parse_func_body_nested()?
         } else {
-            FunctionBody::Eager(vec![Stmt::Return(Some(self.parse_expr(1)?))])
+            let saved_async = self.in_async;
+            self.in_async = false;
+            let expr = self.parse_expr(1);
+            self.in_async = saved_async;
+            FunctionBody::Eager(vec![Stmt::Return(Some(expr?))])
         };
         Ok(FunctionAst {
             name: None,
             params,
             body,
+            is_async: false,
         })
     }
 
@@ -450,7 +467,7 @@ impl<'a> Parser<'a> {
                         if self.cur.kind == TokenKind::LParen {
                             let params = self.parse_param_list()?;
                             let params = if word == "get" { Vec::new() } else { params };
-                            let body = self.parse_func_body()?;
+                            let body = self.parse_func_body_nested()?;
                             let mut tagged = String::from("\u{0}");
                             tagged.push_str(word);
                             tagged.push(':');
@@ -461,6 +478,7 @@ impl<'a> Parser<'a> {
                                     name: Some(key),
                                     params,
                                     body,
+                                    is_async: false,
                                 }),
                             ));
                             if !self.eat(TokenKind::Comma)? {
@@ -500,11 +518,12 @@ impl<'a> Parser<'a> {
                 // has the key; parse the parameter list and function body here
                 // instead of emitting a shorthand identifier.
                 let params = self.parse_param_list()?;
-                let body = self.parse_func_body()?;
+                let body = self.parse_func_body_nested()?;
                 Expr::Func(FunctionAst {
                     name: Some(key.clone()),
                     params,
                     body,
+                    is_async: false,
                 })
             } else if shorthand {
                 Expr::Ident(key.clone())

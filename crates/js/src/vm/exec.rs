@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use super::compiler::{compile_function, compile_program};
+use super::exec_async::{Microtask, PromiseSubscriber};
 use super::heap::{FuncBody, Heap};
 use super::parser::{parse_function_body, parse_program};
 use super::token::VmError;
@@ -65,18 +66,6 @@ pub(super) struct CallFrame {
     pub(super) arguments: Option<ObjId>,
 }
 
-/// A queued Promise callback and the promise its return value resolves.
-#[derive(Clone, Debug)]
-pub(super) struct Microtask {
-    pub(super) func: super::value::FuncId,
-    /// Promise whose `__value` is passed to the callback when it runs, so a
-    /// chain registered before the parent settles still sees the final value.
-    pub(super) source: Option<ObjId>,
-    /// Explicit arguments used when `source` is `None`.
-    pub(super) args: Vec<Value>,
-    pub(super) promise: Option<ObjId>,
-}
-
 #[derive(Clone, Copy, Debug)]
 pub(super) struct TryHandler {
     pub(super) frame_depth: usize,
@@ -108,6 +97,10 @@ pub struct Vm {
     pub(super) fetch_response_body: Option<String>,
     /// Fulfilled Promise callbacks waiting for `run_timers`.
     pub(super) microtasks: std::collections::VecDeque<Microtask>,
+    /// Callbacks and async continuations waiting for a pending promise.
+    pub(super) promise_subscribers: HashMap<ObjId, Vec<PromiseSubscriber>>,
+    /// Shared `Promise.prototype` object, created on first access.
+    pub(super) promise_proto: Option<ObjId>,
     /// Value passed to `resolve()` by a synchronous Promise executor.
     pub(super) promise_resolution: Option<Value>,
     /// Host bridge for native ids >= 52 (DOM/Web APIs installed later).
@@ -141,6 +134,8 @@ impl Vm {
             pending_callbacks: Vec::new(),
             fetch_response_body: None,
             microtasks: std::collections::VecDeque::new(),
+            promise_subscribers: HashMap::new(),
+            promise_proto: None,
             promise_resolution: None,
             host: None,
         };
@@ -235,39 +230,6 @@ impl Vm {
         }
     }
 
-    /// Runs one Promise continuation and resolves its chained promise with the
-    /// callback result (adopting a returned promise's value, ECMA-262 §27.2.5.3).
-    fn run_microtask(&mut self, task: Microtask) {
-        let args = match task.source {
-            Some(source) => {
-                let key = self.heap.intern("__value");
-                vec![
-                    self.heap
-                        .get_prop(source, key)
-                        .map(|(value, _)| value)
-                        .unwrap_or(Value::Undefined),
-                ]
-            }
-            None => task.args,
-        };
-        let result = self.call_callback(task.func, args);
-        let Some(promise) = task.promise else {
-            return;
-        };
-        let value = match result {
-            Value::Obj(id) => {
-                let key = self.heap.intern("__value");
-                self.heap
-                    .get_prop(id, key)
-                    .map(|(value, _)| value)
-                    .unwrap_or(result)
-            }
-            other => other,
-        };
-        let key = self.heap.intern("__value");
-        self.heap.set_prop(promise, key, value);
-    }
-
     /// Triggers mark-and-sweep GC over all reachable objects from globals, stack, and constants.
     pub fn collect_garbage(&mut self) -> usize {
         let mut roots = Vec::with_capacity(1 + self.regs.len());
@@ -289,6 +251,7 @@ impl Vm {
                 roots.extend_from_slice(&chunk.constants);
             }
         }
+        self.push_promise_roots(&mut roots);
         let reclaimed = self.heap.gc_collect(&roots);
         self.stats.gc_collections += 1;
         self.stats.gc_reclaimed += reclaimed as u64;
@@ -474,14 +437,16 @@ impl Vm {
             ),
         };
         let stmts = parse_function_body(self.heap.get_source(source_id), span, true)?;
-        let (chunk_id, summary) = compile_function(&mut self.heap, source_id, &params, &stmts)?;
+        // Async bodies are parsed eagerly, so a lazy body is never async.
+        let (chunk_id, summary) =
+            compile_function(&mut self.heap, source_id, &params, &stmts, false)?;
         self.stats.lazy_functions_compiled += 1;
         self.stats.lazy_functions_skipped += summary.lazy_skipped;
         self.heap.function_mut(func_id).expect("func").body = FuncBody::Compiled(chunk_id);
         Ok(chunk_id)
     }
 
-    fn handle_runtime_error(&mut self, err: VmError) -> Result<(), VmError> {
+    pub(super) fn handle_runtime_error(&mut self, err: VmError) -> Result<(), VmError> {
         if matches!(err, VmError::BudgetExceeded(_)) {
             return Err(err);
         }

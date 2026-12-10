@@ -138,13 +138,18 @@ impl<'a> Compiler<'a> {
                 let obj_reg = self.alloc_temp();
                 let idx_reg = self.alloc_temp();
                 self.compile_object_base(object, obj_reg)?;
+                // ES2020 §13.3: an optional chain that short-circuited also
+                // skips the index expression of a following plain member.
+                let skip = self.begin_chain_guard_skip(object);
                 self.compile_expr_into(index, idx_reg)?;
                 self.chunk.emit(Op::GetIndex {
                     dst,
                     obj: obj_reg,
                     idx: idx_reg,
                 });
+                self.end_chain_guard_skip(skip, dst);
             }
+            Expr::Await(inner) => self.compile_await(inner, dst)?,
             Expr::Array(items) => {
                 // ES2020 §12.2.1: elements are evaluated in source order, with
                 // each spread expanded where it appears.

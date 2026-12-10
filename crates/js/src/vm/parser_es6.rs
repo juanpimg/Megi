@@ -41,11 +41,12 @@ impl<'a> Parser<'a> {
                 });
             }
             let params = self.parse_param_list()?;
-            let body = self.parse_func_body()?;
+            let body = self.parse_func_body_nested()?;
             let func = FunctionAst {
                 name: Some(method_name.clone()),
                 params,
                 body,
+                is_async: false,
             };
             if !is_static && method_name == "constructor" {
                 ctor = Some(func);

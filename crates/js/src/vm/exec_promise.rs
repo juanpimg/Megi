@@ -1,18 +1,23 @@
-//! Minimal `Promise.resolve(...).then(...).catch(...)` for the native VM.
+//! Promise objects for the native VM: `Promise.resolve(...).then(...).catch(...)`
+//! plus the pending/settlement machinery async functions rely on.
 //!
-//! A Promise is an object holding its value in `__value`; `then` queues the
-//! callback in `Vm.microtasks`, drained by `Vm::run_timers()`. A rejected
-//! promise is marked with `__rejected` so the second `then` argument or
-//! `catch` receives the failure value (ECMA-262 §27.2.5).
+//! A promise is an object holding its settlement in `__value` (absent while
+//! pending) and a rejection marker in `__rejected`; `then` queues the callback
+//! in `Vm.microtasks`, drained by `Vm::run_timers()`. Reactions registered on a
+//! pending promise are kept in `Vm.promise_subscribers` and queued when it
+//! settles (ECMA-262 §27.2.5).
 
+use super::exec::Vm;
+use super::exec_async::{Microtask, PromiseSubscriber};
 use super::heap::Heap;
-use super::value::ObjId;
-use super::value::Value;
+use super::value::{ObjId, StrId, Value};
 
-use super::Vm;
+/// Marker native id for `Promise.reject`, dispatched locally because the
+/// central native table lives in `exec_builtins.rs`.
+pub(super) const PROMISE_REJECT: u16 = 0xFFF0;
 
 /// Dispatches ids 99 (`Promise.resolve`), 100 (`then`), 101 (executor
-/// factory), 111 (`Promise.all`) and 112 (`catch`).
+/// factory), 111 (`Promise.all`) and 500 (`catch`).
 pub(super) fn promise_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut Vm) -> Value {
     match id {
         99 => fulfilled(args.first().copied().unwrap_or(Value::Undefined), vm),
@@ -64,38 +69,33 @@ pub(super) fn promise_then(
     on_rejected: Value,
     vm: &mut Vm,
 ) -> Value {
-    let Some(value) = property(parent, "__value", &vm.heap) else {
+    let Value::Obj(parent_id) = parent else {
         return Value::Undefined;
     };
-    let child = match fulfilled(Value::Undefined, vm) {
-        Value::Obj(id) => id,
-        _ => return Value::Undefined,
-    };
-    let rejected = property(parent, "__rejected", &vm.heap)
-        .is_some_and(|value| matches!(value, Value::Bool(true)));
-    let callback = match (rejected, on_rejected, on_fulfilled) {
-        (true, Value::Func(func), _) => Some((func, vec![value])),
-        (false, _, Value::Func(func)) => Some((func, Vec::new())),
-        _ => None,
-    };
-    match (callback, parent) {
-        (Some((func, callback_args)), Value::Obj(source)) => {
-            vm.microtasks.push_back(super::exec::Microtask {
-                func,
-                source: Some(source),
-                args: callback_args,
-                promise: Some(child),
-            });
-        }
-        _ => {
-            // §27.2.5.4: without a handler for the current state the child
-            // adopts the parent's settlement, including rejection.
-            let key = vm.heap.intern("__value");
-            vm.heap.set_prop(child, key, value);
-            if rejected {
-                let flag = vm.heap.intern("__rejected");
-                vm.heap.set_prop(child, flag, Value::Bool(true));
+    let child = vm.new_pending_promise();
+    match promise_state(&vm.heap, parent_id) {
+        Some((value, rejected)) => {
+            let handler = if rejected { on_rejected } else { on_fulfilled };
+            if let Value::Func(func) = handler {
+                vm.microtasks.push_back(Microtask::Callback {
+                    func,
+                    source: Some(parent_id),
+                    args: vec![value],
+                    promise: Some(child),
+                });
+            } else {
+                vm.settle_promise(child, value, rejected);
             }
+        }
+        None => {
+            vm.promise_subscribers
+                .entry(parent_id)
+                .or_default()
+                .push(PromiseSubscriber::Then {
+                    on_fulfilled,
+                    on_rejected,
+                    child,
+                });
         }
     }
     Value::Obj(child)
@@ -115,6 +115,23 @@ fn property(value: Value, name: &str, heap: &Heap) -> Option<Value> {
     None
 }
 
+/// Settlement of an object: `Some((value, rejected))` once settled.
+pub(super) fn promise_state(heap: &Heap, id: ObjId) -> Option<(Value, bool)> {
+    let value = property(Value::Obj(id), "__value", heap)?;
+    let rejected = property(Value::Obj(id), "__rejected", heap)
+        .is_some_and(|value| matches!(value, Value::Bool(true)));
+    Some((value, rejected))
+}
+
+/// True for a promise this VM created that has not settled yet.
+pub(super) fn is_pending_our_promise(heap: &Heap, id: ObjId) -> bool {
+    property(Value::Obj(id), "__value", heap).is_none()
+        && matches!(
+            property(Value::Obj(id), "then", heap),
+            Some(Value::NativeFunc(100))
+        )
+}
+
 /// ECMA-262 §27.2.1: a rejected promise for provider/network failures.
 pub(super) fn rejected(value: Value, heap: &mut Heap) -> Value {
     let obj = heap.alloc_object(None);
@@ -126,12 +143,11 @@ pub(super) fn rejected(value: Value, heap: &mut Heap) -> Value {
     Value::Obj(obj)
 }
 
-fn fulfilled(value: Value, vm: &mut Vm) -> Value {
-    let obj = vm.heap.alloc_object(None);
-    let value_key = vm.heap.intern("__value");
-    vm.heap.set_prop(obj, value_key, value);
-    install_then_catch(obj, &mut vm.heap);
-    Value::Obj(obj)
+/// A fulfilled promise linked to `Promise.prototype`.
+pub(super) fn fulfilled(value: Value, vm: &mut Vm) -> Value {
+    let promise = vm.new_pending_promise();
+    vm.settle_promise(promise, value, false);
+    Value::Obj(promise)
 }
 
 fn install_then_catch(obj: ObjId, heap: &mut Heap) {
@@ -139,4 +155,118 @@ fn install_then_catch(obj: ObjId, heap: &mut Heap) {
     heap.set_prop(obj, then_key, Value::NativeFunc(100));
     let catch_key = heap.intern("catch");
     heap.set_prop(obj, catch_key, Value::NativeFunc(500));
+}
+
+impl Vm {
+    /// Properties of the `Promise` constructor object. The prototype object and
+    /// `reject` are served here; everything else stays in `native_func_prop`.
+    pub(super) fn promise_ctor_prop(&mut self, key: StrId) -> Value {
+        let name = self.heap.get_str(key).to_owned();
+        match name.as_str() {
+            "prototype" => Value::Obj(self.promise_prototype()),
+            "reject" => Value::NativeFunc(PROMISE_REJECT),
+            _ => self.native_func_prop(101, key),
+        }
+    }
+
+    /// Shared `Promise.prototype`, created on first access.
+    pub(super) fn promise_prototype(&mut self) -> ObjId {
+        if let Some(id) = self.promise_proto {
+            return id;
+        }
+        let id = self.heap.alloc_object(None);
+        self.promise_proto = Some(id);
+        id
+    }
+
+    /// A pending promise inheriting from `Promise.prototype`.
+    pub(super) fn new_pending_promise(&mut self) -> ObjId {
+        let proto = self.promise_prototype();
+        let obj = self.heap.alloc_object(Some(proto));
+        install_then_catch(obj, &mut self.heap);
+        obj
+    }
+
+    /// Settles a promise once and queues every registered reaction.
+    pub(super) fn settle_promise(&mut self, promise: ObjId, value: Value, rejected: bool) {
+        let value_key = self.heap.intern("__value");
+        // Own settlement slot only: a `Promise.prototype.__value` must not make
+        // every promise look settled.
+        if property(Value::Obj(promise), "__value", &self.heap).is_some() {
+            return;
+        }
+        self.heap.set_prop(promise, value_key, value);
+        if rejected {
+            let flag = self.heap.intern("__rejected");
+            self.heap.set_prop(promise, flag, Value::Bool(true));
+        }
+        let Some(subscribers) = self.promise_subscribers.remove(&promise) else {
+            return;
+        };
+        for subscriber in subscribers {
+            match subscriber {
+                PromiseSubscriber::Then {
+                    on_fulfilled,
+                    on_rejected,
+                    child,
+                } => {
+                    let handler = if rejected { on_rejected } else { on_fulfilled };
+                    if let Value::Func(func) = handler {
+                        self.microtasks.push_back(Microtask::Callback {
+                            func,
+                            source: Some(promise),
+                            args: Vec::new(),
+                            promise: Some(child),
+                        });
+                    } else {
+                        self.settle_promise(child, value, rejected);
+                    }
+                }
+                PromiseSubscriber::Resume(continuation) => {
+                    self.microtasks.push_back(Microtask::Resume(continuation));
+                }
+                PromiseSubscriber::Adopt(target) => {
+                    self.settle_promise(target, value, rejected);
+                }
+            }
+        }
+    }
+
+    /// Resolves `target` with a callback result, adopting a returned promise
+    /// (ECMA-262 §27.2.5.3).
+    pub(super) fn resolve_promise_with(&mut self, target: ObjId, value: Value) {
+        if let Value::Obj(id) = value {
+            if let Some((inner, rejected)) = promise_state(&self.heap, id) {
+                self.settle_promise(target, inner, rejected);
+                return;
+            }
+            if is_pending_our_promise(&self.heap, id) {
+                self.promise_subscribers
+                    .entry(id)
+                    .or_default()
+                    .push(PromiseSubscriber::Adopt(target));
+                return;
+            }
+        }
+        self.settle_promise(target, value, false);
+    }
+
+    /// `Promise.reject(value)`, dispatched from `exec_call` for
+    /// [`PROMISE_REJECT`].
+    pub(super) fn call_promise_reject(
+        &mut self,
+        base: usize,
+        dst: u16,
+        args_begin: usize,
+        argc: usize,
+    ) {
+        let value = if argc == 0 {
+            Value::Undefined
+        } else {
+            self.regs[args_begin]
+        };
+        let promise = self.new_pending_promise();
+        self.settle_promise(promise, value, true);
+        self.regs[base + dst as usize] = Value::Obj(promise);
+    }
 }

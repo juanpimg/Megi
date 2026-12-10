@@ -42,11 +42,15 @@ pub fn compile_program(
 }
 
 /// Compiles a function body (either eager or lazily parsed on first call).
+///
+/// `is_async` wraps the body in the ES2017 async machinery: a pending promise
+/// is created up front, `return` fulfils it and throws reject it (§25.7.5).
 pub fn compile_function(
     heap: &mut Heap,
     source_id: u32,
     params: &[StrId],
     stmts: &[Stmt],
+    is_async: bool,
 ) -> Result<(ChunkId, CompileSummary), VmError> {
     let uses_env = stmts_have_nested_func(stmts);
     let mut compiler = Compiler::new(heap, source_id, false, uses_env);
@@ -81,13 +85,18 @@ pub fn compile_function(
     compiler.next_temp = compiler.local_count;
     compiler.max_regs = compiler.local_count;
 
-    compiler.hoist_functions(stmts)?;
-    for stmt in stmts {
-        compiler.compile_stmt(stmt)?;
+    if is_async {
+        compiler.async_promise = Some(compiler.alloc_temp());
+        compiler.compile_async_body(stmts)?;
+    } else {
+        compiler.hoist_functions(stmts)?;
+        for stmt in stmts {
+            compiler.compile_stmt(stmt)?;
+        }
+        let undef = compiler.alloc_temp();
+        compiler.chunk.emit(Op::LoadUndef(undef));
+        compiler.chunk.emit(Op::Return(undef));
     }
-    let undef = compiler.alloc_temp();
-    compiler.chunk.emit(Op::LoadUndef(undef));
-    compiler.chunk.emit(Op::Return(undef));
     compiler.chunk.num_regs = compiler.max_regs.max(compiler.next_temp);
     let summary = CompileSummary {
         lazy_skipped: compiler.lazy_skipped,
@@ -117,6 +126,8 @@ pub(super) struct Compiler<'a> {
     /// Register holding "current optional chain aborted".
     pub(super) chain_guard: Option<u16>,
     pub(super) expr_depth: usize,
+    /// Register holding the promise of the async function being compiled.
+    pub(super) async_promise: Option<u16>,
 }
 
 impl<'a> Compiler<'a> {
@@ -135,6 +146,7 @@ impl<'a> Compiler<'a> {
             lazy_skipped: 0,
             chain_guard: None,
             expr_depth: 0,
+            async_promise: None,
         }
     }
 
@@ -244,7 +256,7 @@ impl<'a> Compiler<'a> {
             }
             FunctionBody::Eager(stmts) => {
                 let (chunk_id, nested) =
-                    compile_function(self.heap, self.source_id, &params, stmts)?;
+                    compile_function(self.heap, self.source_id, &params, stmts, func.is_async)?;
                 self.lazy_skipped += nested.lazy_skipped;
                 FuncBody::Compiled(chunk_id)
             }

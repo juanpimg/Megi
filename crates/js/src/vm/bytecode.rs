@@ -292,6 +292,27 @@ pub enum Op {
         arg_count: u8,
     },
     Return(u16),
+    /// Allocates the pending promise an async function returns (ES2017 §25.7).
+    CreateAsyncPromise {
+        dst: u16,
+    },
+    /// Fulfils `promise` with `value`, adopting a returned promise (§25.6.1.3).
+    ResolvePromise {
+        promise: u16,
+        value: u16,
+    },
+    /// Rejects `promise` with `value`.
+    RejectPromise {
+        promise: u16,
+        value: u16,
+    },
+    /// Suspends the async frame until `src` settles, then writes the awaited
+    /// value to `dst` and resumes through the microtask queue (§25.7.5.3).
+    Await {
+        src: u16,
+        dst: u16,
+        promise: u16,
+    },
 
     NewObject(u16),
     NewArray {

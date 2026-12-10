@@ -22,12 +22,14 @@ impl<'a> Compiler<'a> {
                 name: Some(name.to_owned()),
                 params,
                 body: FunctionBody::Eager(vec![Stmt::Expr(Expr::SuperCall { args })]),
+                is_async: false,
             }
         } else {
             FunctionAst {
                 name: Some(name.to_owned()),
                 params: Vec::new(),
                 body: FunctionBody::Eager(Vec::new()),
+                is_async: false,
             }
         };
 
@@ -185,7 +187,7 @@ fn expr_has_nested_func(expr: &Expr) -> bool {
         Expr::OptionalCall { callee, args } => {
             expr_has_nested_func(callee) || args.iter().any(expr_has_nested_func)
         }
-        Expr::Unary { expr, .. } => expr_has_nested_func(expr),
+        Expr::Unary { expr, .. } | Expr::Await(expr) => expr_has_nested_func(expr),
         Expr::Binary { lhs, rhs, .. } | Expr::Logical { lhs, rhs, .. } => {
             expr_has_nested_func(lhs) || expr_has_nested_func(rhs)
         }
