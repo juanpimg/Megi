@@ -192,14 +192,11 @@ fn missing_methods_are_named_in_the_error() {
 fn gap_apis_prelude_advances_past_prototype_installation() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
-    let source = [
-        "vm/preludes/prelude_a.js",
-        "vm/preludes/prelude_b.js",
-    ]
-    .iter()
-    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
-    .collect::<Vec<_>>()
-    .join("\n");
+    let source = ["vm/preludes/prelude_a.js", "vm/preludes/prelude_b.js"]
+        .iter()
+        .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+        .collect::<Vec<_>>()
+        .join("\n");
     // The bare interpreter has no DOM host globals (EventTarget, ...), so the
     // prelude legitimately stops at `Object.create(EventTarget.prototype)`
     // once Object.create enforces ECMA-262 §20.1.2.2 step 2. Assert it is
