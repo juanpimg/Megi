@@ -126,17 +126,11 @@ impl Document {
         }
         // #1729 / DOM §4.4: textContent is `data` for any CharacterData node, not just Text.
         match &node.kind {
-            NodeKind::Comment(data) => {
-                return data
-                    .encode_utf16()
-                    .take(Self::MAX_TEXT_CONTENT_BYTES)
-                    .collect();
+            NodeKind::Comment(units) => {
+                return units[..units.len().min(Self::MAX_TEXT_CONTENT_BYTES)].to_vec();
             }
             NodeKind::ProcessingInstruction { data, .. } => {
-                return data
-                    .encode_utf16()
-                    .take(Self::MAX_TEXT_CONTENT_BYTES)
-                    .collect();
+                return data[..data.len().min(Self::MAX_TEXT_CONTENT_BYTES)].to_vec();
             }
             _ => {}
         }
@@ -208,12 +202,9 @@ impl Document {
                 Ok(())
             }
             NodeKind::Comment(_) | NodeKind::ProcessingInstruction { .. } => {
-                // Comment/PI storage stays Rust String (parser-origin
-                // only); units arrive here already lossy-decoded.
-                let text = String::from_utf16_lossy(units);
                 match &mut self.node_mut(node_id).kind {
                     NodeKind::Comment(data) | NodeKind::ProcessingInstruction { data, .. } => {
-                        *data = text
+                        *data = units.to_vec()
                     }
                     _ => unreachable!("kind checked above"),
                 }

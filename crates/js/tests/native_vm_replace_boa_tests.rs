@@ -143,6 +143,36 @@ fn lone_surrogate_dom_text_and_attributes_round_trip() {
 }
 
 #[test]
+fn lone_surrogate_comment_pi_and_innerhtml_round_trip() {
+    // Comment/PI data and HTML serialization carry WTF-16 units:
+    // lone halves survive createComment, data setters, PI data and
+    // innerHTML serialization of JS-created text nodes.
+    let doc = megi_html::parse_document("<html><body></body></html>", false);
+    let mut rt = DomRuntime::new(doc, "https://x.test/");
+    let out = rt
+        .eval(
+            r#"
+            var c = document.createComment("\uD834");
+            var before = c.data.charCodeAt(0);
+            c.data = "\uDD1E";
+            var pi = document.createProcessingInstruction("pi", "\uD834");
+            var host = document.createElement("div");
+            host.appendChild(document.createTextNode("\uD834"));
+            [
+                c.data.length,
+                before,
+                c.data.charCodeAt(0),
+                pi.data.charCodeAt(0),
+                host.innerHTML.length,
+                host.innerHTML.charCodeAt(0),
+            ].join(",");
+            "#,
+        )
+        .expect("comment/pi/innerhtml lone surrogates");
+    assert_eq!(out, "1,55348,56606,55348,1,55348");
+}
+
+#[test]
 fn dom_runtime_web_apis_storage_location_base64_classlist_style_and_write() {
     let doc = megi_html::parse_document(
         "<html><body><div id='card' class='a b'>hi</div></body></html>",

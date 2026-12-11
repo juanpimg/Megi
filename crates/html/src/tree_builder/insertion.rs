@@ -362,7 +362,9 @@ impl TreeBuilder {
     }
 
     pub(super) fn insert_comment(&mut self, data: &str, override_parent: Option<NodeId>) {
-        let comment_id = self.doc.create_node(NodeKind::Comment(data.to_owned()));
+        let comment_id = self
+            .doc
+            .create_node(NodeKind::Comment(data.encode_utf16().collect()));
         if let Some(parent_id) = override_parent {
             self.doc.append_child(parent_id, comment_id);
         } else {
@@ -373,7 +375,7 @@ impl TreeBuilder {
     pub(super) fn insert_processing_instruction(&mut self, target: &str, data: &str) {
         let pi_id = self.doc.create_node(NodeKind::ProcessingInstruction {
             target: target.to_owned(),
-            data: data.to_owned(),
+            data: data.encode_utf16().collect(),
         });
         self.insert_node_at_adjusted_location(pi_id);
     }

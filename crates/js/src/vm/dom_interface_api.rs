@@ -288,13 +288,15 @@ pub(super) fn handle_interface_api(
         }
         ID_DATA_SET | ID_NODE_VALUE_SET => {
             if let Some(nid) = node_from_value(this_val, &vm.heap) {
-                let text = args
-                    .first()
-                    .map_or_else(String::new, |arg| arg.format(&vm.heap));
+                let units: Vec<u16> = match args.first() {
+                    Some(Value::Str(sid)) => vm.heap.get_units(*sid).to_vec(),
+                    Some(other) => other.format_units(&vm.heap),
+                    None => Vec::new(),
+                };
                 let _ = doc
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
-                    .set_text_content(nid, &text);
+                    .set_text_content_units(nid, &units);
             }
             Value::Undefined
         }

@@ -355,13 +355,13 @@ pub fn layout_fingerprint_with_pseudos(
             }
             NodeKind::Comment(c) => {
                 mix_u64(&mut hash, 5);
-                mix_str(&mut hash, c);
+                mix_str(&mut hash, &String::from_utf16_lossy(c));
             }
             NodeKind::DocumentFragment => mix_u64(&mut hash, 7),
             NodeKind::ProcessingInstruction { target, data } => {
                 mix_u64(&mut hash, 8);
                 mix_str(&mut hash, target);
-                mix_str(&mut hash, data);
+                mix_str(&mut hash, &String::from_utf16_lossy(data));
             }
         }
         if let Some((rw, rh)) = replaced_sizes.get(&id) {

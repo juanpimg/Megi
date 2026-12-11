@@ -323,10 +323,11 @@ pub enum NodeKind {
     Element(ElementData),
     /// WTF-16 units: lone surrogates from JS crossings are preserved.
     Text(Vec<u16>),
-    Comment(String),
+    Comment(Vec<u16>),
     ProcessingInstruction {
         target: String,
-        data: String,
+        /// WTF-16 units: lone surrogates from JS crossings are preserved.
+        data: Vec<u16>,
     },
 }
 

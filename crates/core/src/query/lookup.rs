@@ -131,7 +131,12 @@ impl Document {
 
     /// Creates a detached [`NodeKind::Comment`] node (DOM `createComment`).
     pub fn create_comment(&mut self, data: &str) -> NodeId {
-        self.create_node(NodeKind::Comment(data.to_owned()))
+        self.create_comment_units(&data.encode_utf16().collect::<Vec<u16>>())
+    }
+
+    /// Creates a detached [`NodeKind::Comment`] node from raw WTF-16 units.
+    pub fn create_comment_units(&mut self, data: &[u16]) -> NodeId {
+        self.create_node(NodeKind::Comment(data.to_vec()))
     }
 
     /// Creates a detached [`NodeKind::DocumentFragment`] node (DOM `createDocumentFragment`).

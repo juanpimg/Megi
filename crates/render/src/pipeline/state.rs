@@ -140,7 +140,7 @@ pub(crate) fn style_dom_signature(document: &Document) -> u128 {
             megi_core::NodeKind::ProcessingInstruction { target, data } => {
                 mix_bytes(&mut h1, &mut h2, b"P");
                 mix_bytes(&mut h1, &mut h2, target.as_bytes());
-                mix_bytes(&mut h1, &mut h2, data.as_bytes());
+                mix_bytes(&mut h1, &mut h2, String::from_utf16_lossy(data).as_bytes());
             }
         }
         let mut child = node.last_child;

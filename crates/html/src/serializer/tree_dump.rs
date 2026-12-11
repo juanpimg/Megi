@@ -70,10 +70,12 @@ fn serialize_node(
             let text = String::from_utf16_lossy(units);
             out.push_str(&format!("| {indent}\"{text}\"\n"));
         }
-        NodeKind::Comment(comment) => {
+        NodeKind::Comment(units) => {
+            let comment = String::from_utf16_lossy(units);
             out.push_str(&format!("| {indent}<!-- {comment} -->\n"));
         }
         NodeKind::ProcessingInstruction { target, data } => {
+            let data = String::from_utf16_lossy(data);
             out.push_str(&format!("| {indent}<?{target} {data}?>\n"));
         }
         NodeKind::Element(el) => {

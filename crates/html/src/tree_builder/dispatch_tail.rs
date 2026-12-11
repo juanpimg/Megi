@@ -101,9 +101,10 @@ impl TreeBuilder {
                     None
                 }
                 Token::ProcessingInstruction { target, data } => {
-                    let pi_id = self
-                        .doc
-                        .create_node(NodeKind::ProcessingInstruction { target, data });
+                    let pi_id = self.doc.create_node(NodeKind::ProcessingInstruction {
+                        target,
+                        data: data.encode_utf16().collect(),
+                    });
                     if let Some(&html_id) = self.open_elements.first() {
                         self.doc.append_child(html_id, pi_id);
                     } else {
@@ -227,9 +228,10 @@ impl TreeBuilder {
                     } else {
                         self.doc.root()
                     };
-                    let pi_id = self
-                        .doc
-                        .create_node(NodeKind::ProcessingInstruction { target, data });
+                    let pi_id = self.doc.create_node(NodeKind::ProcessingInstruction {
+                        target,
+                        data: data.encode_utf16().collect(),
+                    });
                     self.doc.append_child(parent, pi_id);
                     None
                 }
@@ -249,9 +251,10 @@ impl TreeBuilder {
                     None
                 }
                 Token::ProcessingInstruction { target, data } => {
-                    let pi_id = self
-                        .doc
-                        .create_node(NodeKind::ProcessingInstruction { target, data });
+                    let pi_id = self.doc.create_node(NodeKind::ProcessingInstruction {
+                        target,
+                        data: data.encode_utf16().collect(),
+                    });
                     self.doc.append_child(self.doc.root(), pi_id);
                     None
                 }

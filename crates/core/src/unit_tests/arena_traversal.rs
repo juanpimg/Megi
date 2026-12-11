@@ -331,7 +331,7 @@ fn text_content_character_data_and_noop_setters() {
     let comment = doc.create_comment("a comment");
     let pi = doc.create_node(NodeKind::ProcessingInstruction {
         target: "xml-stylesheet".to_owned(),
-        data: "href=style.xsl".to_owned(),
+        data: "href=style.xsl".encode_utf16().collect(),
     });
     let doctype = doc.create_node(NodeKind::Doctype {
         name: "html".to_owned(),

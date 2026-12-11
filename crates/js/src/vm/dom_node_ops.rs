@@ -14,8 +14,8 @@ use super::value::{ObjId, Value};
 pub(super) fn character_data_units(doc: &Document, nid: NodeId) -> Option<Vec<u16>> {
     doc.try_node(nid).and_then(|node| match &node.kind {
         NodeKind::Text(units) => Some(units.clone()),
-        NodeKind::Comment(text) => Some(text.encode_utf16().collect()),
-        NodeKind::ProcessingInstruction { data: d, .. } => Some(d.encode_utf16().collect()),
+        NodeKind::Comment(units) => Some(units.clone()),
+        NodeKind::ProcessingInstruction { data: d, .. } => Some(d.clone()),
         _ => None,
     })
 }
@@ -193,7 +193,7 @@ fn call_node(
             let _ = lock().set_text_content_units(nid, &units);
             Value::Undefined
         }
-        314 => Value::Str(heap.intern(&megi_html::serialize_fragment(&lock(), nid))),
+        314 => Value::Str(heap.intern_units(&megi_html::serialize_fragment_units(&lock(), nid))),
         315 => {
             let html = args.first().map_or_else(String::new, |v| v.format(heap));
             let mut doc = lock();
@@ -216,7 +216,7 @@ fn call_node(
             }
             Value::Undefined
         }
-        316 => Value::Str(heap.intern(&megi_html::serialize_outer_html(&lock(), nid))),
+        316 => Value::Str(heap.intern_units(&megi_html::serialize_outer_html_units(&lock(), nid))),
         317 | 319 | 334 | 336 => {
             let attr = match id {
                 317 => "id",
