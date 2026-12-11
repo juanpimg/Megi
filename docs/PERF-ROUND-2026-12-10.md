@@ -972,6 +972,30 @@ Siguientes palancas medidas: Adler-32 con módulo diferido en u64, y el
 scoring de filtros en un solo pase más barato (el predictor Paeth por
 byte es el término caro), sin cambiar el filtro elegido.
 
+### Ronda 32: Adler-32 diferido medido y descartado (sin cambio de código)
+
+Se probaron dos reformulaciones del Adler-32 (RFC 1950 §9) con salida
+byte-idéntica (pines de vectores `zlib` en verde en ambas), en A/B
+intercalado ×3 contra el binario de `134f7057`, fila
+`png-encode-800x600-alpha`:
+
+| Variante | Medianas (3 rondas) | Veredicto |
+|---|---|---|
+| Base (bloques u32 de 8 B, módulo por chunk) | 37,1 / 37,3 / 36,9 ms | — |
+| v1: módulo diferido u64, pesos inversos por byte | 38,7 / 39,5 / 39,7 ms | **descartada** (+6 %) |
+| v2: bloques u64 con extracción explícita, pesos 8..1 | 38,5 / 38,7 / 38,5 ms | **descartada** (+5 %) |
+
+La formulación vigente ya era la buena en esta CPU: sumas iteradas sobre
+bloques fijos de 8 bytes que el compilador desrolla bien, con un solo
+módulo por chunk de 5.552. El Adler es además una fracción pequeña del
+encode (dominan el scoring de filtros y el escritor de literales
+DEFLATE), así que ni la variante ganadora habría movido la fila. Árbol de
+código limpio tras revertir; esta ronda queda solo documentada.
+
+Siguientes palancas: scoring de filtros en un solo pase más barato (el
+predictor Paeth por byte) sin cambiar el filtro elegido, y el lote de
+literales del encoder runs para datos foto.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
