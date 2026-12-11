@@ -343,14 +343,14 @@ impl DomRuntime {
         }
     }
 
-    /// Returns captured `console.log` lines.
+    /// Returns captured `console.log` lines (WTF-16 units).
     #[must_use]
-    pub fn console_output(&self) -> &[String] {
+    pub fn console_output(&self) -> &[Vec<u16>] {
         self.vm.console_output()
     }
 
-    /// Drains captured `console.log` lines.
-    pub fn drain_console(&mut self) -> Vec<String> {
+    /// Drains captured `console.log` lines (WTF-16 units).
+    pub fn drain_console(&mut self) -> Vec<Vec<u16>> {
         self.vm.drain_console()
     }
 

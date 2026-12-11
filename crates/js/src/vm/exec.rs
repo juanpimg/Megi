@@ -91,7 +91,7 @@ pub struct Vm {
     pub(super) regs: Vec<Value>,
     pub(super) frames: Vec<CallFrame>,
     pub(super) try_stack: Vec<TryHandler>,
-    pub(super) console_log: Vec<String>,
+    pub(super) console_log: Vec<Vec<u16>>,
     pub budget: VmBudget,
     pub stats: VmStats,
     /// Source text to compiled chunk, so repeated `eval` calls skip lexing,
@@ -199,14 +199,14 @@ impl Vm {
         self.run_loop()
     }
 
-    /// Captured `console.log` lines.
+    /// Captured `console.log` lines (WTF-16 units, prefixes included).
     #[must_use]
-    pub fn console_output(&self) -> &[String] {
+    pub fn console_output(&self) -> &[Vec<u16>] {
         &self.console_log
     }
 
-    /// Drains captured `console.log` lines.
-    pub fn drain_console(&mut self) -> Vec<String> {
+    /// Drains captured `console.log` lines (WTF-16 units).
+    pub fn drain_console(&mut self) -> Vec<Vec<u16>> {
         std::mem::take(&mut self.console_log)
     }
 

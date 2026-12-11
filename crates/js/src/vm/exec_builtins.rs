@@ -729,24 +729,38 @@ impl Vm {
                 Value::Str(self.heap.intern(&body))
             }
             0 | 71 | 72 => {
-                let parts: Vec<String> = args.iter().map(|v| v.format(&self.heap)).collect();
-                let prefix = match id {
-                    71 => "[warn] ",
-                    72 => "[error] ",
-                    _ => "",
-                };
-                // Bound page-controlled console text at the source
-                // (host MAX_CONSOLE_MESSAGE_BYTES/ENTRIES parity): one huge
-                // message must not balloon entries, warnings, or stats.
-                let joined = parts.join(" ");
-                let mut end = joined.len().min(8192);
-                while end > 0 && !joined.is_char_boundary(end) {
-                    end -= 1;
+                // Space-joined argument stringification in WTF-16 units
+                // (lone surrogates preserved end-to-end in the capture).
+                let mut units: Vec<u16> = Vec::new();
+                for (i, value) in args.iter().enumerate() {
+                    if i > 0 {
+                        units.push(32);
+                    }
+                    units.extend(value.format_units(&self.heap));
                 }
+                // Bound page-controlled console text at the source
+                // (host MAX_CONSOLE_MESSAGE_BYTES/ENTRIES parity): cap the
+                // decoded byte length on a scalar boundary.
+                let decoded = String::from_utf16_lossy(&units);
+                if decoded.len() > 8192 {
+                    let mut end = 8192;
+                    while end > 0 && !decoded.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    units.truncate(decoded[..end].encode_utf16().count());
+                }
+                let prefix: &[u16] = match id {
+                    71 => &[91, 119, 97, 114, 110, 93, 32],
+                    72 => &[91, 101, 114, 114, 111, 114, 93, 32],
+                    _ => &[],
+                };
+                let mut entry: Vec<u16> = Vec::with_capacity(prefix.len() + units.len());
+                entry.extend_from_slice(prefix);
+                entry.extend_from_slice(&units);
                 if self.console_log.len() >= 4096 {
                     self.console_log.remove(0);
                 }
-                self.console_log.push(format!("{prefix}{}", &joined[..end]));
+                self.console_log.push(entry);
                 Value::Undefined
             }
             1 => Value::from_f64(

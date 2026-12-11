@@ -58,16 +58,16 @@ fn write_text_into_document(text: String, context: &mut Context) -> JsResult<JsV
             megi_html::document_write_with_options(&mut host.document, &text, false, &options);
         // Surface parser truncation to script instead of silently discarding it (#431).
         if !violations.is_empty() {
-            host.push_console(ConsoleEntry {
-                level: "warn".to_string(),
-                message: format!(
+            host.push_console(ConsoleEntry::new(
+                "warn",
+                format!(
                     "document.write: {} parse limit violation(s) ({} node(s), {} depth, {} text bytes)",
                     violations.total(),
                     violations.nodes_exceeded,
                     violations.depth_exceeded,
                     violations.text_bytes_dropped,
                 ),
-            });
+            ));
         }
         let target = host
             .document

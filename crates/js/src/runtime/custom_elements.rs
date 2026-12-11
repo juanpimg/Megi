@@ -66,12 +66,12 @@ fn enqueue(context: &mut Context, reaction: crate::host::CustomElementReaction) 
         if host.custom_element_reactions.len() >= MAX_CUSTOM_ELEMENT_REACTIONS {
             if !host.custom_element_queue_warned {
                 host.custom_element_queue_warned = true;
-                host.push_console(ConsoleEntry {
-                    level: "warn".to_string(),
-                    message: format!(
+                host.push_console(ConsoleEntry::new(
+                    "warn",
+                    format!(
                         "custom element reaction queue is full ({MAX_CUSTOM_ELEMENT_REACTIONS}); further reactions dropped"
                     ),
-                });
+                ));
             }
             return true;
         }

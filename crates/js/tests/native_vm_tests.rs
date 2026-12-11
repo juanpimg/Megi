@@ -50,7 +50,12 @@ fn arrow_functions_and_console_log() {
         )
         .expect("arrow");
     assert_eq!(res, Value::Int(19));
-    assert_eq!(vm.console_output(), &["val 19".to_owned()]);
+    let decoded: Vec<String> = vm
+        .console_output()
+        .iter()
+        .map(|units| String::from_utf16_lossy(units))
+        .collect();
+    assert_eq!(decoded, vec!["val 19".to_owned()]);
 }
 
 #[test]
@@ -1540,10 +1545,12 @@ fn console_warn_and_error_builtins() {
         .eval("console.log('a', 1); console.warn('b'); console.error('c'); 'done';")
         .expect("console builtins");
     assert_eq!(result.format(&vm.heap), "done");
-    assert_eq!(
-        vm.console_output().to_vec(),
-        vec!["a 1", "[warn] b", "[error] c"]
-    );
+    let decoded: Vec<String> = vm
+        .console_output()
+        .iter()
+        .map(|units| String::from_utf16_lossy(units))
+        .collect();
+    assert_eq!(decoded, vec!["a 1", "[warn] b", "[error] c"]);
 }
 
 #[test]

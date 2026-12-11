@@ -52,7 +52,7 @@ mod mutation_observer_delivery_tests {
         let console = runtime.take_console();
         let line = console
             .iter()
-            .find(|entry| entry.message.starts_with("counts:"))
+            .find(|entry| entry.message_str().starts_with("counts:"))
             .expect("counts log");
         // All 7 mutations (innerHTML, outerHTML, insertAdjacentHTML, insertAdjacentText,
         // 2x appendChild, normalize, document.write = 8 mutations) must be seen by BOTH observers.
@@ -84,7 +84,7 @@ mod mutation_observer_delivery_tests {
         let console = runtime.take_console();
         let line = console
             .iter()
-            .find(|entry| entry.message.starts_with("norm:"))
+            .find(|entry| entry.message_str().starts_with("norm:"))
             .expect("norm log");
         assert_eq!(line.message, "norm:1:0");
     }
@@ -115,7 +115,7 @@ mod mutation_observer_delivery_tests {
         let console = runtime.take_console();
         let line = console
             .iter()
-            .find(|entry| entry.message.starts_with("rearm:"))
+            .find(|entry| entry.message_str().starts_with("rearm:"))
             .expect("rearm log");
         assert_eq!(
             line.message, "rearm:1:0:1",
@@ -145,7 +145,7 @@ mod mutation_observer_delivery_tests {
         let console = runtime.take_console();
         let line = console
             .iter()
-            .find(|entry| entry.message.starts_with("attrnode:"))
+            .find(|entry| entry.message_str().starts_with("attrnode:"))
             .expect("attrnode log");
         assert_eq!(
             line.message, "attrnode:1:data-x",
@@ -218,10 +218,10 @@ mod mutation_observer_delivery_tests {
             .eval(&script, "observer_cap.js")
             .expect("eval cap script");
         let console = runtime.take_console();
-        let messages: Vec<&str> = console.iter().map(|entry| entry.message.as_str()).collect();
-        assert!(messages.contains(&"cap-ok"), "{console:?}");
-        assert!(messages.contains(&"cap-caught"), "{console:?}");
-        assert!(!messages.contains(&"cap-fail"), "{console:?}");
+        let has = |text: &str| console.iter().any(|e| e.message_str() == text);
+        assert!(has("cap-ok"), "{console:?}");
+        assert!(has("cap-caught"), "{console:?}");
+        assert!(!has("cap-fail"), "{console:?}");
     }
 
     #[test]
@@ -253,7 +253,7 @@ mod mutation_observer_delivery_tests {
         let console = runtime.take_console();
         let line = console
             .iter()
-            .find(|entry| entry.message.starts_with("throwisolate:"))
+            .find(|entry| entry.message_str().starts_with("throwisolate:"))
             .expect("throwisolate log");
         assert_eq!(
             line.message, "throwisolate:1",
@@ -262,7 +262,7 @@ mod mutation_observer_delivery_tests {
         assert!(
             console
                 .iter()
-                .any(|entry| entry.level == "error" && entry.message.contains("boom")),
+                .any(|entry| entry.level == "error" && entry.message_str().contains("boom")),
             "the thrown exception must be reported as uncaught: {console:?}"
         );
     }

@@ -186,10 +186,7 @@ pub(crate) fn call_listener(
             {
                 let mut host = host_cell(context)?;
                 host.last_event_error = Some(message.clone());
-                host.push_console(crate::host::ConsoleEntry {
-                    level: "error".to_string(),
-                    message,
-                });
+                host.push_console(crate::host::ConsoleEntry::new("error", message));
             }
             Ok(())
         }

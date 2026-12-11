@@ -245,7 +245,7 @@ pub(crate) fn run_lifecycle_events(
         // printed to the operator's stderr; strip terminal controls at the source.
         let message = ConsoleMessage {
             level: sanitize_terminal_text(&entry.level),
-            message: sanitize_terminal_text(&entry.message),
+            message: sanitize_terminal_text(&entry.message_str()),
         };
         if matches!(message.level.as_str(), "warn" | "error") {
             warnings.push(format!("console.{}: {}", message.level, message.message));

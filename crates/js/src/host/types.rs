@@ -4,8 +4,24 @@ use super::*;
 pub struct ConsoleEntry {
     /// `log`, `info`, `warn` or `error`.
     pub level: String,
-    /// Space-joined stringification of the arguments.
-    pub message: String,
+    /// Space-joined stringification of the arguments, as WTF-16 units
+    /// (lone surrogates preserved; `message_str` is the lossy view).
+    pub message: Vec<u16>,
+}
+
+impl ConsoleEntry {
+    /// Builds an entry from a Rust-text message (encoded to units).
+    pub fn new(level: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            level: level.into(),
+            message: message.into().encode_utf16().collect(),
+        }
+    }
+    /// Lossy UTF-16 decode of the message (lone halves become U+FFFD).
+    #[must_use]
+    pub fn message_str(&self) -> String {
+        String::from_utf16_lossy(&self.message)
+    }
 }
 
 /// Identity of an event target in the realm.
@@ -14,10 +30,8 @@ pub(crate) enum TargetKey {
     Node(u32),
     Window,
     Document,
-    /// A plain `EventTarget` instance (or a subclass of one) outside the node tree.
-    /// `u64` is the instance's realm-local id (`__megi_target_id`), used to reach the
-    /// object back through `__megi_target_objects` (DOM §2.6: every `EventTarget`
-    /// supports listeners, not just nodes and windows).
+    /// A plain `EventTarget` instance outside the node tree; `u64` is its
+    /// realm-local id (`__megi_target_id`) (DOM §2.6).
     Object(u64),
 }
 
@@ -165,9 +179,8 @@ pub enum WebSocketEvent {
     Error(String),
 }
 
-/// Hard per-document cap on live WebSocket transports (#2311). Every open owns a
-/// socket (and, in the real host, a receive thread), so scripts must not be able
-/// to grow either without bound by calling `new WebSocket()` in a loop.
+/// Hard per-document cap on live WebSocket transports (#2311): every open owns
+/// a socket, so scripts must not grow them without bound.
 pub const MAX_WEBSOCKETS: usize = 16;
 
 /// Host-owned WebSocket transport: the JS side sends text and polls for incoming events.
@@ -304,13 +317,9 @@ pub struct CookieProvider {
     pub set: CookieSetFn,
 }
 
-/// A `<script>` element that a script inserted into the document and that the host still
-/// has to prepare and run.
-///
-/// WHATWG HTML §4.12.1: the parser executes the scripts it creates, but a script-created
-/// `<script>` is only run through the "prepare the script element" algorithm, which needs
-/// the element to be connected and not already started. The network lives outside this
-/// crate, so the runtime records the request and the host drains it after the current turn.
+/// A script-inserted `<script>` the host still has to prepare and run (WHATWG HTML
+/// §4.12.1 "prepare the script element"); the runtime records it and the host drains
+/// it after the current turn.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingScript {
     /// The `<script>` element (`<script>` stays `document.currentScript` while it runs).
@@ -470,15 +479,12 @@ pub struct PermissionGrant {
 
 /// Captures the reason why a realm terminated early or failed during execution.
 pub const MAX_CONSOLE_ENTRIES: usize = 4096;
-
 /// Maximum UTF-8 bytes kept for a single captured console message (#2310).
 pub const MAX_CONSOLE_MESSAGE_BYTES: usize = 8 * 1024;
-
 /// Maximum UTF-8 bytes kept across the whole captured console buffer (#2310).
 pub const MAX_CONSOLE_BYTES: usize = 1024 * 1024;
 
-/// Cuts `text` to at most `limit` bytes without splitting a UTF-8 code point.
-/// Returns the number of bytes removed.
+/// Cuts `text` to at most `limit` bytes on a char boundary; returns bytes removed.
 pub(crate) fn truncate_utf8(text: &mut String, limit: usize) -> usize {
     if text.len() <= limit {
         return 0;

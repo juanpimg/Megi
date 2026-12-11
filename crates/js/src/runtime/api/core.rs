@@ -1093,10 +1093,8 @@ impl JsRuntime {
                         Value::String(source_name.to_owned()),
                     );
                     let _ = realm.eval(UNCAUGHT_ERROR_PRELUDE, "<uncaught>");
-                    self.native_console.push(crate::host::ConsoleEntry {
-                        level: "error".to_owned(),
-                        message,
-                    });
+                    self.native_console
+                        .push(crate::host::ConsoleEntry::new("error", message));
                 }
                 // The native parser is still a subset (#1189). When it cannot parse a
                 // script, hand the same source to Boa rather than failing the page:
@@ -1139,7 +1137,7 @@ impl JsRuntime {
                             crate::host::MAX_CONSOLE_MESSAGE_BYTES,
                         );
                         self.native_console
-                            .push(crate::host::ConsoleEntry { level, message });
+                            .push(crate::host::ConsoleEntry::new(level, message));
                     }
                     drop(shared);
                     crate::runtime::with_context_host(&mut self.context, |host| {
@@ -1231,10 +1229,7 @@ impl JsRuntime {
                             });
                         }
                         for message in warnings {
-                            host.push_console(crate::host::ConsoleEntry {
-                                level: "warn".into(),
-                                message,
-                            });
+                            host.push_console(crate::host::ConsoleEntry::new("warn", message));
                         }
                     });
                 }
@@ -1245,7 +1240,7 @@ impl JsRuntime {
                             crate::host::MAX_CONSOLE_MESSAGE_BYTES,
                         );
                         self.native_console
-                            .push(crate::host::ConsoleEntry { level, message });
+                            .push(crate::host::ConsoleEntry::new(level, message));
                     }
                 }
                 if !syntax_fallback {

@@ -52,13 +52,13 @@ pub(crate) fn charge_document_parse(host: &mut Host, bytes: usize, sink: &str) -
     {
         if !host.document_write_warned {
             host.document_write_warned = true;
-            host.push_console(ConsoleEntry {
-                level: "warn".to_string(),
-                message: format!(
+            host.push_console(ConsoleEntry::new(
+                "warn",
+                format!(
                     "{sink} ignored: the cumulative document budget ({} bytes / {} nodes) is exhausted",
                     host.max_document_write_bytes, host.max_document_write_nodes
                 ),
-            });
+            ));
         }
         host.document_write_bytes = total;
         return false;

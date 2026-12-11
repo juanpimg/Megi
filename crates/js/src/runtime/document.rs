@@ -45,7 +45,7 @@ mod document_write_budget_tests {
         );
         assert!(
             console.iter().any(|entry| {
-                entry.level == "warn" && entry.message.contains("document.write ignored")
+                entry.level == "warn" && entry.message_str().contains("document.write ignored")
             }),
             "the exceeded budget must be reported: {console:?}"
         );
@@ -67,8 +67,8 @@ mod document_write_budget_tests {
         assert!(
             console.iter().any(|entry| {
                 entry.level == "warn"
-                    && entry.message.contains("parse limit violation")
-                    && entry.message.contains("node(s)")
+                    && entry.message_str().contains("parse limit violation")
+                    && entry.message_str().contains("node(s)")
             }),
             "parser truncation must be visible to script: {console:?}"
         );
@@ -109,7 +109,7 @@ mod document_write_node_budget_tests {
         let console = runtime.take_console();
         let warnings = console
             .iter()
-            .filter(|entry| entry.message.contains("document.write ignored"))
+            .filter(|entry| entry.message_str().contains("document.write ignored"))
             .count();
         assert_eq!(warnings, 1, "the rejection is reported once: {console:?}");
         let document = runtime.take_document();
@@ -149,7 +149,7 @@ mod markup_parse_budget_tests {
         let console = runtime.take_console();
         let warnings = console
             .iter()
-            .filter(|entry| entry.message.contains("innerHTML assignment ignored"))
+            .filter(|entry| entry.message_str().contains("innerHTML assignment ignored"))
             .count();
         assert_eq!(warnings, 1, "reported once: {console:?}");
     }
