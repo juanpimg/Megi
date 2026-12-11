@@ -72,8 +72,11 @@ pub(crate) struct ScriptContext {
     pub(crate) cached_post_styles: SharedPostStylesCache,
     pub(crate) shared_css_cache: Option<crate::cache::SharedCssCache>,
     pub(crate) pre_warnings: Vec<String>,
-    /// Baseline styles for CSS transitions (caller snapshot, else the pre-script cascade).
+    /// Baseline styles for CSS transitions supplied by the caller.
     pub(crate) transition_from_styles: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>>,
+    /// Lazily resolved pre-script cascade (only materialized when the DOM changed or
+    /// a script asked for styles/geometry).
+    pub(crate) pre_script_lazy: Option<Arc<dyn crate::scripts::LazyStyleSnapshot>>,
     pub(crate) pre_scripted_frames: frames::PreScriptedFrameMap,
     pub(crate) scripts_executed: usize,
     pub(crate) predecoded_media: crate::media::LoadedMediaMap,
@@ -197,7 +200,7 @@ fn contains_ascii_icase(haystack: &[u8], needle: &[u8]) -> bool {
 }
 
 #[cfg(feature = "js")]
-fn has_inline_timeline_hints(document: &Document) -> (bool, bool) {
+pub(crate) fn has_inline_timeline_hints(document: &Document) -> (bool, bool) {
     let mut anim = false;
     let mut trans = false;
     for node_id in document.descendants(document.root()) {

@@ -117,6 +117,20 @@ pub(crate) fn install_style_providers(
         runtime.set_computed_style_provider(Arc::new(move |document, node_id| {
             cache.get(document, node_id)
         }));
+    } else if let Some(lazy) = host.styles_lazy.clone() {
+        // Deferred pre-script cascade: the first `getComputedStyle` resolves it
+        // and every later read reuses the same serialized pairs.
+        let layout = host.layout.clone();
+        let cache: Mutex<Option<crate::browser_host::ComputedStyleCache>> = Mutex::new(None);
+        runtime.set_computed_style_provider(Arc::new(move |document, node_id| {
+            let mut slot = cache
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let cache = slot.get_or_insert_with(|| {
+                crate::browser_host::ComputedStyleCache::new(lazy.styles(), layout.clone())
+            });
+            cache.get(document, node_id)
+        }));
     }
     let media = host.media.clone();
     runtime.set_media_provider(Arc::new(move |query: &str| {

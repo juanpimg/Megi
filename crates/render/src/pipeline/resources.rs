@@ -3,8 +3,11 @@
 //! The stage body is moved verbatim from `lib.rs`; only the surrounding function
 //! signature and the state (un)packing were added to keep the file within size caps.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
+
+use megi_core::NodeId;
 
 use super::imports::stylesheet_signature;
 use super::state::{ParsedDocumentInput, ResourceStageOutput, ScriptContext, style_dom_signature};
@@ -62,6 +65,7 @@ pub(crate) fn run_resource_stage<'a>(
         shared_css_cache,
         mut pre_warnings,
         transition_from_styles,
+        pre_script_lazy,
         pre_scripted_frames,
         scripts_executed,
         #[cfg_attr(not(feature = "js"), allow(unused_mut))]
@@ -129,15 +133,38 @@ pub(crate) fn run_resource_stage<'a>(
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .take();
-    // Only pay the whole-tree signature when a pre-script snapshot exists to match.
-    let pre_inline_sig = cached_entry
-        .as_ref()
-        .map(|_| style_dom_signature(&document));
+    // Only pay the whole-tree signature when a pre-script snapshot exists to compare.
+    let pre_inline_sig = if cached_entry.is_some() || pre_script_lazy.is_some() {
+        Some(style_dom_signature(&document))
+    } else {
+        None
+    };
     let cache_matches_snapshot = cached_entry.as_ref().is_some_and(|entry| {
         entry.stylesheet_sig == post_sheet_sig
             && pre_inline_sig.is_some_and(|sig| entry.dom_sig == sig)
     });
+    // Scripts that leave the document untouched make the pre-script styles identical
+    // to the final ones: neither the post-script reuse nor the transition baseline
+    // needs the snapshot, so it stays unresolved.
+    let dom_unchanged = pre_script_lazy
+        .as_ref()
+        .is_some_and(|lazy| pre_inline_sig.is_some_and(|sig| lazy.snapshot_dom_signature() == sig));
     let shadow_dirty = document.has_shadow_roots();
+    // The pre-script cascade is the transition baseline only for a document scripts
+    // actually mutated, and only when the page can run a transition at all.
+    let needs_pre_script_baseline =
+        transition_from_styles.is_none() && pre_script_lazy.is_some() && !dom_unchanged && {
+            let (_, inline_transition) = super::state::has_inline_timeline_hints(&document);
+            stylesheet_collection.may_have_transitions() || inline_transition
+        };
+    let transition_baseline: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>> =
+        transition_from_styles.clone().or_else(|| {
+            if needs_pre_script_baseline {
+                pre_script_lazy.as_ref().map(|lazy| lazy.styles())
+            } else {
+                None
+            }
+        });
 
     // Inline `<svg>` elements become synthetic `<img>` data URLs after scripts (so DOM
     // mutations are honored) and before style resolution/layout; the existing SVG image
@@ -174,8 +201,10 @@ pub(crate) fn run_resource_stage<'a>(
         && !inline_svg_report.replaced_elements.is_empty();
     if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
         eprintln!(
-            "styles cache: unchanged={cache_unchanged} restyle={cache_restyle} replaced={}",
-            inline_svg_report.replaced_elements.len()
+            "styles cache: unchanged={cache_unchanged} restyle={cache_restyle} replaced={} \
+             dom_unchanged={dom_unchanged} baseline={}",
+            inline_svg_report.replaced_elements.len(),
+            transition_baseline.is_some()
         );
     }
     let viewport = (
@@ -189,7 +218,7 @@ pub(crate) fn run_resource_stage<'a>(
             megi_css::StateContext::new(),
             options.time_ms,
             viewport,
-            transition_from_styles.as_deref(),
+            transition_baseline.as_deref(),
             options
                 .execution_profile
                 .resolved_threads(options.parallel_threads),
@@ -206,7 +235,7 @@ pub(crate) fn run_resource_stage<'a>(
                 &mut styles,
                 &mut pseudo_styles,
                 options.time_ms,
-                transition_from_styles.as_deref(),
+                transition_baseline.as_deref(),
             );
             (styles, pseudo_styles)
         } else if cache_restyle {
@@ -246,7 +275,7 @@ pub(crate) fn run_resource_stage<'a>(
                 &mut styles,
                 &mut pseudo_styles,
                 options.time_ms,
-                transition_from_styles.as_deref(),
+                transition_baseline.as_deref(),
             );
             (styles, pseudo_styles)
         } else {

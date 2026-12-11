@@ -286,6 +286,22 @@ pub struct RenderStorage {
     pub by_origin: std::collections::HashMap<String, Vec<(String, String)>>,
 }
 
+/// Pre-script computed styles resolved on demand.
+///
+/// The full cascade costs hundreds of milliseconds on large pages and is only
+/// observable through `getComputedStyle`, measurement APIs or transitions. The
+/// pipeline installs this source instead of resolving eagerly; `snapshot_dom_signature`
+/// lets the resource stage prove that scripts did not mutate the document, in which
+/// case the pre-script styles are identical to the final ones and never needed.
+pub trait LazyStyleSnapshot: Send + Sync {
+    /// Computed style per node of the pre-script document.
+    fn styles(&self) -> Arc<std::collections::HashMap<NodeId, ComputedStyle>>;
+    /// Pre-script pseudo-element styles.
+    fn pseudos(&self) -> Arc<megi_css::PseudoStyles>;
+    /// `style_dom_signature` of the document the snapshot was taken from.
+    fn snapshot_dom_signature(&self) -> u128;
+}
+
 /// Host environment exposed to page scripts (WP-6.5): the **pre-script computed style
 /// snapshot**, the render's media context, the real viewport, shared Web Storage and any
 /// host-dispatched events (e.g. `hashchange`/`popstate`).
@@ -297,6 +313,8 @@ pub struct RenderStorage {
 pub struct ScriptingHostContext {
     /// Snapshot of the computed styles (pre-script) used by `getComputedStyle`.
     pub styles: Option<Arc<std::collections::HashMap<NodeId, ComputedStyle>>>,
+    /// Lazily resolved pre-script styles, used when `styles` is `None`.
+    pub styles_lazy: Option<Arc<dyn LazyStyleSnapshot>>,
     /// Media context (viewport + screen medium) used to evaluate `matchMedia` queries.
     pub media: megi_css::MediaContext,
     /// Viewport size in CSS pixels (`window.innerWidth`/`innerHeight`).
@@ -408,6 +426,7 @@ impl ScriptingHostContext {
     ) -> Self {
         Self {
             styles,
+            styles_lazy: None,
             media,
             viewport,
             device_pixel_ratio: 1.0,
@@ -450,6 +469,7 @@ impl ScriptingHostContext {
     pub fn empty() -> Self {
         Self {
             styles: None,
+            styles_lazy: None,
             media: megi_css::MediaContext::with_viewport(800.0, 600.0),
             viewport: (800, 600),
             device_pixel_ratio: 1.0,

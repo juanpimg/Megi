@@ -23,7 +23,7 @@ use super::state::style_dom_signature;
 use super::styles::{
     collect_layout_rects, layout_snapshot_with_sizes, resolve_base_styles_with_state,
 };
-use crate::scripts::ScriptingHostContext;
+use crate::scripts::{LazyStyleSnapshot, ScriptingHostContext};
 
 /// Order-independent fingerprint of the shared intrinsic-size map.
 ///
@@ -120,10 +120,13 @@ impl Drop for ImageProbeFinishGuard {
 }
 
 /// Installs the provider that answers geometry questions for `scripts`.
+///
+/// `lazy_styles` is only used when no stylesheet collection is available; with a
+/// collection the provider re-resolves the live tree, and the pre-script cascade
+/// stays untouched until a script actually asks for styles or geometry.
 pub(crate) fn install(
     host: &mut ScriptingHostContext,
-    styles: Arc<HashMap<NodeId, megi_css::ComputedStyle>>,
-    pseudos: Option<Arc<megi_css::PseudoStyles>>,
+    lazy_styles: Option<Arc<dyn LazyStyleSnapshot>>,
     collection: Option<Arc<megi_css::StyleCollection>>,
     viewport: (f32, f32),
     image_sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>>,
@@ -180,9 +183,10 @@ pub(crate) fn install(
                 )
             }
             None => {
-                let empty_pseudos = megi_css::PseudoStyles::new();
-                let pseudos_ref = pseudos.as_deref().unwrap_or(&empty_pseudos);
-                layout_snapshot_with_sizes(document, &styles, pseudos_ref, layout_viewport, &sizes)
+                let lazy = lazy_styles.as_ref()?;
+                let styles = lazy.styles();
+                let pseudos = lazy.pseudos();
+                layout_snapshot_with_sizes(document, &styles, &pseudos, layout_viewport, &sizes)
             }
         };
         *spent.lock().unwrap_or_else(|poison| poison.into_inner()) += started.elapsed();

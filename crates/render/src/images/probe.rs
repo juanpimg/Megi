@@ -73,6 +73,7 @@ pub(crate) fn probe_requests_with_loader(
     requests: Vec<(NodeId, Url, f32, bool)>,
     options: FetchOptions,
     mixed_content_context: Option<Scheme>,
+    allow_file: bool,
     limits: ImageLimits,
 ) -> ProbeOutcome {
     let mut outcome = ProbeOutcome::default();
@@ -141,6 +142,7 @@ pub(crate) fn probe_requests_with_loader(
         }
     }
     let mut loader = ResourceLoader::with_options(options);
+    loader.set_allow_file(allow_file);
     loader.set_mixed_content_context(mixed_content_context);
     let previous_cap = loader.set_max_response_bytes(limits.max_image_bytes);
     let fallback_indices: Vec<usize> = (0..requests.len())

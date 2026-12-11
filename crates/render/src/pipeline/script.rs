@@ -98,9 +98,9 @@ pub(crate) fn run_script_stage<'a>(
     );
     let styles_pre_script = pre.styles_pre_script;
     let styles_fetch = pre.styles_fetch;
-    let pre_script_styles = pre.styles;
-    #[cfg(feature = "js")]
-    let pre_script_pseudos = pre.pseudos;
+    let pre_script_lazy: Option<Arc<dyn scripts::LazyStyleSnapshot>> = pre
+        .lazy
+        .map(|lazy| lazy as Arc<dyn scripts::LazyStyleSnapshot>);
     let reusable_stylesheets = pre.reusable_stylesheets;
     let cached_post_styles = pre.cached_post_styles;
 
@@ -154,7 +154,11 @@ pub(crate) fn run_script_stage<'a>(
         // Scripts and the image probe are independent transfers. Run the probe on its
         // own loader in a scoped thread while the main loader fetches scripts, instead
         // of paying one wave after the other.
-        let probe_requests = if pre_script_styles.is_some() {
+        // Probe requests come from the DOM and media queries, not from computed
+        // styles; without script candidates there is nothing to overlap with.
+        let probe_requests = if script_candidates.is_empty() {
+            Vec::new()
+        } else {
             crate::images::collect_probe_requests(
                 &document,
                 &base_url,
@@ -163,9 +167,8 @@ pub(crate) fn run_script_stage<'a>(
                 csp.as_ref(),
                 options.no_network,
             )
-        } else {
-            Vec::new()
         };
+        let allow_file_images = document_url.is_file();
         let probe_gate = Arc::new(super::forced_layout::ImageProbeGate::new());
         let probe_handle = if probe_requests.is_empty() {
             drop(probe_gate.finish_guard());
@@ -182,6 +185,7 @@ pub(crate) fn run_script_stage<'a>(
                     probe_requests,
                     probe_options,
                     probe_mixed_content,
+                    allow_file_images,
                     image_limits,
                 );
                 sizes
@@ -209,10 +213,11 @@ pub(crate) fn run_script_stage<'a>(
         script_bytes = load_report.script_bytes;
         scripts_skipped = load_report.skipped;
         let mut host_context = scripts::ScriptingHostContext::new(
-            pre_script_styles.clone(),
+            None,
             media_context.clone(),
             (options.viewport.width, options.viewport.height),
         );
+        host_context.styles_lazy = pre_script_lazy.clone();
         // The real device scale comes from the host (winit in the window path); without
         // it every page sees DPR 1.0 on HiDPI displays.
         host_context.device_pixel_ratio = options.device_pixel_ratio;
@@ -232,24 +237,21 @@ pub(crate) fn run_script_stage<'a>(
         }
         #[cfg(feature = "js")]
         {
-            if let Some(styles) = pre_script_styles.clone() {
-                let forced_layout_started = Instant::now();
-                super::forced_layout::install(
-                    &mut host_context,
-                    styles,
-                    pre_script_pseudos.clone(),
-                    reusable_stylesheets
-                        .as_ref()
-                        .map(|(collection, _, _, _)| Arc::clone(collection)),
-                    (
-                        options.viewport.width as f32,
-                        options.viewport.height as f32,
-                    ),
-                    Arc::clone(&image_sizes),
-                    Arc::clone(&probe_gate),
-                );
-                forced_layout_time = forced_layout_started.elapsed();
-            }
+            let forced_layout_started = Instant::now();
+            super::forced_layout::install(
+                &mut host_context,
+                pre_script_lazy.clone(),
+                reusable_stylesheets
+                    .as_ref()
+                    .map(|(collection, _, _, _)| Arc::clone(collection)),
+                (
+                    options.viewport.width as f32,
+                    options.viewport.height as f32,
+                ),
+                Arc::clone(&image_sizes),
+                Arc::clone(&probe_gate),
+            );
+            forced_layout_time = forced_layout_started.elapsed();
             host_context.sandbox_flags = frame_ctx.sandbox_flags;
         }
         #[cfg(feature = "js")]
@@ -259,7 +261,7 @@ pub(crate) fn run_script_stage<'a>(
             media: &media_context,
             base_url: &base_url,
             csp: csp.as_ref(),
-            pre_styles: &pre_script_styles,
+            pre_styles: &pre_script_lazy,
             reusable: &reusable_stylesheets,
             cache: &cached_post_styles,
         });
@@ -434,10 +436,8 @@ pub(crate) fn run_script_stage<'a>(
             cached_post_styles,
             shared_css_cache,
             pre_warnings,
-            transition_from_styles: options
-                .transition_from_styles
-                .clone()
-                .or_else(|| pre_script_styles.clone()),
+            transition_from_styles: options.transition_from_styles.clone(),
+            pre_script_lazy,
             pre_scripted_frames,
             scripts_executed,
             predecoded_media,
