@@ -592,6 +592,6 @@ subrecursos de red. Sigue lejos del 100×: ahora el coste dominante de IANA es
   ~1,6–1,8×. Tokio ya baja a ~3,2–3,4 s. Las siguientes palancas son el layout
   frío de IANA, el intérprete JS (script load/probe en tokio) y `decode_parse`.
   La comparación con Chrome/Firefox es de pared y no controla perfiles ni caché.
-- `cargo test -p megi-render --lib` conserva un fallo previo al corte de Boa
-  (`huge_console_messages_are_bounded_in_entries_and_warnings`); el resto
-  (194 tests) pasa.
+- `cargo test -p megi-render --lib` pasa completo (incluido
+  `huge_console_messages_are_bounded_in_entries_and_warnings`), verificado
+  junto al gate §6.
