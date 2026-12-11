@@ -8,7 +8,9 @@ use super::dom_host_state::{NativeHostState, node_from};
 use super::dom_interfaces::throw_named;
 use super::dom_media::is_mse_type_supported;
 use super::dom_media_api::{external_codecs, set_prop, set_str};
-use super::dom_mse_store::{DecodedView, MediaFrame, MseSourceData};
+#[cfg(feature = "native-vm")]
+use super::dom_mse_store::MediaFrame;
+use super::dom_mse_store::{DecodedView, MseSourceData};
 use super::heap::Heap;
 use super::value::Value;
 

@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! ECMAScript §21.3: the Math object is a first-class namespace in the native VM.
 
 use megi_js::JsRuntime;

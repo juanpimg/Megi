@@ -17,6 +17,7 @@ use super::heap::Heap;
 use super::value::Value;
 
 /// One live child `<iframe>` realm.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 pub(crate) struct ChildFrameState {
     pub runtime: DomRuntime,
     pub sandbox: crate::host::SandboxFlags,
@@ -141,7 +142,7 @@ pub(crate) fn ensure_child_frame(
             }
             #[cfg(not(feature = "native-vm"))]
             {
-                None
+                None::<Arc<dyn Fn(&str) -> Result<(String, String), String> + Send + Sync>>
             }
         };
         // The render loader expects an absolute URL: resolve like the Boa
@@ -419,6 +420,7 @@ pub(super) fn handle_frame_bridge_api(
 }
 
 /// Builds a `message` event object in `vm`'s realm for delivery.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 pub(crate) fn make_message_event(vm: &mut Vm, data_json: &str, origin: &str) -> Value {
     let ev = vm.heap.alloc_object(None);
     let type_key = vm.heap.intern("type");

@@ -398,7 +398,7 @@ pub(super) fn img_natural_size(
             .copied()
     });
     let width_id = super::dom_interface_api::ID_IMG_NATURAL_WIDTH_GET;
-    let component = match (id == width_id, size) {
+    let component: f32 = match (id == width_id, size) {
         (true, Some((w, _))) => w,
         (false, Some((_, h))) => h,
         _ => 0.0,

@@ -4,16 +4,21 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use megi_core::{Document, NodeId};
+use megi_core::Document;
+#[cfg(feature = "native-vm")]
+use megi_core::NodeId;
 
 use super::Vm;
 use super::dom_host_state::{NativeHostState, node_from, prop_by_name};
 use super::dom_interfaces::{throw_named, wrap_node_in};
-use super::dom_intersection::{
-    IoConfig, IoMargin, IoRegistration, format_io_margins, parse_io_root_margin,
-};
-use super::value::{FuncId, ObjId, Value};
+#[cfg(feature = "native-vm")]
+use super::dom_intersection::{IoConfig, IoMargin, IoRegistration};
+use super::dom_intersection::{format_io_margins, parse_io_root_margin};
+#[cfg(feature = "native-vm")]
+use super::value::FuncId;
+use super::value::{ObjId, Value};
 
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 fn io_rect_obj(vm: &mut Vm, rect: (f64, f64, f64, f64)) -> Value {
     let (x, y, w, h) = rect;
     let obj = vm.heap.alloc_object(None);
@@ -306,6 +311,8 @@ pub(super) fn handle_io_api(
                     last_intersecting: false,
                 });
             }
+            #[cfg(not(feature = "native-vm"))]
+            let _ = (observer, target, callback);
             Value::Undefined
         }
         636 => {
@@ -319,6 +326,8 @@ pub(super) fn handle_io_api(
                     .unwrap_or_else(PoisonError::into_inner)
                     .intersection_registrations
                     .retain(|r| !(r.observer == observer && r.target == target));
+                #[cfg(not(feature = "native-vm"))]
+                let _ = (observer, target);
             }
             Value::Undefined
         }
@@ -332,6 +341,8 @@ pub(super) fn handle_io_api(
                 .unwrap_or_else(PoisonError::into_inner)
                 .intersection_registrations
                 .retain(|r| r.observer != observer);
+            #[cfg(not(feature = "native-vm"))]
+            let _ = observer;
             Value::Undefined
         }
         638 => {
@@ -349,6 +360,16 @@ pub(super) fn handle_io_api(
 /// Polls registrations (all, or one observer) and returns entry values per
 /// observer, marking them delivered. Used by both checkpoint delivery and
 /// takeRecords().
+#[cfg(not(feature = "native-vm"))]
+fn poll_intersection_observer(
+    _vm: &mut Vm,
+    _doc: &Arc<Mutex<Document>>,
+    _state: &Arc<Mutex<NativeHostState>>,
+    _only: Option<ObjId>,
+) -> Vec<Value> {
+    Vec::new()
+}
+
 #[cfg(feature = "native-vm")]
 fn poll_intersection_observer(
     vm: &mut Vm,

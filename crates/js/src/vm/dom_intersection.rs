@@ -15,6 +15,7 @@ pub(super) struct IoMargin {
 }
 
 /// Per-observer configuration captured at construction.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 #[derive(Clone, Debug)]
 pub(super) struct IoConfig {
     pub thresholds: Vec<f64>,
@@ -23,6 +24,7 @@ pub(super) struct IoConfig {
 }
 
 /// One observed target with its delivery state.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 #[derive(Clone, Debug)]
 pub(super) struct IoRegistration {
     pub observer: ObjId,

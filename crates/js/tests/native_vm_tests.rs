@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! Tests for Megi's native safe-Rust JS VM (M-JS1/M-JS2): works with `--no-default-features`.
 
 use megi_js::vm::{Value, Vm, VmBudget, VmError};

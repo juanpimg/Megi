@@ -76,4 +76,3 @@ pub(super) fn cached_notdef_metric(cache: &mut GlyphMetricCache, font: &Font) ->
     cache.insert(key, Some((0, advance)));
     (advance, font.units_per_em)
 }
-

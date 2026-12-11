@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! ECMA-262 §12.5.6: `typeof` on built-ins, constants and constructor calls.
 
 use megi_js::JsRuntime;

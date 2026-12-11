@@ -177,11 +177,8 @@ impl DomRuntime {
             .set_prop(vm.global_obj, form_data_key, Value::NativeFunc(626));
         // Same stash for FormData, for the lazy installer's restore.
         let hidden_form_data_key = vm.heap.intern("__megi_native_FormData");
-        vm.heap.set_prop(
-            vm.global_obj,
-            hidden_form_data_key,
-            Value::NativeFunc(626),
-        );
+        vm.heap
+            .set_prop(vm.global_obj, hidden_form_data_key, Value::NativeFunc(626));
         // The prelude fetch wrapper is the global `fetch` (see the snapshot
         // restore skip above): it normalizes Request/headers/bodies and
         // aborts, then delegates transport to the native bridge (664),
@@ -389,6 +386,7 @@ impl DomRuntime {
     }
 
     /// Borrows the live document guard (ADR-002: Boa-free runtime).
+    #[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
     pub(crate) fn document_guard(&self) -> std::sync::MutexGuard<'_, Document> {
         self.doc
             .lock()
