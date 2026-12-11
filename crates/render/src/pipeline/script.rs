@@ -287,6 +287,7 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             host_context.media_metadata = crate::media::build_media_metadata(&predecoded_media);
+            host_context.image_sizes = Some(Arc::clone(&image_sizes));
             host_context.permission_grants = options.permission_grants.clone();
             host_context.performance_profile =
                 options.execution_profile == crate::ExecutionProfile::Performance;

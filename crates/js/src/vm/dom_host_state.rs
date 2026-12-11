@@ -150,6 +150,8 @@ pub struct NativeHostState {
     /// Host media decode provider copied from the runtime (MSE appends).
     #[cfg(feature = "native-vm")]
     pub(crate) media_decode: Option<crate::native_vm_runtime::types::MediaDecodeProvider>,
+    /// Live intrinsic image sizes from the host probe (`naturalWidth`/`naturalHeight`).
+    pub(crate) image_sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
     pub timer_task_limit: usize,
@@ -264,6 +266,7 @@ impl NativeHostState {
             mse_store: super::dom_mse_store::MseStore::default(),
             #[cfg(feature = "native-vm")]
             media_decode: None,
+            image_sizes: Arc::new(Mutex::new(HashMap::new())),
             webgpu: super::webgpu_store::WebGpuStore::default(),
             performance_profile: false,
             #[cfg(feature = "native-vm")]

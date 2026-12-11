@@ -27,6 +27,8 @@ pub(super) const ID_LOCAL_NAME_GET: u16 = 972;
 pub(super) const ID_NAMESPACE_GET: u16 = 973;
 pub(super) const ID_SHADOW_ACTIVE_ELEMENT_GET: u16 = 974;
 pub(super) const ID_PI_TARGET_GET: u16 = 1071;
+pub(super) const ID_IMG_NATURAL_WIDTH_GET: u16 = 1073;
+pub(super) const ID_IMG_NATURAL_HEIGHT_GET: u16 = 1074;
 pub(super) const ID_DATA_GET: u16 = 979;
 pub(super) const ID_DATA_SET: u16 = 980;
 pub(super) const ID_NODE_VALUE_GET: u16 = 981;
@@ -277,6 +279,9 @@ pub(super) fn handle_interface_api(
             Value::Str(vm.heap.intern(&name))
         }
         ID_PI_TARGET_GET => super::dom_node_ops::pi_target(this_val, doc, vm),
+        ID_IMG_NATURAL_WIDTH_GET | ID_IMG_NATURAL_HEIGHT_GET => {
+            super::dom_media_api::img_natural_size(id, this_val, host_state, doc, vm)
+        }
         ID_DATA_GET | ID_NODE_VALUE_GET => {
             super::dom_node_ops::character_data_value(id, this_val, doc, vm)
         }

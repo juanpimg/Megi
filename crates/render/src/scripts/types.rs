@@ -62,13 +62,8 @@ pub const HARD_MAX_SCRIPTING_WALL_MS: u64 = 60_000;
 
 /// Virtual clock step used between timer batches (milliseconds).
 pub const VIRTUAL_TIME_STEP_MS: u64 = 1;
-/// Absolute virtual-time origin used for script execution.
-///
-/// The js host clock is monotonic and its `run_until` setter uses `max(real elapsed, deadline)`,
-/// so starting at 0 would leak a few milliseconds of real startup time into timer/rAF due
-/// times and make `script_virtual_time_ms` machine-speed dependent (CI flake). Pinning a
-/// large fixed origin (16 min) before any script runs gives every callback a stable absolute
-/// timestamp; the reported virtual time is relative to this origin.
+/// Absolute virtual-time origin for script execution: a large fixed origin (16 min)
+/// keeps reported times independent of machine-speed startup jitter (CI flake).
 #[cfg(feature = "js")]
 pub(crate) const VIRTUAL_EPOCH_MS: u64 = 1_000_000;
 
@@ -286,14 +281,8 @@ pub struct RenderStorage {
     pub by_origin: std::collections::HashMap<String, Vec<(String, String)>>,
 }
 
-/// Host environment exposed to page scripts (WP-6.5): the **pre-script computed style
-/// snapshot**, the render's media context, the real viewport, shared Web Storage and any
-/// host-dispatched events (e.g. `hashchange`/`popstate`).
-///
-/// The style snapshot is taken right after parsing (author + UA cascade) and before scripts
-/// run, so `getComputedStyle` reads what the page looked like when scripting started;
-/// layout/paint are recomputed afterwards from the mutated DOM. `matchMedia` and
-/// `innerWidth`/`innerHeight` use the same viewport as the stylesheet cascade and layout.
+/// Host environment exposed to page scripts (WP-6.5): pre-script style snapshot,
+/// media context/viewport, shared storage and host-dispatched events.
 pub struct ScriptingHostContext {
     /// Snapshot of the computed styles (pre-script) used by `getComputedStyle`.
     pub styles: Option<Arc<std::collections::HashMap<NodeId, ComputedStyle>>>,
@@ -359,6 +348,9 @@ pub struct ScriptingHostContext {
     /// Pre-decoded `<video>` / `<audio>` metadata seeded into `JsRuntime` before scripts run (M6#6).
     #[cfg(feature = "js")]
     pub media_metadata: std::collections::HashMap<NodeId, megi_js::runtime::MediaMetadata>,
+    /// Live probe intrinsic image sizes (`naturalWidth`/`naturalHeight`).
+    #[cfg(feature = "js")]
+    pub image_sizes: Option<SharedImageSizes>,
     /// Host-seeded `(name, state)` permission grants for `navigator.permissions` / `Notification` (M11#2).
     #[cfg(feature = "js")]
     pub permission_grants: Vec<(String, String)>,
@@ -366,6 +358,10 @@ pub struct ScriptingHostContext {
     #[cfg(feature = "js")]
     pub performance_profile: bool,
 }
+
+/// Shared live map of intrinsic image sizes from the render probe.
+#[cfg(feature = "js")]
+pub type SharedImageSizes = Arc<Mutex<std::collections::HashMap<NodeId, (f32, f32)>>>;
 
 /// Callback that computes deterministic CSS animation and transition events for a document.
 #[cfg(feature = "js")]
@@ -439,6 +435,8 @@ impl ScriptingHostContext {
             #[cfg(feature = "js")]
             media_metadata: std::collections::HashMap::new(),
             #[cfg(feature = "js")]
+            image_sizes: None,
+            #[cfg(feature = "js")]
             permission_grants: Vec::new(),
             #[cfg(feature = "js")]
             performance_profile: false,
@@ -480,6 +478,8 @@ impl ScriptingHostContext {
             timeline_events_provider: None,
             #[cfg(feature = "js")]
             media_metadata: std::collections::HashMap::new(),
+            #[cfg(feature = "js")]
+            image_sizes: None,
             #[cfg(feature = "js")]
             permission_grants: Vec::new(),
             #[cfg(feature = "js")]
