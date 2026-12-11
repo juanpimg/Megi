@@ -37,7 +37,6 @@ pub(super) fn last_chain_match(
         .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
         .then(|| Arc::clone(&entry.chain))
 }
-
 /// Returns the cached `(glyph id, advance units)` for `ch` in `font`, parsing the
 /// face only on the first lookup.
 pub(super) fn cached_glyph_metric(
@@ -77,3 +76,4 @@ pub(super) fn cached_notdef_metric(cache: &mut GlyphMetricCache, font: &Font) ->
     cache.insert(key, Some((0, advance)));
     (advance, font.units_per_em)
 }
+

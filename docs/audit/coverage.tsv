@@ -4293,15 +4293,15 @@ crates/fonts/assets/LiberationSans-Regular.ttf	0	binary	-			exempt		not read lin
 crates/fonts/assets/LiberationSerif-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	499	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/fallback.rs	21	src	F2	lead	2026-12-03	covered	#font-fallback	read: system fallback opt-out
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/tests.rs	228	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/load.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/load.rs	499	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/query.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/shape.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/shape_metrics.rs	44	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move from shape.rs/chunk2.rs split	
+crates/fonts/src/db/shape.rs	495	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/shape_metrics.rs	75	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move from shape.rs/chunk2.rs split	
 crates/fonts/src/db/tests.rs	411	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/tests_digest.rs	182	src	F2	lead	2026-12-03	covered	read: split out of db/tests.rs for the line budget	moved verbatim
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4325,7 +4325,7 @@ crates/fonts/tests/font_engine/common.rs	15	test	F1	opencode-agent	2026-12-02	co
 crates/fonts/tests/font_engine/database.rs	312	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/tests/font_engine/em_scale.rs	169	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/tests/font_engine/main.rs	12	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/tests/font_engine/metrics.rs	138	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/tests/font_engine/metrics.rs	183	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/tests/font_engine/raster.rs	97	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/tests/font_engine/shaping.rs	357	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/tests/subset_faces.rs	77	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4998,7 +4998,7 @@ crates/layout/src/table/columns.rs	302	src	F2	opencode-agent	2026-12-02	covered	
 crates/layout/src/table/legacy.rs	495	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/legacy/columns.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/structure.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/text.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/text.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder.rs	97	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/box_for_node.rs	449	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/broken_image.rs	37	src	F2	opencode-agent	2026-12-03	covered	broken image helpers under the 500-line cap	reviewed
@@ -5881,7 +5881,7 @@ docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and short
 docs/PERF-AUDIT-2026-12-02.md	462	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERF-INVESTIGATION-2026-12-09.md	134	docs	F3	opencode-agent	2026-12-10	covered		
-docs/PERF-ROUND-2026-12-10.md	836	docs	F3	opencode-agent	2026-12-11	covered		
+docs/PERF-ROUND-2026-12-10.md	892	docs	F3	opencode-agent	2026-12-11	covered		
 docs/PERFORMANCE-NATIVE-A-B.md	64	docs	F3	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed

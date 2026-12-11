@@ -134,9 +134,7 @@ impl FontDatabase {
         Ok(database)
     }
 
-    /// Infallible variant of [`FontDatabase::load_bundled`]: the bundled bytes are
-    /// validated at compile time, so this degrades to an empty database instead of
-    /// failing if they could ever be corrupt.
+    /// Infallible [`FontDatabase::load_bundled`] variant (empty DB on corruption).
     pub fn new_with_bundled_fonts() -> Self {
         Self::load_bundled().unwrap_or_else(|_| Self::new())
     }
