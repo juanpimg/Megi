@@ -9,7 +9,11 @@ fn prelude_groups() -> Vec<(&'static str, Vec<PathBuf>)> {
         ("media", vec!["vm/preludes/media_prelude.js"]),
         (
             "gap_apis",
-            vec!["vm/preludes/prelude_a.js", "vm/preludes/prelude_b.js"],
+            vec![
+                "vm/preludes/prelude_early.js",
+                "vm/preludes/prelude_late.js",
+                "vm/preludes/prelude_after.js",
+            ],
         ),
     ]
     .into_iter()
@@ -49,7 +53,11 @@ fn every_megi_runtime_prelude_parses_with_the_native_parser() {
 fn gap_apis_prelude_executes_without_error() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
-    let source = ["vm/preludes/prelude_a.js", "vm/preludes/prelude_b.js"]
+    let source = [
+        "vm/preludes/prelude_early.js",
+        "vm/preludes/prelude_late.js",
+        "vm/preludes/prelude_after.js",
+    ]
         .iter()
         .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
         .collect::<Vec<_>>()
@@ -70,7 +78,11 @@ fn gap_apis_prelude_executes_without_error() {
 fn gap_apis_prelude_now_runs_further_with_auto_prototype() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
-    let source = ["vm/preludes/prelude_a.js", "vm/preludes/prelude_b.js"]
+    let source = [
+        "vm/preludes/prelude_early.js",
+        "vm/preludes/prelude_late.js",
+        "vm/preludes/prelude_after.js",
+    ]
         .iter()
         .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
         .collect::<Vec<_>>()
@@ -87,7 +99,11 @@ fn gap_apis_prelude_now_runs_further_with_auto_prototype() {
 fn gap_apis_prelude_error_is_now_deeper_in_host_globals() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
-    let source = ["vm/preludes/prelude_a.js", "vm/preludes/prelude_b.js"]
+    let source = [
+        "vm/preludes/prelude_early.js",
+        "vm/preludes/prelude_late.js",
+        "vm/preludes/prelude_after.js",
+    ]
         .iter()
         .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
         .collect::<Vec<_>>()

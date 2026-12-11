@@ -15,10 +15,15 @@ use super::heap::Heap;
 use super::value::{ObjId, Value};
 use super::{Vm, VmError};
 
-/// Gap APIs prelude halves (URL, streams, fetch, Intl subsets), shared
-/// verbatim with the former Boa realm install path.
-const GAP_PRELUDE_A: &str = include_str!("preludes/prelude_a.js");
-const GAP_PRELUDE_B: &str = include_str!("preludes/prelude_b.js");
+/// Gap APIs prelude parts (URL, streams, fetch, Intl subsets), shared
+/// verbatim with the former Boa realm install path. The late part (fetch,
+/// Headers, Response, ...) is concatenated inside a host-defined installer
+/// function in the early part so the VM's lazy function-body parsing skips
+/// it until a page first touches one of those globals; the after part
+/// installs the lazy accessor globals and carries the remaining sections.
+const GAP_PRELUDE_EARLY: &str = include_str!("preludes/prelude_early.js");
+const GAP_PRELUDE_LATE: &str = include_str!("preludes/prelude_late.js");
+const GAP_PRELUDE_AFTER: &str = include_str!("preludes/prelude_after.js");
 const MEDIA_PRELUDE: &str = include_str!("preludes/media_prelude.js");
 const MSE_PRELUDE: &str = include_str!("preludes/mse_prelude.js");
 
@@ -131,9 +136,12 @@ impl DomRuntime {
                 }
                 saved
             };
-            // prelude_a ends mid-IIFE and prelude_b continues it: the two
-            // halves are one compilation unit and must eval together.
-            let wrapped = format!("try {{\n{GAP_PRELUDE_A}{GAP_PRELUDE_B}\n}} catch (e) {{}}");
+            // The early part ends inside the prelude IIFE and the after part
+            // closes it; the late part is concatenated between them inside
+            // the installer's function body (lazy-parsed, runs on first use).
+            let wrapped = format!(
+                "try {{\n{GAP_PRELUDE_EARLY}{GAP_PRELUDE_LATE}{GAP_PRELUDE_AFTER}\n}} catch (e) {{}}"
+            );
             let _ = vm.eval(&wrapped);
             for (name, value) in native_globals {
                 // The prelude fetch wrapper (Request/Response normalization,
@@ -151,12 +159,29 @@ impl DomRuntime {
                     vm.heap.set_prop(vm.global_obj, key, value);
                 }
             }
+            // Stash the restored native AbortController for the lazy
+            // gap-API installer: when the late prelude body eventually runs
+            // on first access, its define() would otherwise replace the
+            // native with the prelude class (the eager install restored the
+            // native here instead).
+            let abort_key = vm.heap.intern("AbortController");
+            if let Some((value, _)) = vm.heap.get_prop(vm.global_obj, abort_key) {
+                let hidden_key = vm.heap.intern("__megi_native_AbortController");
+                vm.heap.set_prop(vm.global_obj, hidden_key, value);
+            }
         }
         // The native FormData (multipart boundary shared with the fetch
         // bridge) wins over the prelude class: the bridge serializes it.
         let form_data_key = vm.heap.intern("FormData");
         vm.heap
             .set_prop(vm.global_obj, form_data_key, Value::NativeFunc(626));
+        // Same stash for FormData, for the lazy installer's restore.
+        let hidden_form_data_key = vm.heap.intern("__megi_native_FormData");
+        vm.heap.set_prop(
+            vm.global_obj,
+            hidden_form_data_key,
+            Value::NativeFunc(626),
+        );
         // The prelude fetch wrapper is the global `fetch` (see the snapshot
         // restore skip above): it normalizes Request/headers/bodies and
         // aborts, then delegates transport to the native bridge (664),

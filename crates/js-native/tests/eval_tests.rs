@@ -192,7 +192,11 @@ fn missing_methods_are_named_in_the_error() {
 fn gap_apis_prelude_advances_past_prototype_installation() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
-    let source = ["vm/preludes/prelude_a.js", "vm/preludes/prelude_b.js"]
+    let source = [
+        "vm/preludes/prelude_early.js",
+        "vm/preludes/prelude_late.js",
+        "vm/preludes/prelude_after.js",
+    ]
         .iter()
         .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
         .collect::<Vec<_>>()
