@@ -11,7 +11,7 @@ fn attr(name: &str, value: impl Into<String>) -> Attribute {
         namespace: Namespace::None,
         prefix: None,
         local_name: name.into(),
-        value: value.into(),
+        value: value.into().encode_utf16().collect(),
     }
 }
 

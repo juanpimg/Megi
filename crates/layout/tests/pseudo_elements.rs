@@ -13,7 +13,7 @@ fn elem(doc: &mut Document, parent: NodeId, tag: &str, attrs: Vec<(&str, &str)>)
             namespace: Namespace::None,
             prefix: None,
             local_name: k.to_string(),
-            value: v.to_string(),
+            value: v.encode_utf16().collect(),
         })
         .collect();
     let id = doc.create_element(Namespace::Html, tag, attrs);

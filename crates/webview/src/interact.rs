@@ -91,7 +91,7 @@ pub(crate) fn is_text_input(doc: &Document, id: NodeId) -> bool {
     }
     let ty = el
         .get_attribute("type")
-        .unwrap_or("text")
+        .unwrap_or_else(|| "text".to_owned())
         .trim()
         .to_ascii_lowercase();
     !matches!(
@@ -113,7 +113,7 @@ pub(crate) fn input_type(doc: &Document, id: NodeId) -> String {
     doc.node(id)
         .as_element()
         .and_then(|el| el.get_attribute("type"))
-        .unwrap_or("text")
+        .unwrap_or_else(|| "text".to_owned())
         .trim()
         .to_ascii_lowercase()
 }
@@ -129,7 +129,7 @@ pub(crate) fn cursor_for_node(doc: &Document, start: NodeId) -> CursorKind {
                 el.local_name.as_str(),
                 "a" | "button" | "select" | "input" | "label"
             ) || el.get_attribute("onclick").is_some()
-                || el.get_attribute("role") == Some("button")
+                || el.get_attribute("role").as_deref() == Some("button")
             {
                 return CursorKind::Pointer;
             }
@@ -159,7 +159,7 @@ pub(crate) fn resolve_label_control(doc: &Document, label_id: NodeId) -> Option<
         .and_then(|el| el.get_attribute("for"))
         && !for_id.is_empty()
     {
-        return doc.get_element_by_id(for_id);
+        return doc.get_element_by_id(&for_id);
     }
     let mut stack: Vec<NodeId> = doc.children_ids(label_id).collect();
     while let Some(id) = stack.pop() {
@@ -214,8 +214,7 @@ pub(crate) fn select_radio(doc: &mut Document, target: NodeId) {
     let name = doc
         .node(target)
         .as_element()
-        .and_then(|el| el.get_attribute("name"))
-        .map(str::to_owned);
+        .and_then(|el| el.get_attribute("name"));
     if let Some(group) = name
         && !group.is_empty()
     {
@@ -224,7 +223,7 @@ pub(crate) fn select_radio(doc: &mut Document, target: NodeId) {
             let same_group = doc.node(id).as_element().is_some_and(|el| {
                 el.local_name == "input"
                     && input_type(doc, id) == "radio"
-                    && el.get_attribute("name") == Some(group.as_str())
+                    && el.get_attribute("name").as_deref() == Some(group.as_str())
             });
             if same_group
                 && find_ancestor_tag(doc, id, &["form"]) == form
@@ -290,8 +289,7 @@ pub(crate) fn append_text(doc: &mut Document, id: NodeId, text: &str) -> bool {
             .node(id)
             .as_element()
             .and_then(|el| el.get_attribute("value"))
-            .unwrap_or("")
-            .to_owned();
+            .unwrap_or_default();
         val.push_str(text);
         if let Some(el) = doc.node_mut(id).as_element_mut() {
             el.set_attribute(Attribute::new("value", val), true);
@@ -315,8 +313,7 @@ pub(crate) fn backspace_text(doc: &mut Document, id: NodeId) -> bool {
             .node(id)
             .as_element()
             .and_then(|el| el.get_attribute("value"))
-            .unwrap_or("")
-            .to_owned();
+            .unwrap_or_default();
         if val.pop().is_none() {
             return false;
         }

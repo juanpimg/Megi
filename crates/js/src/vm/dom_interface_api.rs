@@ -102,7 +102,6 @@ pub(super) fn handle_interface_api(
                         .try_node(nid)
                         .and_then(|node| node.as_element())
                         .and_then(|element| element.get_attribute("name"))
-                        .map(str::to_owned)
                 })
                 .unwrap_or_default();
             Value::Str(vm.heap.intern(&name))
@@ -224,15 +223,16 @@ pub(super) fn handle_interface_api(
         ID_SHADOW_GET_ELEMENT_BY_ID => {
             let wanted = args
                 .first()
-                .map_or_else(String::new, |value| value.format(&vm.heap));
+                .map_or_else(String::new, |v| v.format(&vm.heap));
             let found = node_from_value(this_val, &vm.heap).and_then(|nid| {
                 let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
                 guard.descendants(nid).find(|&candidate| {
                     guard
                         .try_node(candidate)
                         .and_then(|node| node.as_element())
-                        .and_then(|element| element.get_attribute("id"))
-                        == Some(wanted.as_str())
+                        .is_some_and(|element| {
+                            element.get_attribute("id").as_deref() == Some(wanted.as_str())
+                        })
                 })
             });
             found.map_or(Value::Null, |nid| {
@@ -278,14 +278,10 @@ pub(super) fn handle_interface_api(
         ID_DATA_GET | ID_NODE_VALUE_GET => {
             let value = node_from_value(this_val, &vm.heap).and_then(|nid| {
                 let doc = doc.lock().unwrap_or_else(PoisonError::into_inner);
-                doc.try_node(nid).and_then(|node| match &node.kind {
-                    NodeKind::Text(text) | NodeKind::Comment(text) => Some(text.clone()),
-                    NodeKind::ProcessingInstruction { data, .. } => Some(data.clone()),
-                    _ => None,
-                })
+                super::dom_node_ops::character_data_units(&doc, nid)
             });
             match (id, value) {
-                (_, Some(text)) => Value::Str(vm.heap.intern(&text)),
+                (_, Some(units)) => Value::Str(vm.heap.intern_units(&units)),
                 (ID_NODE_VALUE_GET, None) => Value::Null,
                 _ => Value::Str(vm.heap.intern("")),
             }
@@ -404,7 +400,7 @@ fn upgrade_incumbent(
         match guard.try_node(nid).and_then(|node| node.as_element()) {
             Some(element) => (
                 element.local_name.to_ascii_lowercase(),
-                element.get_attribute("is").map(str::to_owned),
+                element.get_attribute("is"),
             ),
             None => return throw_named(vm, "TypeError", "Illegal constructor"),
         }

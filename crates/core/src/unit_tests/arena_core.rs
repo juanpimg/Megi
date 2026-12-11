@@ -15,7 +15,7 @@ fn corrupt_free_list_entry_is_skipped_in_release_too() {
         occupied,
         "allocation must never hand out an occupied slot"
     );
-    assert_eq!(doc.node(a).as_text(), Some("a"));
+    assert_eq!(doc.node(a).as_text(), Some("a".to_owned()));
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn test_append_text_and_insert_text_before_coalesce_adjacent_text_nodes() {
     assert_eq!(t1, t3);
     assert_eq!(
         doc.node(t1).kind,
-        NodeKind::Text("Hello World!".to_string())
+        NodeKind::Text("Hello World!".encode_utf16().collect())
     );
 }
 
@@ -312,7 +312,7 @@ fn test_cross_document_handle_is_rejected() {
 fn test_slot_reuse_invalidates_stale_handles() {
     let mut doc = Document::new();
     let root = doc.root();
-    let first = doc.create_node(NodeKind::Text("old".to_owned()));
+    let first = doc.create_node(NodeKind::Text("old".encode_utf16().collect()));
     doc.append_child(root, first);
     assert_eq!(doc.generation(first), Some(0));
     assert!(doc.remove_node(first));
@@ -322,7 +322,7 @@ fn test_slot_reuse_invalidates_stale_handles() {
         "stale handle must not resolve"
     );
     assert!(!doc.owns(first));
-    let reused = doc.create_node(NodeKind::Text("new".to_owned()));
+    let reused = doc.create_node(NodeKind::Text("new".encode_utf16().collect()));
     assert_eq!(reused.index(), first.index(), "free slot must be reused");
     assert_ne!(reused, first, "reused slot gets a new generation");
     assert_eq!(doc.generation(reused), Some(1));
@@ -330,7 +330,10 @@ fn test_slot_reuse_invalidates_stale_handles() {
         doc.try_node(first).is_none(),
         "stale handle must stay stale after reuse"
     );
-    assert_eq!(doc.try_node(reused).and_then(Node::as_text), Some("new"));
+    assert_eq!(
+        doc.try_node(reused).and_then(Node::as_text),
+        Some("new".to_owned())
+    );
     assert!(doc.validate_invariants().is_ok());
 }
 

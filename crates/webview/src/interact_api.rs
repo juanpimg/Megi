@@ -204,7 +204,7 @@ impl WebView {
             .node(ctrl_id)
             .as_element()
             .and_then(|el| el.get_attribute("type"))
-            .unwrap_or("submit")
+            .unwrap_or_else(|| "submit".to_owned())
             .trim()
             .to_ascii_lowercase();
         if btn_type == "reset" {

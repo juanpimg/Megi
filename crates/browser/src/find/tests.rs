@@ -43,7 +43,7 @@ fn search_is_case_insensitive_with_byte_ranges() {
         .node(first.node_id)
         .as_text()
         .expect("text node");
-    assert_eq!(first.range.start, position_of(text, "quick"));
+    assert_eq!(first.range.start, position_of(&text, "quick"));
 }
 
 #[test]

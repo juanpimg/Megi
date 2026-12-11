@@ -343,7 +343,9 @@ fn serialize_node_into(
             out.push_str(name);
             out.push('>');
         }
-        NodeKind::Text(text) => serialize_text_node(text, rawtext_context, out),
+        NodeKind::Text(units) => {
+            serialize_text_node(&String::from_utf16_lossy(units), rawtext_context, out)
+        }
         NodeKind::Comment(data) => {
             out.push_str("<!--");
             out.push_str(data);
@@ -365,7 +367,7 @@ fn serialize_node_into(
                 out.push(' ');
                 out.push_str(&attribute_qualified_name(attr));
                 out.push_str("=\"");
-                escape_attribute(&attr.value, out);
+                escape_attribute(&attr.value_str(), out);
                 out.push('"');
             }
             out.push('>');

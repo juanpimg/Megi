@@ -312,13 +312,13 @@ fn anonymous_cells_contribute_their_replaced_child_width() {
                 namespace: Namespace::None,
                 prefix: None,
                 local_name: "width".to_owned(),
-                value: "250".to_owned(),
+                value: "250".encode_utf16().collect(),
             },
             Attribute {
                 namespace: Namespace::None,
                 prefix: None,
                 local_name: "height".to_owned(),
-                value: "246".to_owned(),
+                value: "246".encode_utf16().collect(),
             },
         ],
     );

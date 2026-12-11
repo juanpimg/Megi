@@ -286,7 +286,8 @@ fn finish_render(
             if !element.local_name.eq_ignore_ascii_case("img") {
                 return None;
             }
-            let alt = element.get_attribute("alt")?.trim();
+            let alt_owned = element.get_attribute("alt")?;
+            let alt = alt_owned.trim();
             if alt.is_empty() {
                 return None;
             }

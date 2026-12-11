@@ -131,6 +131,7 @@ fn dispatch_ui_event_builds_typed_keyboard_input_focus_events() {
                 doc.node(id)
                     .as_element()
                     .and_then(|el| el.get_attribute("id"))
+                    .as_deref()
                     == Some("q")
             })
             .expect("input node")

@@ -247,7 +247,7 @@ pub fn run_wpt_declarations_trim_whitespace(wpt_dir: &Path) -> Result<Vec<CssTes
             let mut child = doc.node(node_id).first_child;
             while let Some(c) = child {
                 if let Some(txt) = doc.node(c).as_text() {
-                    style_text.push_str(txt);
+                    style_text.push_str(&txt);
                 }
                 child = doc.node(c).next_sibling;
             }

@@ -38,7 +38,7 @@ pub(crate) fn find_id(doc: &Document, id: &str) -> NodeId {
             doc.node(*node)
                 .as_element()
                 .and_then(|element| element.get_attribute("id"))
-                == Some(id)
+                == Some(id.to_owned())
         })
         .expect("element id")
 }

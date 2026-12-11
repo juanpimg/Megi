@@ -84,14 +84,14 @@ pub(crate) fn node_assigned_slot_get(
             .document
             .try_node(node)
             .and_then(|n| n.as_element())
-            .and_then(|e| e.get_attribute("slot").map(str::to_owned))
+            .and_then(|e| e.get_attribute("slot"))
             .unwrap_or_default();
         host.document.descendants(root).find(|id| {
             host.document
                 .try_node(*id)
                 .and_then(|n| n.as_element())
                 .is_some_and(|e| {
-                    e.local_name == "slot" && e.get_attribute("name").unwrap_or("") == name
+                    e.local_name == "slot" && e.get_attribute("name").unwrap_or_default() == name
                 })
         })
     })
@@ -106,7 +106,7 @@ fn slot_name_of(host: &crate::host::Host, slot: megi_core::NodeId) -> String {
     host.document
         .try_node(slot)
         .and_then(|node| node.as_element())
-        .and_then(|element| element.get_attribute("name").map(str::to_owned))
+        .and_then(|element| element.get_attribute("name"))
         .unwrap_or_default()
 }
 
@@ -162,7 +162,7 @@ fn assigned_nodes_of(host: &crate::host::Host, slot: megi_core::NodeId) -> Vec<m
                     .document
                     .try_node(*id)
                     .and_then(|node| node.as_element())
-                    .and_then(|element| element.get_attribute("slot").map(str::to_owned))
+                    .and_then(|element| element.get_attribute("slot"))
                     .unwrap_or_default()
                     == name
         })

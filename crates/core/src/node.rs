@@ -97,7 +97,8 @@ pub struct Attribute {
     pub namespace: Namespace,
     pub prefix: Option<String>,
     pub local_name: String,
-    pub value: String,
+    /// WTF-16 units: lone surrogates from JS crossings are preserved.
+    pub value: Vec<u16>,
 }
 
 impl Attribute {
@@ -107,7 +108,7 @@ impl Attribute {
             namespace: Namespace::None,
             prefix: None,
             local_name: local_name.into(),
-            value: value.into(),
+            value: value.into().encode_utf16().collect(),
         }
     }
 
@@ -122,8 +123,23 @@ impl Attribute {
             namespace,
             prefix,
             local_name: local_name.into(),
-            value: value.into(),
+            value: value.into().encode_utf16().collect(),
         }
+    }
+
+    /// Creates a standard attribute from raw WTF-16 value units.
+    pub fn new_units(local_name: impl Into<String>, value_units: &[u16]) -> Self {
+        Self {
+            namespace: Namespace::None,
+            prefix: None,
+            local_name: local_name.into(),
+            value: value_units.to_vec(),
+        }
+    }
+
+    /// Lossy UTF-16 decode of the value (lone halves become U+FFFD).
+    pub fn value_str(&self) -> String {
+        String::from_utf16_lossy(&self.value)
     }
 }
 
@@ -184,7 +200,7 @@ impl ElementData {
     /// case-insensitively; foreign elements compare exactly.
     pub fn remove_attribute(&mut self, name: &str) -> Option<String> {
         let position = self.attribute_position(name)?;
-        Some(self.attributes.remove(position).value)
+        Some(self.attributes.remove(position).value_str())
     }
 
     /// Returns the names of all attributes, in insertion order.
@@ -241,10 +257,17 @@ impl ElementData {
     ///
     /// HTML elements match the name ASCII case-insensitively, like `has_attribute`,
     /// `remove_attribute` and `set_attribute` (#686).
-    pub fn get_attribute(&self, name: &str) -> Option<&str> {
+    pub fn get_attribute(&self, name: &str) -> Option<String> {
         self.attribute_position(name)
             .and_then(|position| self.attributes.get(position))
-            .map(|attribute| attribute.value.as_str())
+            .map(|attribute| attribute.value_str())
+    }
+
+    /// Raw WTF-16 units of an attribute value.
+    pub fn get_attribute_units(&self, name: &str) -> Option<&[u16]> {
+        self.attribute_position(name)
+            .and_then(|position| self.attributes.get(position))
+            .map(|attribute| attribute.value.as_slice())
     }
 
     /// Sets an attribute if not already present (per HTML parser duplicate-attribute rules)
@@ -266,7 +289,7 @@ impl ElementData {
                 if overwrite {
                     // Apply the same cap as the insert path (issue #1106): scripted
                     // setters use overwrite=true and must not bypass the anti-DoS bound.
-                    if attr.value.len() > MAX_ATTRIBUTE_VALUE_BYTES {
+                    if attr.value_str().len() > MAX_ATTRIBUTE_VALUE_BYTES {
                         return false;
                     }
                     self.attributes[position].value = attr.value;
@@ -277,7 +300,7 @@ impl ElementData {
                 if self.attributes.len() >= MAX_ATTRIBUTES_PER_ELEMENT {
                     return false;
                 }
-                if attr.value.len() > MAX_ATTRIBUTE_VALUE_BYTES {
+                if attr.value_str().len() > MAX_ATTRIBUTE_VALUE_BYTES {
                     return false;
                 }
                 self.attributes.push(attr);
@@ -298,7 +321,8 @@ pub enum NodeKind {
         system_id: String,
     },
     Element(ElementData),
-    Text(String),
+    /// WTF-16 units: lone surrogates from JS crossings are preserved.
+    Text(Vec<u16>),
     Comment(String),
     ProcessingInstruction {
         target: String,
@@ -337,11 +361,20 @@ impl Node {
         }
     }
 
-    /// Returns a reference to the text string if this node is a `Text` node.
+    /// Lossy decode of the text if this node is a `Text` node.
     #[inline]
-    pub fn as_text(&self) -> Option<&str> {
+    pub fn as_text(&self) -> Option<String> {
         match &self.kind {
-            NodeKind::Text(s) => Some(s.as_str()),
+            NodeKind::Text(units) => Some(String::from_utf16_lossy(units)),
+            _ => None,
+        }
+    }
+
+    /// Raw WTF-16 units if this node is a `Text` node.
+    #[inline]
+    pub fn as_text_units(&self) -> Option<&[u16]> {
+        match &self.kind {
+            NodeKind::Text(units) => Some(units),
             _ => None,
         }
     }

@@ -7,7 +7,7 @@ fn container_children(document: &Document, parent: NodeId) -> Vec<String> {
         .children(parent)
         .filter_map(|child| match &document.node(child).kind {
             NodeKind::Element(element) => Some(element.local_name.clone()),
-            NodeKind::Text(text) => Some(format!("#text:{text}")),
+            NodeKind::Text(units) => Some(format!("#text:{}", String::from_utf16_lossy(units))),
             _ => None,
         })
         .collect()
@@ -204,8 +204,8 @@ fn normalize_keeps_removed_text_nodes_alive() {
     doc.append_child(paragraph, first);
     doc.append_child(paragraph, second);
     assert_eq!(doc.normalize(paragraph), 1, "one text node merged");
-    assert_eq!(doc.node(second).as_text(), Some("b"));
+    assert_eq!(doc.node(second).as_text(), Some("b".to_owned()));
     assert_eq!(doc.node(second).parent, None);
-    assert_eq!(doc.node(first).as_text(), Some("ab"));
+    assert_eq!(doc.node(first).as_text(), Some("ab".to_owned()));
     assert!(doc.validate_invariants().is_ok());
 }

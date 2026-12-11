@@ -81,7 +81,7 @@ fn reinstate_inheritance(
             .node(node_id)
             .as_element()
             .and_then(|element| element.get_attribute("style"))
-            .map(crate::parse_inline_style);
+            .map(|v| crate::parse_inline_style(&v));
         let cascaded = crate::media::with_color_scheme(parent_style.color_scheme, || {
             crate::resolve_cascaded_properties(doc, node_id, collection, inline.as_deref())
         });

@@ -233,7 +233,7 @@ impl Content {
                     if let Some(el) = element
                         && let Some(val) = el.get_attribute(name)
                     {
-                        out.push_str(val);
+                        out.push_str(&val);
                     }
                 }
                 ContentItem::Counter(name) => {

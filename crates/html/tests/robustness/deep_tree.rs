@@ -61,8 +61,7 @@ fn selectedcontent_fixup_still_populates_selected_option_content() {
                 selected_content_text = doc
                     .children(child)
                     .next()
-                    .and_then(|text_id| doc.node(text_id).as_text())
-                    .map(str::to_owned);
+                    .and_then(|text_id| doc.node(text_id).as_text());
             }
             stack.push(child);
         }

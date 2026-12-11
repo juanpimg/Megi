@@ -101,7 +101,7 @@ impl CompoundSelector {
         }
 
         if let Some(expected_id) = self.id.as_deref()
-            && el.get_attribute("id") != Some(expected_id)
+            && el.get_attribute("id").as_deref() != Some(expected_id)
         {
             return false;
         }

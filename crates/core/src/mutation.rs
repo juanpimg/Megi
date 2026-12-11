@@ -219,6 +219,12 @@ impl Document {
     /// Appends text to `parent_id`, coalescing with `parent_id`'s `last_child` if it is
     /// already a `NodeKind::Text` node (per WHATWG HTML §13.2.6.1 "insert a character").
     pub fn append_text(&mut self, parent_id: NodeId, text: &str) -> Option<NodeId> {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        self.append_text_units(parent_id, &units)
+    }
+
+    /// [`Self::append_text`] from raw WTF-16 units.
+    pub fn append_text_units(&mut self, parent_id: NodeId, units: &[u16]) -> Option<NodeId> {
         // Guard against stale/foreign handles (issue #676).
         self.try_node(parent_id)?;
         let parent_id = self.template_contents_target(parent_id);
@@ -227,12 +233,13 @@ impl Document {
         }
         if let Some(last_id) = self.node(parent_id).last_child
             && let NodeKind::Text(ref mut existing) = self.node_mut(last_id).kind
-            && existing.len().saturating_add(text.len()) <= Self::MAX_TEXT_CONTENT_BYTES
+            && existing.len().saturating_add(units.len()).saturating_mul(3)
+                <= Self::MAX_TEXT_CONTENT_BYTES
         {
-            existing.push_str(text);
+            existing.extend_from_slice(units);
             return Some(last_id);
         }
-        let text_id = self.create_node(NodeKind::Text(text.to_owned()));
+        let text_id = self.create_node(NodeKind::Text(units.to_vec()));
         if !self.append_child(parent_id, text_id) {
             self.remove_subtree(text_id);
             return None;
@@ -248,16 +255,27 @@ impl Document {
         reference_sibling_id: NodeId,
         text: &str,
     ) -> Option<NodeId> {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        self.insert_text_units_before(reference_sibling_id, &units)
+    }
+
+    /// [`Self::insert_text_before`] from raw WTF-16 units.
+    pub fn insert_text_units_before(
+        &mut self,
+        reference_sibling_id: NodeId,
+        units: &[u16],
+    ) -> Option<NodeId> {
         // Guard against stale/foreign handles (issue #676).
         self.try_node(reference_sibling_id)?;
         if let Some(prev_id) = self.node(reference_sibling_id).prev_sibling
             && let NodeKind::Text(ref mut existing) = self.node_mut(prev_id).kind
-            && existing.len().saturating_add(text.len()) <= Self::MAX_TEXT_CONTENT_BYTES
+            && existing.len().saturating_add(units.len()).saturating_mul(3)
+                <= Self::MAX_TEXT_CONTENT_BYTES
         {
-            existing.push_str(text);
+            existing.extend_from_slice(units);
             return Some(prev_id);
         }
-        let text_id = self.create_node(NodeKind::Text(text.to_owned()));
+        let text_id = self.create_node(NodeKind::Text(units.to_vec()));
         if !self.insert_before(reference_sibling_id, text_id) {
             // Insertion failed (e.g. detached reference): free the orphaned text node.
             self.remove_subtree(text_id);

@@ -15,11 +15,11 @@ fn set_attribute_overwrite_respects_value_byte_cap() {
         ),
         "an oversized overwrite must be rejected"
     );
-    assert_eq!(element.get_attribute("id"), Some("x"));
+    assert_eq!(element.get_attribute("id"), Some("x".to_owned()));
     // A value within the cap still overwrites normally.
     let allowed = "y".repeat(MAX_ATTRIBUTE_VALUE_BYTES);
     assert!(!element.set_attribute(Attribute::new("id", allowed.clone()), true));
-    assert_eq!(element.get_attribute("id"), Some(allowed.as_str()));
+    assert_eq!(element.get_attribute("id"), Some(allowed.clone()));
 }
 
 #[test]
@@ -40,7 +40,6 @@ fn create_element_enforces_attribute_limits() {
     let element = doc.create_element(Namespace::Html, "span", values);
     let value = &doc.node(element).as_element().unwrap().attributes[0].value;
     assert!(value.len() <= MAX_ATTRIBUTE_VALUE_BYTES);
-    assert!(value.is_char_boundary(value.len()));
 }
 
 #[test]
@@ -57,10 +56,10 @@ fn large_data_url_attribute_values_are_kept() {
             format!("data:image/svg+xml;base64,{payload}"),
         )],
     );
-    let value = &doc.node(element).as_element().unwrap().attributes[0].value;
+    let attribute = &doc.node(element).as_element().unwrap().attributes[0];
     assert_eq!(
-        value.len(),
+        attribute.value.len(),
         "data:image/svg+xml;base64,".len() + payload.len()
     );
-    assert!(value.ends_with(&payload));
+    assert!(attribute.value_str().ends_with(&payload));
 }

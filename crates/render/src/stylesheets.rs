@@ -151,7 +151,7 @@ pub fn collect_stylesheets(
         if name != "style" && name != "link" {
             continue;
         }
-        let media_attr = attr(element, "media").unwrap_or("").to_string();
+        let media_attr = attr(element, "media").unwrap_or_default();
         if !media_matches(&media_attr, media) {
             // Counted, not warned: not applying a sheet whose media query excludes this
             // viewport is the outcome the author asked for (CSS Media Queries §3), and a
@@ -161,7 +161,7 @@ pub fn collect_stylesheets(
             continue;
         }
         if name == "style" {
-            let nonce = attr(element, "nonce").map(str::to_owned);
+            let nonce = attr(element, "nonce");
             collected.sources.push(CssSource::Inline {
                 text: text_content(doc, node_id),
                 media: media_attr,
@@ -169,7 +169,9 @@ pub fn collect_stylesheets(
                 shadow: None,
             });
         } else if name == "link" {
-            let rel = attr(element, "rel").unwrap_or("").to_ascii_lowercase();
+            let rel = attr(element, "rel")
+                .unwrap_or_default()
+                .to_ascii_lowercase();
             let relations: Vec<&str> = rel.split_ascii_whitespace().collect();
             if !relations.contains(&"stylesheet") || relations.contains(&"alternate") {
                 continue;
@@ -187,7 +189,7 @@ pub fn collect_stylesheets(
                             url,
                             media: media_attr,
                             crossorigin: attr(element, "crossorigin").is_some(),
-                            integrity: attr(element, "integrity").map(str::to_owned),
+                            integrity: attr(element, "integrity"),
                             shadow: None,
                         });
                     }
@@ -222,7 +224,7 @@ pub fn collect_stylesheets(
                 }
                 continue;
             }
-            let media_attr = attr(element, "media").unwrap_or("").to_string();
+            let media_attr = attr(element, "media").unwrap_or_default();
             if !media_matches(&media_attr, media) {
                 collected.media_skipped += 1;
                 continue;
@@ -230,7 +232,7 @@ pub fn collect_stylesheets(
             collected.sources.push(CssSource::Inline {
                 text: text_content(doc, node_id),
                 media: media_attr,
-                nonce: attr(element, "nonce").map(str::to_owned),
+                nonce: attr(element, "nonce"),
                 shadow: Some(shadow),
             });
         }

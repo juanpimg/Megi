@@ -74,7 +74,7 @@ fn text_content(doc: &Document, node_id: NodeId) -> String {
     while let Some(id) = stack.pop() {
         let node = doc.node(id);
         if let NodeKind::Text(text) = &node.kind {
-            out.push_str(text);
+            out.push_str(&String::from_utf16_lossy(text));
         }
         if let Some(sibling) = node.next_sibling {
             stack.push(sibling);

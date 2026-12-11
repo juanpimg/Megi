@@ -264,7 +264,7 @@ mod tests {
                 .node(widget)
                 .as_element()
                 .and_then(|el| el.get_attribute(SHADOW_HOST_ATTRIBUTE)),
-            Some("open"),
+            Some("open".to_owned()),
             "the host must be marked for `:host` (CSS Scoping Level 1 §3)"
         );
     }
@@ -329,7 +329,7 @@ mod tests {
         );
         let fallback_texts: Vec<String> = document
             .descendants(document.root())
-            .filter_map(|node| document.node(node).as_text().map(str::to_owned))
+            .filter_map(|node| document.node(node).as_text())
             .filter(|text| text.contains("fallback"))
             .collect();
         assert!(
@@ -351,7 +351,7 @@ mod tests {
                 .node(widget)
                 .as_element()
                 .and_then(|el| el.get_attribute(SHADOW_HOST_ATTRIBUTE)),
-            Some("closed")
+            Some("closed".to_owned())
         );
     }
 

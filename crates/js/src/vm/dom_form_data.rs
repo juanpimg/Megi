@@ -107,7 +107,6 @@ pub(super) fn create_form_data(
                         if chosen.is_empty() || opt.get_attribute("selected").is_some() {
                             chosen = opt
                                 .get_attribute("value")
-                                .map(str::to_owned)
                                 .unwrap_or_else(|| guard.text_content(child));
                         }
                         if opt.get_attribute("selected").is_some() {
@@ -119,7 +118,7 @@ pub(super) fn create_form_data(
                 _ => {
                     let ty = el
                         .get_attribute("type")
-                        .unwrap_or("text")
+                        .unwrap_or_else(|| "text".to_owned())
                         .to_ascii_lowercase();
                     match ty.as_str() {
                         "submit" | "button" | "reset" | "file" | "image" => continue,
@@ -127,9 +126,9 @@ pub(super) fn create_form_data(
                             if el.get_attribute("checked").is_none() {
                                 continue;
                             }
-                            el.get_attribute("value").unwrap_or("on").to_owned()
+                            el.get_attribute("value").unwrap_or_else(|| "on".to_owned())
                         }
-                        _ => el.get_attribute("value").unwrap_or("").to_owned(),
+                        _ => el.get_attribute("value").unwrap_or_default(),
                     }
                 }
             };

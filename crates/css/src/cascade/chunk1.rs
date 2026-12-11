@@ -223,20 +223,20 @@ pub(crate) fn body_link_color(doc: &Document, node_id: NodeId) -> Option<crate::
             if active
                 && let Some(colour) = element
                     .get_attribute("alink")
-                    .and_then(crate::properties::Color::parse)
+                    .and_then(|v| crate::properties::Color::parse(&v))
             {
                 return Some(colour);
             }
             if visited
                 && let Some(colour) = element
                     .get_attribute("vlink")
-                    .and_then(crate::properties::Color::parse)
+                    .and_then(|v| crate::properties::Color::parse(&v))
             {
                 return Some(colour);
             }
             return element
                 .get_attribute("link")
-                .and_then(crate::properties::Color::parse);
+                .and_then(|v| crate::properties::Color::parse(&v));
         }
     }
     None
@@ -285,7 +285,7 @@ pub(crate) fn cell_valign_from_ancestor_row(
             "tr" | "thead" | "tbody" | "tfoot" => {
                 if let Some(valign) = element
                     .get_attribute("valign")
-                    .and_then(presentational_valign)
+                    .and_then(|v| presentational_valign(&v))
                 {
                     return Some(valign);
                 }

@@ -44,7 +44,7 @@ pub(crate) fn collect_text(doc: &Document, node_id: megi_core::NodeId) -> String
     while let Some(id) = stack.pop() {
         let node = doc.node(id);
         if let NodeKind::Text(text) = &node.kind {
-            out.push_str(text);
+            out.push_str(&String::from_utf16_lossy(text));
         }
         let mut child = node.first_child;
         while let Some(child_id) = child {
@@ -61,7 +61,7 @@ pub(crate) fn element_text(doc: &Document, wanted_id: &str) -> String {
     while let Some(node_id) = stack.pop() {
         let node = doc.node(node_id);
         if let Some(element) = node.as_element()
-            && element.get_attribute("id") == Some(wanted_id)
+            && element.get_attribute("id").as_deref() == Some(wanted_id)
         {
             return collect_text(doc, node_id).trim().to_string();
         }

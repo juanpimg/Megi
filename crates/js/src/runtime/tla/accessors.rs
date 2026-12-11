@@ -34,7 +34,7 @@ pub(crate) fn string_attribute_get(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(name))
     })
     .flatten();
     Ok(value.map_or_else(JsValue::null, |value| JsValue::from(js_string!(value))))
@@ -217,7 +217,7 @@ pub(crate) fn node_action_get(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute("action").map(str::to_owned))
+            .and_then(|element| element.get_attribute("action"))
     })
     .flatten()
     .unwrap_or_default();
@@ -429,7 +429,7 @@ pub(crate) fn node_get_attribute_node(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(&name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(&name))
     })
     .flatten();
     match value {

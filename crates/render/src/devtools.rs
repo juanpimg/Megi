@@ -76,11 +76,7 @@ impl DocumentRealm {
                     document
                         .try_node(node)
                         .and_then(|n| n.as_element())
-                        .and_then(|element| {
-                            element
-                                .get_attribute(&format!("on{event_type}"))
-                                .map(str::to_owned)
-                        })
+                        .and_then(|element| element.get_attribute(&format!("on{event_type}")))
                 };
                 if let Some(source) = inline {
                     runtime

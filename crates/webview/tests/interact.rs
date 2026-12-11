@@ -51,8 +51,7 @@ fn value_of(view: &WebView, id: &str) -> String {
         doc.node(node)
             .as_element()
             .and_then(|el| el.get_attribute("value"))
-            .unwrap_or("")
-            .to_owned()
+            .unwrap_or_default()
     })
     .expect("a frame is loaded")
 }

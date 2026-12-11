@@ -165,7 +165,7 @@ pub(crate) fn frame_get_attribute(
         host.frame_documents
             .get(&handle)
             .and_then(|d| d.try_node(node).and_then(|n| n.as_element()))
-            .and_then(|e| e.get_attribute(&name).map(str::to_owned))
+            .and_then(|e| e.get_attribute(&name))
     })
     .flatten();
     match value {

@@ -59,7 +59,7 @@ fn simple_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
         return false;
     };
     if let Some(id) = selector.strip_prefix('#') {
-        element.get_attribute("id") == Some(id)
+        element.get_attribute("id").as_deref() == Some(id)
     } else if let Some(class) = selector.strip_prefix('.') {
         element
             .get_attribute("class")
@@ -131,7 +131,7 @@ pub(super) fn call_extended_tree(
                                 && el.get_attribute("nomodule").is_none()
                         })
                         .map(|el| {
-                            let src = el.get_attribute("src").map(str::to_owned);
+                            let src = el.get_attribute("src");
                             let text = if src.is_none() {
                                 doc.text_content(inserted)
                             } else {
@@ -144,7 +144,7 @@ pub(super) fn call_extended_tree(
                                 is_module: el
                                     .get_attribute("type")
                                     .is_some_and(|t| t.eq_ignore_ascii_case("module")),
-                                integrity: el.get_attribute("integrity").map(str::to_owned),
+                                integrity: el.get_attribute("integrity"),
                             }
                         })
                 };

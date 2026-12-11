@@ -66,7 +66,8 @@ fn serialize_node(
                 ));
             }
         }
-        NodeKind::Text(text) => {
+        NodeKind::Text(units) => {
+            let text = String::from_utf16_lossy(units);
             out.push_str(&format!("| {indent}\"{text}\"\n"));
         }
         NodeKind::Comment(comment) => {
@@ -84,10 +85,10 @@ fn serialize_node(
             out.push_str(&format!("| {indent}<{tag_str}>\n"));
 
             let attr_indent = format!("{indent}  ");
-            let mut sorted_attrs: Vec<(String, &str)> = el
+            let mut sorted_attrs: Vec<(String, String)> = el
                 .attributes
                 .iter()
-                .map(|a| (format_attr_name(a), a.value.as_str()))
+                .map(|a| (format_attr_name(a), a.value_str()))
                 .collect();
             sorted_attrs.sort_by(|a, b| a.0.cmp(&b.0));
 

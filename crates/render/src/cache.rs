@@ -331,7 +331,7 @@ pub fn layout_fingerprint_with_pseudos(
                 mix_u64(&mut hash, el.attributes.len() as u64);
                 for attr in &el.attributes {
                     mix_str(&mut hash, &attr.local_name);
-                    mix_str(&mut hash, &attr.value);
+                    mix_str(&mut hash, &attr.value_str());
                 }
                 if let Some(style) = styles.get(&id) {
                     mix_style_fp(&mut hash, style);
@@ -351,7 +351,7 @@ pub fn layout_fingerprint_with_pseudos(
             }
             NodeKind::Text(text) => {
                 mix_u64(&mut hash, 4);
-                mix_str(&mut hash, text);
+                mix_str(&mut hash, &String::from_utf16_lossy(text));
             }
             NodeKind::Comment(c) => {
                 mix_u64(&mut hash, 5);

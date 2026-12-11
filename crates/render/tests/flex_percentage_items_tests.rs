@@ -47,7 +47,7 @@ fn find_element_by_id(doc: &megi_core::Document, id: &str) -> NodeId {
                     element
                         .attributes
                         .iter()
-                        .any(|attr| attr.local_name == "id" && attr.value == id)
+                        .any(|attr| attr.local_name == "id" && attr.value_str() == id)
                 })
         })
         .unwrap_or_else(|| panic!("element #{id}"))

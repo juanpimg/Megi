@@ -149,7 +149,7 @@ impl TreeBuilder {
             if let Some(data) = self.doc.node(child_id).as_text()
                 && script_text.len() < limit
             {
-                script_text.push_str(data);
+                script_text.push_str(&data);
                 if script_text.len() > limit {
                     let mut end = limit;
                     while end > 0 && !script_text.is_char_boundary(end) {
@@ -339,7 +339,7 @@ impl TreeBuilder {
                     namespace: attr_ns,
                     prefix: prefix.map(str::to_owned),
                     local_name: local.to_owned(),
-                    value: v.clone(),
+                    value: v.encode_utf16().collect(),
                 });
             } else {
                 attrs.push(Attribute::new(k, v.clone()));

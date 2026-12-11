@@ -62,10 +62,10 @@ pub fn form_submission(
         .collect();
     let form_id = *form_elements.first()?;
     let element = document.try_node(form_id)?.as_element()?;
-    let action = resolve_action(base, element.get_attribute("action").unwrap_or(""))?;
+    let action = resolve_action(base, &element.get_attribute("action").unwrap_or_default())?;
     let method = element
         .get_attribute("method")
-        .unwrap_or("get")
+        .unwrap_or_else(|| "get".to_owned())
         .to_ascii_lowercase();
     let method = if method == "post" { "post" } else { "get" }.to_owned();
     let mut owned = controls.to_vec();

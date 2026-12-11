@@ -22,7 +22,8 @@ fn find_element(doc: &megi_core::Document, class: &str) -> NodeId {
                 .and_then(|n| n.as_element())
                 .is_some_and(|el| {
                     el.attributes.iter().any(|a| {
-                        a.local_name == "class" && a.value.split_whitespace().any(|c| c == class)
+                        a.local_name == "class"
+                            && a.value_str().split_whitespace().any(|c| c == class)
                     })
                 })
         })

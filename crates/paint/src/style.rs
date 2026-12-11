@@ -114,7 +114,7 @@ fn collect_text_content(doc: &Document, node_id: NodeId, out: &mut String) {
     while let Some(current) = stack.pop() {
         let node = doc.node(current);
         if let Some(text) = node.as_text() {
-            out.push_str(text);
+            out.push_str(&text);
             if out.len() > MAX_STYLE_TEXT_BYTES {
                 let mut end = MAX_STYLE_TEXT_BYTES;
                 while end > 0 && !out.is_char_boundary(end) {

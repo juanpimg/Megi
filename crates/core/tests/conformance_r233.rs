@@ -29,7 +29,7 @@ fn clone_node_copies_attributes_and_children() {
             .node(deep)
             .as_element()
             .and_then(|e| e.get_attribute("data-x")),
-        Some("1")
+        Some("1".to_owned())
     );
     let child_clone = document.children_ids(deep).next().expect("child");
     assert_ne!(child_clone, child);

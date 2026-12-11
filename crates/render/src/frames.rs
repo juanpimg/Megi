@@ -127,8 +127,8 @@ pub fn collect_frames_with_context(
         let (width, height) = frame_size(
             styles.get(&element),
             options.viewport,
-            data.get_attribute("width"),
-            data.get_attribute("height"),
+            data.get_attribute("width").as_deref(),
+            data.get_attribute("height").as_deref(),
         );
         if u64::from(width) * u64::from(height) > MAX_FRAME_PIXELS {
             warnings.push(format!("skipping iframe {element:?}: viewport too large"));
@@ -162,7 +162,7 @@ pub fn collect_frames_with_context(
         #[cfg(feature = "js")]
         let sandbox_flags = data
             .get_attribute("sandbox")
-            .map(megi_js::SandboxFlags::from_attribute);
+            .map(|v| megi_js::SandboxFlags::from_attribute(&v));
         #[cfg(feature = "js")]
         if let Some(flags) = sandbox_flags {
             if !flags.allow_scripts {
@@ -200,10 +200,10 @@ pub fn collect_frames_with_context(
             if data.get_attribute("srcdoc").is_none()
                 && let Some(src) = data
                     .get_attribute("src")
-                    .map(str::trim)
+                    .map(|v| v.trim().to_owned())
                     .filter(|s| !s.is_empty())
                 && !src.eq_ignore_ascii_case("about:blank")
-                && let Ok(parsed_src) = base_url.join(src)
+                && let Ok(parsed_src) = base_url.join(&src)
                 && let Some(policy) = csp
                 && !policy.allows_frame(&parsed_src, base_url)
             {
@@ -261,13 +261,13 @@ pub fn collect_frames_with_context(
             )
         } else if let Some(src) = data
             .get_attribute("src")
-            .map(str::trim)
+            .map(|v| v.trim().to_owned())
             .filter(|s| !s.is_empty())
         {
             if src.eq_ignore_ascii_case("about:blank") {
                 continue;
             }
-            match base_url.join(src) {
+            match base_url.join(&src) {
                 Ok(url) => {
                     if let Some(policy) = csp
                         && !policy.allows_frame(&url, base_url)

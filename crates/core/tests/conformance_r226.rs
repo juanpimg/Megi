@@ -31,7 +31,7 @@ fn clone_node_deep_and_shallow_preserve_attributes() {
             .node(deep)
             .as_element()
             .and_then(|e| e.get_attribute("id")),
-        Some("p")
+        Some("p".to_owned())
     );
     assert_ne!(deep, parent);
 }

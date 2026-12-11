@@ -63,7 +63,7 @@ fn dom_runtime_reads_and_mutates_real_properties() {
             .node(el)
             .as_element()
             .and_then(|e| e.get_attribute("class")),
-        Some("b c")
+        Some("b c".to_owned())
     );
 }
 

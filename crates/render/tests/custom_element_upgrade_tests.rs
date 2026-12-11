@@ -41,7 +41,7 @@ fn attribute(output: &megi_render::RenderOutput, id: &str, name: &str) -> Option
     document
         .try_node(node)
         .and_then(|node| node.as_element())
-        .and_then(|element| element.get_attribute(name).map(str::to_owned))
+        .and_then(|element| element.get_attribute(name))
 }
 
 /// Dark pixels in the top band, i.e. the glyphs of the hero heading.
@@ -140,7 +140,7 @@ fn a_connected_custom_element_added_later_also_starts() {
         .and_then(|host| output.document.children(host).next())
         .and_then(|child| output.document.try_node(child))
         .and_then(|node| node.as_element())
-        .and_then(|element| element.get_attribute("data-started").map(str::to_owned));
+        .and_then(|element| element.get_attribute("data-started"));
     assert_eq!(
         started,
         Some("1".to_owned()),

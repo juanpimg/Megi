@@ -85,7 +85,12 @@ pub(crate) fn node_value_get(
                     .unwrap_or_else(|| document.text_content(node_id)),
             );
         }
-        Some(element.get_attribute("value").unwrap_or("").to_string())
+        Some(
+            element
+                .get_attribute("value")
+                .unwrap_or_default()
+                .to_string(),
+        )
     })
     .flatten()
     .unwrap_or_default();

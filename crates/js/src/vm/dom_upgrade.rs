@@ -90,7 +90,7 @@ fn collect_candidates(
         let matches = match extends {
             Some(ext) => {
                 element.local_name.eq_ignore_ascii_case(ext)
-                    && element.get_attribute("is") == Some(name)
+                    && element.get_attribute("is").as_deref() == Some(name)
             }
             None => element.local_name == name,
         };
@@ -132,7 +132,7 @@ fn definition_matches(
     match &definition.extends {
         Some(base) => {
             element.local_name.eq_ignore_ascii_case(base)
-                && element.get_attribute("is") == Some(definition.name.as_str())
+                && element.get_attribute("is").as_deref() == Some(definition.name.as_str())
         }
         None => element.local_name.eq_ignore_ascii_case(&definition.name),
     }
@@ -227,8 +227,8 @@ pub(super) fn queue_attribute_changed(
     doc: &Document,
     node: NodeId,
     name: &str,
-    old_value: Option<&str>,
-    new_value: Option<&str>,
+    old_value: Option<&[u16]>,
+    new_value: Option<&[u16]>,
     heap: &mut super::heap::Heap,
     state: &Arc<Mutex<NativeHostState>>,
 ) {
@@ -243,12 +243,12 @@ pub(super) fn queue_attribute_changed(
         return;
     }
     let name_id = heap.intern(name);
-    let old_val = old_value.map_or(Value::Null, |v| {
-        let id = heap.intern(v);
+    let old_val = old_value.map_or(Value::Null, |units| {
+        let id = heap.intern_units(units);
         Value::Str(id)
     });
-    let new_val = new_value.map_or(Value::Null, |v| {
-        let id = heap.intern(v);
+    let new_val = new_value.map_or(Value::Null, |units| {
+        let id = heap.intern_units(units);
         Value::Str(id)
     });
     state

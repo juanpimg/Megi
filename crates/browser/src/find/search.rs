@@ -38,7 +38,7 @@ pub fn search(document: &Document, query: &str) -> Vec<FindMatch> {
         let Some(text) = document.node(node_id).as_text() else {
             continue;
         };
-        let (lower, map) = lower_with_map(text);
+        let (lower, map) = lower_with_map(&text);
         let mut from = 0usize;
         while let Some(offset) = lower[from..].find(&needle) {
             let start = offset + from;

@@ -137,7 +137,7 @@ fn dynamic_import_literal_returns_a_promise_and_mutates_the_dom() {
             .document()
             .try_node(body)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute("data-dyn").map(str::to_owned))
+            .and_then(|element| element.get_attribute("data-dyn"))
     });
     assert_eq!(attribute.as_deref(), Some("dynamic"));
 }
@@ -166,7 +166,7 @@ fn dynamic_import_non_literal_resolves_at_runtime() {
             .document()
             .try_node(body)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute("data-dyn").map(str::to_owned))
+            .and_then(|element| element.get_attribute("data-dyn"))
     });
     assert_eq!(attribute.as_deref(), Some("runtime"));
 }

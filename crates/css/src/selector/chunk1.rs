@@ -232,7 +232,7 @@ impl AttributeSelector {
             .attributes
             .iter()
             .find(|a| a.local_name.eq_ignore_ascii_case(&self.name))
-            .map(|a| a.value.as_str());
+            .map(|a| a.value_str());
 
         let Some(val) = attr_val else {
             return false;
@@ -252,10 +252,10 @@ impl AttributeSelector {
         };
 
         match op {
-            AttrOperator::Exact => eq(val, expected),
+            AttrOperator::Exact => eq(&val, expected),
             AttrOperator::Includes => val.split_ascii_whitespace().any(|word| eq(word, expected)),
             AttrOperator::DashMatch => {
-                eq(val, expected)
+                eq(&val, expected)
                     || (val.len() > expected.len()
                         && val.as_bytes().get(expected.len()) == Some(&b'-')
                         && eq(&val[..expected.len()], expected))

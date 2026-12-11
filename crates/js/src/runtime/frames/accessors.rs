@@ -199,7 +199,7 @@ pub(crate) fn node_srcdoc_get(
         host.document
             .try_node(node_id)
             .and_then(|n| n.as_element())
-            .and_then(|el| el.get_attribute("srcdoc").map(str::to_owned))
+            .and_then(|el| el.get_attribute("srcdoc"))
     })
     .flatten()
     .unwrap_or_default();
@@ -224,7 +224,7 @@ pub(crate) fn node_sandbox_get(
         host.document
             .try_node(node_id)
             .and_then(|n| n.as_element())
-            .and_then(|el| el.get_attribute("sandbox").map(str::to_owned))
+            .and_then(|el| el.get_attribute("sandbox"))
     })
     .flatten()
     .unwrap_or_default();

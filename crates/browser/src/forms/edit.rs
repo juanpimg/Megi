@@ -348,7 +348,7 @@ pub fn patch_control(
         let mut element_changed = false;
         if is_target {
             if let Some(value) = value
-                && next.get_attribute("value") != Some(value)
+                && next.get_attribute("value").as_deref() != Some(value)
             {
                 next.set_attribute(Attribute::new("value", value), true);
                 element_changed = true;
@@ -402,7 +402,7 @@ pub(crate) fn set_text_content(document: &mut Document, node_id: NodeId, text: &
     let mut children = Vec::new();
     let mut child = document.node(node_id).first_child;
     while let Some(id) = child {
-        children.push((id, document.node(id).as_text().map(str::to_owned)));
+        children.push((id, document.node(id).as_text()));
         child = document.node(id).next_sibling;
     }
     if children.len() == 1
@@ -416,7 +416,9 @@ pub(crate) fn set_text_content(document: &mut Document, node_id: NodeId, text: &
     for (id, _) in &children {
         let _ = document.remove_child(node_id, *id);
     }
-    let text_node = document.create_node(megi_webview::core::NodeKind::Text(text.to_owned()));
+    let text_node = document.create_node(megi_webview::core::NodeKind::Text(
+        text.encode_utf16().collect(),
+    ));
     document.append_child(node_id, text_node);
     true
 }

@@ -25,7 +25,7 @@ fn body_attribute(output: &megi_render::RenderOutput, name: &str) -> Option<Stri
     document
         .try_node(body)
         .and_then(|node| node.as_element())
-        .and_then(|element| element.get_attribute(name).map(str::to_owned))
+        .and_then(|element| element.get_attribute(name))
 }
 
 fn render_file(html: &str, dir: &std::path::Path) -> megi_render::RenderOutput {

@@ -16,7 +16,7 @@ fn attr(name: &str, value: impl Into<String>) -> Attribute {
         namespace: Namespace::None,
         prefix: None,
         local_name: name.into(),
-        value: value.into(),
+        value: value.into().encode_utf16().collect(),
     }
 }
 
@@ -85,8 +85,7 @@ fn find_by_id(doc: &Document, id_attr: &str) -> Option<NodeId> {
     doc.descendants(doc.root()).into_iter().find(|&node| {
         doc.node(node)
             .as_element()
-            .and_then(|el| el.get_attribute("id"))
-            == Some(id_attr)
+            .is_some_and(|el| el.get_attribute("id").as_deref() == Some(id_attr))
     })
 }
 

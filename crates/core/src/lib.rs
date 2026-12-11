@@ -231,14 +231,15 @@ fn tombstone_node(slot: usize, local_generation: u32) -> Node {
         last_child: None,
         prev_sibling: None,
         next_sibling: None,
-        kind: NodeKind::Text(String::new()),
+        kind: NodeKind::Text(Vec::new()),
     }
 }
 
 /// Estimated heap payload of a live node (see [`Document::estimate_bytes`]).
 fn node_payload_bytes(node: &Node) -> usize {
     match &node.kind {
-        NodeKind::Text(text) | NodeKind::Comment(text) => text.capacity(),
+        NodeKind::Text(units) => units.capacity() * std::mem::size_of::<u16>(),
+        NodeKind::Comment(text) => text.capacity(),
         NodeKind::Doctype {
             name,
             public_id,

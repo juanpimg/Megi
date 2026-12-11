@@ -222,7 +222,7 @@ pub fn find_link_at(doc: &Document, regions: &[HitRegion], x: f32, y: f32) -> Op
             && element.namespace == megi_core::Namespace::Html
             && let Some(href) = element
                 .get_attribute("href")
-                .map(str::trim)
+                .map(|v| v.trim().to_owned())
                 .filter(|href| !href.is_empty())
         {
             return Some(HitLink {

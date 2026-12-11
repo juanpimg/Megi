@@ -115,6 +115,7 @@ fn result_text(output: &RenderOutput) -> String {
                 .node(*node_id)
                 .as_element()
                 .and_then(|element| element.get_attribute("id"))
+                .as_deref()
                 == Some("result")
         })
         .unwrap_or_else(|| panic!("E2E fixture element #result missing"));

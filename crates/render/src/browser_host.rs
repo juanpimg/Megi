@@ -237,7 +237,7 @@ fn fallback_style_pairs(
         .and_then(|node| node.as_element())
         .and_then(|element| element.get_attribute("style"))
         .map(|inline| {
-            megi_css::parse_inline_declarations(inline)
+            megi_css::parse_inline_declarations(&inline)
                 .into_iter()
                 .map(|declaration| (declaration.name, declaration.raw_value))
                 .collect()

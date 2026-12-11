@@ -54,7 +54,7 @@ fn capture_attrs(doc: &Document, node: NodeId, filter: &[String]) -> Vec<(String
         .attributes
         .iter()
         .filter(|attr| filter.is_empty() || filter.iter().any(|f| f == &attr.local_name))
-        .map(|attr| (attr.local_name.clone(), attr.value.clone()))
+        .map(|attr| (attr.local_name.clone(), attr.value_str()))
         .collect();
     attrs.sort();
     attrs

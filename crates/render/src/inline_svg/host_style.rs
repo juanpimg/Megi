@@ -111,7 +111,7 @@ fn standalone_collection(document: &Document) -> megi_css::StyleCollection {
                 continue;
             };
             let remaining = MAX_STYLE_TEXT_BYTES.saturating_sub(author_css.len());
-            author_css.push_str(bounded_style_text(text, remaining));
+            author_css.push_str(bounded_style_text(&text, remaining));
             if author_css.len() >= MAX_STYLE_TEXT_BYTES {
                 break;
             }
@@ -206,7 +206,7 @@ fn has_own_color(document: &Document, svg_id: NodeId) -> bool {
     }
     element
         .get_attribute("style")
-        .is_some_and(style_declares_color)
+        .is_some_and(|s| style_declares_color(&s))
 }
 
 /// Detects a `color:` declaration without matching `background-color:` or `currentColor`.
@@ -258,9 +258,13 @@ mod tests {
         assert!(document.append_child(html, svg));
         let style = document.create_element(megi_core::Namespace::Html, "style", Vec::new());
         assert!(document.append_child(html, style));
-        let filler = document.create_node(NodeKind::Text("a".repeat(MAX_STYLE_TEXT_BYTES - 1)));
+        let filler = document.create_node(NodeKind::Text(
+            "a".repeat(MAX_STYLE_TEXT_BYTES - 1)
+                .encode_utf16()
+                .collect(),
+        ));
         assert!(document.append_child(style, filler));
-        let accented = document.create_node(NodeKind::Text("é".to_owned()));
+        let accented = document.create_node(NodeKind::Text("é".encode_utf16().collect()));
         assert!(document.append_child(style, accented));
 
         let hosts = resolve(&document, &[svg], None);

@@ -38,7 +38,7 @@ pub(super) fn subject_key(doc: &Document, node: NodeId, state: u8) -> u128 {
             attribute.namespace.uri().unwrap_or(""),
         );
         text(&mut first, &mut second, &attribute.local_name);
-        text(&mut first, &mut second, &attribute.value);
+        text(&mut first, &mut second, &attribute.value_str());
     }
     let high = first ^ (second >> 32);
     (u128::from(high) << 64) | u128::from(second ^ (first >> 32))
@@ -214,9 +214,9 @@ impl ContextProjection {
             }
         }
         if let Some(id) = element.get_attribute("id")
-            && projection.ids & id_hash_bit(id) != 0
+            && projection.ids & id_hash_bit(&id) != 0
         {
-            text(&mut first, &mut second, id);
+            text(&mut first, &mut second, &id);
         }
         for attribute in &element.attributes {
             let folded;
@@ -237,7 +237,7 @@ impl ContextProjection {
                 if projection.attributes & bit != 0 {
                     text(&mut first, &mut second, name);
                     if projection.attribute_values & bit != 0 {
-                        text(&mut first, &mut second, &attribute.value);
+                        text(&mut first, &mut second, &attribute.value_str());
                     }
                 }
             }

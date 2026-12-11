@@ -185,7 +185,7 @@ pub(crate) fn reflect_attribute(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(name))
     })
     .flatten();
     let result = with_context_host(context, |host| {
@@ -256,7 +256,7 @@ pub(crate) fn node_remove_attribute(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(&name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(&name))
     })
     .flatten();
     with_context_host(context, |host| {
@@ -327,7 +327,7 @@ pub(crate) fn node_toggle_attribute(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(&name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(&name))
     })
     .flatten();
     let should_have = forced.unwrap_or(present_before.is_none());

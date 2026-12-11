@@ -157,7 +157,7 @@ pub(crate) fn resolve_single_element(
             None => insert_node_derived_key(&mut scratch.style_keys, node_id),
         }
     } else {
-        let inline_decls = el.get_attribute("style").map(parse_inline_style);
+        let inline_decls = el.get_attribute("style").map(|v| parse_inline_style(&v));
         let hints = presentational_declarations(doc, node_id);
         // Inline `style="..."` and presentational-hint declarations live in a
         // per-element buffer whose memory could be reused by the next element, so

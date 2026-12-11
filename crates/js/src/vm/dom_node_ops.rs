@@ -10,6 +10,16 @@ use super::dom_interfaces::wrap_node_in;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
 
+/// CharacterData (`data`/`nodeValue`) content in WTF-16 units.
+pub(super) fn character_data_units(doc: &Document, nid: NodeId) -> Option<Vec<u16>> {
+    doc.try_node(nid).and_then(|node| match &node.kind {
+        NodeKind::Text(units) => Some(units.clone()),
+        NodeKind::Comment(text) => Some(text.encode_utf16().collect()),
+        NodeKind::ProcessingInstruction { data: d, .. } => Some(d.encode_utf16().collect()),
+        _ => None,
+    })
+}
+
 pub(super) fn wrap_opt(id: Option<NodeId>, node_proto: ObjId, heap: &mut Heap) -> Value {
     id.map_or(Value::Null, |nid| wrap_node(nid, node_proto, heap))
 }
@@ -75,7 +85,6 @@ pub(super) fn call_dom(
         }
         306..=309 => query_dom(id, args, node_proto, doc_mutex, heap),
         310 | 311 => {
-            let text = args.first().map_or_else(String::new, |v| v.format(heap));
             let cap = host_state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -85,9 +94,15 @@ pub(super) fn call_dom(
                 return Value::Null;
             }
             let nid = if id == 310 {
+                let text = args.first().map_or_else(String::new, |v| v.format(heap));
                 doc.create_element(Namespace::Html, &text, Vec::new())
             } else {
-                doc.create_text_node(&text)
+                let units: Vec<u16> = match args.first() {
+                    Some(Value::Str(sid)) => heap.get_units(*sid).to_vec(),
+                    Some(other) => other.format_units(heap),
+                    None => Vec::new(),
+                };
+                doc.create_text_node_units(&units)
             };
             wrap_node_in(&doc, nid, node_proto, heap)
         }
@@ -158,7 +173,7 @@ fn call_node(
                 .try_node(nid)
                 .and_then(|node| node.as_element())
                 .and_then(|element| element.get_attribute("value"))
-                .map_or_else(String::new, ToString::to_string);
+                .unwrap_or_default();
             Value::Str(heap.intern(&value))
         }
         472 => {
@@ -168,10 +183,14 @@ fn call_node(
             }
             Value::Undefined
         }
-        312 => Value::Str(heap.intern(&lock().text_content(nid))),
+        312 => Value::Str(heap.intern_units(&lock().text_content_units(nid))),
         313 => {
-            let text = args.first().map_or_else(String::new, |v| v.format(heap));
-            let _ = lock().set_text_content(nid, &text);
+            let units: Vec<u16> = match args.first() {
+                Some(Value::Str(sid)) => heap.get_units(*sid).to_vec(),
+                Some(other) => other.format_units(heap),
+                None => Vec::new(),
+            };
+            let _ = lock().set_text_content_units(nid, &units);
             Value::Undefined
         }
         314 => Value::Str(heap.intern(&megi_html::serialize_fragment(&lock(), nid))),
@@ -209,8 +228,7 @@ fn call_node(
                 .try_node(nid)
                 .and_then(|n| n.as_element())
                 .and_then(|e| e.get_attribute(attr))
-                .unwrap_or("")
-                .to_owned();
+                .unwrap_or_default();
             Value::Str(heap.intern(&s))
         }
         318 | 320 | 335 | 337 => {
@@ -268,29 +286,30 @@ fn call_node(
             lock()
                 .try_node(nid)
                 .and_then(|n| n.as_element())
-                .and_then(|e| e.get_attribute(&attr))
-                .map_or(Value::Null, |v| Value::Str(heap.intern(v)))
+                .and_then(|e| e.get_attribute_units(&attr))
+                .map_or(Value::Null, |units| Value::Str(heap.intern_units(units)))
         }
         327 => {
-            if let (Some(k), Some(v)) = (
-                args.first().map(|v| v.format(heap)),
-                args.get(1).map(|v| v.format(heap)),
-            ) {
+            if let Some(k) = args.first().map(|v| v.format(heap)) {
+                let v_units: Vec<u16> = match args.get(1) {
+                    Some(Value::Str(sid)) => heap.get_units(*sid).to_vec(),
+                    Some(other) => other.format_units(heap),
+                    None => Vec::new(),
+                };
                 let mut doc = lock();
                 let old = doc
                     .try_node(nid)
                     .and_then(|n| n.as_element())
-                    .and_then(|e| e.get_attribute(&k))
-                    .map(str::to_owned);
+                    .and_then(|e| e.get_attribute_units(&k).map(<[u16]>::to_vec));
                 if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
-                    el.set_attribute(Attribute::new(&k, &v), true);
+                    el.set_attribute(Attribute::new_units(&k, &v_units), true);
                 }
                 super::dom_upgrade::queue_attribute_changed(
                     &doc,
                     nid,
                     &k,
                     old.as_deref(),
-                    Some(&v),
+                    Some(&v_units),
                     heap,
                     host_state,
                 );
@@ -303,8 +322,7 @@ fn call_node(
                 let old = doc
                     .try_node(nid)
                     .and_then(|n| n.as_element())
-                    .and_then(|e| e.get_attribute(&k))
-                    .map(str::to_owned);
+                    .and_then(|e| e.get_attribute_units(&k).map(<[u16]>::to_vec));
                 if let Some(el) = doc.try_node_mut(nid).and_then(|n| n.as_element_mut()) {
                     el.remove_attribute(&k);
                 }
@@ -367,11 +385,11 @@ fn call_node(
                     && el.local_name.eq_ignore_ascii_case("script")
                     && el.get_attribute("nomodule").is_none()
                 {
-                    let src = el.get_attribute("src").map(str::to_owned);
+                    let src = el.get_attribute("src");
                     let is_module = el
                         .get_attribute("type")
                         .is_some_and(|t| t.eq_ignore_ascii_case("module"));
-                    let integrity = el.get_attribute("integrity").map(str::to_owned);
+                    let integrity = el.get_attribute("integrity");
                     let text = if src.is_none() {
                         doc.text_content(cid)
                     } else {

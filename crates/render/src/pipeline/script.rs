@@ -227,7 +227,7 @@ pub(crate) fn run_script_stage<'a>(
             if let Some(srcdoc) = data.get_attribute("srcdoc") {
                 host_context
                     .frame_documents
-                    .push((iframe, megi_html::parse_document(srcdoc, false)));
+                    .push((iframe, megi_html::parse_document(&srcdoc, false)));
             }
         }
         #[cfg(feature = "js")]

@@ -301,11 +301,9 @@ impl Document {
         attributes.truncate(MAX_ATTRIBUTES_PER_ELEMENT);
         for attribute in &mut attributes {
             if attribute.value.len() > MAX_ATTRIBUTE_VALUE_BYTES {
-                let mut end = MAX_ATTRIBUTE_VALUE_BYTES;
-                while !attribute.value.is_char_boundary(end) {
-                    end -= 1;
+                while attribute.value_str().len() > MAX_ATTRIBUTE_VALUE_BYTES {
+                    attribute.value.pop();
                 }
-                attribute.value.truncate(end);
             }
         }
         let template_contents = if namespace == Namespace::Html && local_name == "template" {

@@ -52,7 +52,10 @@ fn same_origin_iframe_exposes_content_document_and_content_window_identity() {
     let child_doc = &snapshots[0].1;
     let body = child_doc.get_elements_by_tag_name("body")[0];
     let body_el = child_doc.node(body).as_element().expect("body");
-    assert_eq!(body_el.get_attribute("data-edited"), Some("true"));
+    assert_eq!(
+        body_el.get_attribute("data-edited"),
+        Some("true".to_owned())
+    );
 }
 
 #[test]

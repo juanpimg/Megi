@@ -98,7 +98,9 @@ fn select_label_stays_unmarked_and_unrelated_controls_generate_no_text() {
             unreachable!()
         };
         let el = out.document.node(id).as_element().expect("input element");
-        let type_ = el.get_attribute("type").unwrap_or("text");
+        let type_ = el
+            .get_attribute("type")
+            .unwrap_or_else(|| "text".to_owned());
         assert!(
             box_.children.is_empty(),
             "no generated text for type={type_}, got {:?}",
@@ -114,11 +116,9 @@ fn replaced_input_by_id<'a>(
     out: &RenderOutput,
 ) -> Option<&'a LayoutBox> {
     if let BoxType::Replaced(node_id) = node.box_type
-        && out
-            .document
-            .node(node_id)
-            .as_element()
-            .is_some_and(|el| el.local_name == "input" && el.get_attribute("id") == Some(id))
+        && out.document.node(node_id).as_element().is_some_and(|el| {
+            el.local_name == "input" && el.get_attribute("id").as_deref() == Some(id)
+        })
     {
         return Some(node);
     }

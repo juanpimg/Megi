@@ -126,9 +126,12 @@ pub(crate) fn control_text_value(
         document.text_content(node_id)
     } else {
         // #1953: a dirty IDL value shadows the `value` content attribute.
-        idl_value
-            .map(str::to_owned)
-            .unwrap_or_else(|| element.get_attribute("value").unwrap_or("").to_string())
+        idl_value.map(str::to_owned).unwrap_or_else(|| {
+            element
+                .get_attribute("value")
+                .unwrap_or_default()
+                .to_string()
+        })
     }
 }
 
@@ -266,7 +269,7 @@ pub(crate) fn validity_flags_element(
 
     if input_type == "radio" {
         if required {
-            let name = element.get_attribute("name").unwrap_or("");
+            let name = element.get_attribute("name").unwrap_or_default();
             let any_checked = if name.is_empty() {
                 idl_checked
                     .get(&node_id)

@@ -117,6 +117,32 @@ fn lone_surrogate_error_and_base64_paths() {
 }
 
 #[test]
+fn lone_surrogate_dom_text_and_attributes_round_trip() {
+    // megi-core Document stores text/attribute values as WTF-16 units:
+    // a lone surrogate survives createTextNode/textContent/setAttribute.
+    let doc = megi_html::parse_document("<html><body></body></html>", false);
+    let mut rt = DomRuntime::new(doc, "https://x.test/");
+    let out = rt
+        .eval(
+            r#"
+            var t = document.createTextNode("\uD834");
+            var el = document.createElement("div");
+            el.textContent = "\uD834x";
+            el.setAttribute("data-x", "\uD834");
+            [
+                t.data.length,
+                t.data.charCodeAt(0),
+                el.textContent.length,
+                el.textContent.charCodeAt(0),
+                el.getAttribute("data-x").charCodeAt(0),
+            ].join(",");
+            "#,
+        )
+        .expect("dom lone surrogates");
+    assert_eq!(out, "1,55348,2,55348,55348");
+}
+
+#[test]
 fn dom_runtime_web_apis_storage_location_base64_classlist_style_and_write() {
     let doc = megi_html::parse_document(
         "<html><body><div id='card' class='a b'>hi</div></body></html>",

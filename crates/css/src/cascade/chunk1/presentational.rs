@@ -34,7 +34,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     );
     if colourable
         && let Some(value) = element.get_attribute("bgcolor")
-        && let Some(colour) = crate::properties::Color::parse(value)
+        && let Some(colour) = crate::properties::Color::parse(&value)
     {
         // Canonical `#rrggbb` keeps the generated declaration independent of the
         // attribute spelling (`#abc`, named colours, ...).
@@ -52,7 +52,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     if element.local_name == "body" {
         if let Some(value) = element
             .get_attribute("background")
-            .map(str::trim)
+            .map(|v| v.trim().to_owned())
             .filter(|value| !value.is_empty())
         {
             // The attribute is page data: escape it so it cannot close the `url()` string
@@ -66,7 +66,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         }
         if let Some(colour) = element
             .get_attribute("text")
-            .and_then(crate::properties::Color::parse)
+            .and_then(|v| crate::properties::Color::parse(&v))
         {
             let css = format!("color: #{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b);
             declarations.extend(crate::parser::parse_list_of_declarations(&css));
@@ -90,7 +90,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         element.local_name.as_str(),
         "table" | "td" | "th" | "col" | "colgroup"
     ) && let Some(value) = element.get_attribute("width")
-        && let Some(css_value) = presentational_length(value)
+        && let Some(css_value) = presentational_length(&value)
     {
         let css = format!("width: {css_value}");
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
@@ -102,7 +102,10 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             ("hspace", ["margin-left", "margin-right"]),
             ("vspace", ["margin-top", "margin-bottom"]),
         ] {
-            if let Some(pixels) = element.get_attribute(name).and_then(presentational_pixels) {
+            if let Some(pixels) = element
+                .get_attribute(name)
+                .and_then(|v| presentational_pixels(&v))
+            {
                 let css = properties
                     .iter()
                     .map(|property| format!("{property}: {pixels}px"))
@@ -119,7 +122,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     if element.local_name == "img" {
         for name in ["width", "height"] {
             if let Some(value) = element.get_attribute(name)
-                && let Some(pixels) = presentational_pixels(value)
+                && let Some(pixels) = presentational_pixels(&value)
                 && pixels > 0.0
             {
                 let css = format!("{name}: {}px", pixels.round() as u32);
@@ -132,7 +135,10 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
             ("hspace", ["margin-left", "margin-right"]),
             ("vspace", ["margin-top", "margin-bottom"]),
         ] {
-            if let Some(pixels) = element.get_attribute(name).and_then(presentational_pixels) {
+            if let Some(pixels) = element
+                .get_attribute(name)
+                .and_then(|v| presentational_pixels(&v))
+            {
                 let css = properties
                     .iter()
                     .map(|property| format!("{property}: {pixels}px"))
@@ -144,7 +150,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         // WHATWG HTML §15.2.6: `border` on `<img>` is a presentational hint mapped to
         // `border-width` (browsers paint it as a solid border).
         if let Some(value) = element.get_attribute("border")
-            && let Some(pixels) = presentational_pixels(value)
+            && let Some(pixels) = presentational_pixels(&value)
             && pixels >= 0.0
         {
             let css = format!("border: {}px solid", pixels.round() as u32);
@@ -174,8 +180,10 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     // WHATWG HTML §3.2.6.5/§15.3: `dir=auto` (and `<bdi>` without `dir`) take the
     // direction of the first strong character in their text content. The UA sheet
     // already maps literal `dir=ltr|rtl`; `auto` needs the rendered text.
-    let dir_attribute = element.get_attribute("dir").map(str::trim);
-    let auto = dir_attribute.is_some_and(|value| value.eq_ignore_ascii_case("auto"))
+    let dir_attribute = element.get_attribute("dir").map(|v| v.trim().to_owned());
+    let auto = dir_attribute
+        .as_deref()
+        .is_some_and(|value| value.eq_ignore_ascii_case("auto"))
         || (element.local_name == "bdi" && dir_attribute.is_none());
     if auto && let Some(direction) = auto_direction(doc, node_id) {
         let css = format!("direction: {direction}");
@@ -189,19 +197,22 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     if element.local_name == "font" {
         if let Some(colour) = element
             .get_attribute("color")
-            .and_then(crate::properties::Color::parse)
+            .and_then(|v| crate::properties::Color::parse(&v))
         {
             let css = format!("color: #{:02x}{:02x}{:02x}", colour.r, colour.g, colour.b);
             declarations.extend(crate::parser::parse_list_of_declarations(&css));
         }
         if let Some(font_size) = element
             .get_attribute("size")
-            .and_then(legacy_font_size_keyword)
+            .and_then(|v| legacy_font_size_keyword(&v))
         {
             let css = format!("font-size: {font_size}");
             declarations.extend(crate::parser::parse_list_of_declarations(&css));
         }
-        if let Some(font_family) = element.get_attribute("face").and_then(legacy_font_family) {
+        if let Some(font_family) = element
+            .get_attribute("face")
+            .and_then(|v| legacy_font_family(&v))
+        {
             let css = format!("font-family: {font_family}");
             declarations.extend(crate::parser::parse_list_of_declarations(&css));
         }
@@ -209,7 +220,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     // WHATWG HTML §15.2.3: `cellspacing` maps to `border-spacing` on the table box.
     if element.local_name == "table"
         && let Some(value) = element.get_attribute("cellspacing")
-        && let Some(pixels) = presentational_pixels(value)
+        && let Some(pixels) = presentational_pixels(&value)
     {
         let css = format!("border-spacing: {pixels}px");
         declarations.extend(crate::parser::parse_list_of_declarations(&css));
@@ -236,7 +247,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         let is_cell = matches!(element.local_name.as_str(), "td" | "th");
         let align = element
             .get_attribute("align")
-            .and_then(presentational_align)
+            .and_then(|v| presentational_align(&v))
             .or_else(|| {
                 if is_cell {
                     cell_align_from_ancestor_row(doc, node_id)
@@ -255,7 +266,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         element.local_name.as_str(),
         "table" | "tr" | "thead" | "tbody" | "tfoot" | "td" | "th"
     ) && let Some(value) = element.get_attribute("bordercolor")
-        && let Some(colour) = crate::properties::Color::parse(value)
+        && let Some(colour) = crate::properties::Color::parse(&value)
     {
         let css = format!(
             "border-color: #{:02x}{:02x}{:02x}",
@@ -270,7 +281,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
     // `border-width` alone (which would keep the UA `border-style: none`).
     if element.local_name == "table"
         && let Some(value) = element.get_attribute("border")
-        && let Some(pixels) = presentational_pixels(value)
+        && let Some(pixels) = presentational_pixels(&value)
         && pixels >= 0.0
     {
         let css = format!("border: {}px solid", pixels.round() as u32);
@@ -289,7 +300,7 @@ pub(crate) fn presentational_declarations(doc: &Document, node_id: NodeId) -> Ve
         let is_cell = matches!(element.local_name.as_str(), "td" | "th");
         let valign = element
             .get_attribute("valign")
-            .and_then(presentational_valign)
+            .and_then(|v| presentational_valign(&v))
             .or_else(|| {
                 if is_cell {
                     cell_valign_from_ancestor_row(doc, node_id)

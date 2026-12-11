@@ -214,12 +214,12 @@ fn print_node(doc: &megi_core::Document, id: NodeId, depth: usize, max_depth: us
                 .attributes
                 .iter()
                 .find(|a| a.local_name == "id")
-                .map_or("", |a| a.value.as_str());
+                .map_or_else(String::new, |a| a.value_str());
             let class = el
                 .attributes
                 .iter()
                 .find(|a| a.local_name == "class")
-                .map_or("", |a| a.value.as_str());
+                .map_or_else(String::new, |a| a.value_str());
             format!("<{} id={id_attr} class={class}>", el.local_name)
         }
         None => format!("{:?}", node.kind),
