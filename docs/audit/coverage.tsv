@@ -4114,7 +4114,7 @@ crates/css/src/cascade/chunk4.rs	406	src	F2	opencode-agent	2026-12-02	covered	or
 crates/css/src/cascade/chunk4/document.rs	393	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk4/parallel.rs	282	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk5.rs	478	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk5/tests/sharing_tests.rs	393	src	F2	opencode-agent	2026-12-06	covered	style sharing integration tests	reviewed at integration; tests verified
+crates/css/src/cascade/chunk5/tests/sharing_tests.rs	427	src	F2	opencode-agent	2026-12-06	covered	style sharing integration tests	reviewed at integration; tests verified
 crates/css/src/cascade/chunk5/tests/tests_more.rs	229	src	F2	lead	2026-12-03	covered	read: split out of supports.rs / chunk5.rs for the line budget	moved verbatim
 crates/css/src/cascade/chunk6.rs	205	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index.rs	316	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4128,7 +4128,7 @@ crates/css/src/cascade/restyle.rs	427	src	F2	opencode-agent	2026-12-06	covered	i
 crates/css/src/cascade/restyle_tests.rs	483	src	F2	opencode-agent	2026-12-06	covered	restyle cold-pass equivalence tests	reviewed at integration; tests verified
 crates/css/src/cascade/sharing.rs	293	src	F2	opencode-agent	2026-12-11	covered	style sharing cache between siblings	reviewed at integration; tests verified
 crates/css/src/cascade/sharing/key.rs	400	src	F2	opencode-agent	2026-12-11	covered		
-crates/css/src/cascade/sharing/lookup.rs	199	src	F2	opencode-agent	2026-12-11	covered		
+crates/css/src/cascade/sharing/lookup.rs	210	src	F2	opencode-agent	2026-12-11	covered		
 crates/css/src/cascade/sharing/revalidate.rs	349	src	F2	opencode-agent	2026-12-11	covered		
 crates/css/src/color.rs	98	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/color/chunk1.rs	426	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
