@@ -101,6 +101,7 @@ pub use execution::execute_scripts;
 pub(crate) use modules::{file_fetch_allowed, import_map_source, load_worker_source};
 #[cfg(all(test, feature = "js"))]
 pub(crate) use providers::storage_origin_key;
+pub use types::LazyStyleSnapshot;
 #[cfg(feature = "js")]
 pub(crate) use types::VIRTUAL_EPOCH_MS;
 pub use types::{

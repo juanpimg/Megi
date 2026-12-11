@@ -3,15 +3,14 @@
 //! Split out of `pipeline/script.rs` so the stage body stays within the file-size cap. The
 //! closure answers layout questions while an animation timeline is being advanced.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
-use megi_core::{Document, NodeId};
-use megi_css::{ComputedStyle, MediaContext};
+use megi_core::Document;
+use megi_css::MediaContext;
 
 use super::state::{self, SharedPostStylesCache};
 use super::styles::StyleSummary;
-use crate::scripts::ScriptingHostContext;
+use crate::scripts::{LazyStyleSnapshot, ScriptingHostContext};
 use crate::webfonts::LocatedFontFace;
 
 pub(crate) struct Context<'a> {
@@ -20,7 +19,7 @@ pub(crate) struct Context<'a> {
     pub(crate) media: &'a MediaContext,
     pub(crate) base_url: &'a megi_net::Url,
     pub(crate) csp: Option<&'a megi_net::csp::ContentSecurityPolicy>,
-    pub(crate) pre_styles: &'a Option<Arc<HashMap<NodeId, ComputedStyle>>>,
+    pub(crate) pre_styles: &'a Option<Arc<dyn LazyStyleSnapshot>>,
     pub(crate) reusable: &'a Option<(
         Arc<megi_css::StyleCollection>,
         StyleSummary,
@@ -43,10 +42,8 @@ pub(crate) fn install(ctx: Context<'_>) {
         cache,
     } = ctx;
     host.animation_time_ms = options.time_ms;
-    let transition_from = options
-        .transition_from_styles
-        .clone()
-        .or_else(|| pre_styles.as_ref().cloned());
+    let explicit_transition_from = options.transition_from_styles.clone();
+    let lazy_pre_styles = pre_styles.clone();
     let timeline_media = media.clone();
     let timeline_base = base_url.clone();
     let timeline_csp = csp.cloned();
@@ -64,6 +61,11 @@ pub(crate) fn install(ctx: Context<'_>) {
         .unwrap_or_default();
     let timeline_cache = Arc::clone(cache);
     host.timeline_events_provider = Some(Arc::new(move |post_doc: &Document, elapsed_ms: f32| {
+        // Only a script that actually advances a timeline resolves the pre-script
+        // cascade; pages without transitions/animations never pay for it.
+        let transition_from = explicit_transition_from
+            .clone()
+            .or_else(|| lazy_pre_styles.as_ref().map(|lazy| lazy.styles()));
         state::collect_timeline_events(
             post_doc,
             elapsed_ms,

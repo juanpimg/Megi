@@ -748,6 +748,50 @@ Tokio: `styles` 41,8 → **9,6 ms**; total dentro del ruido; mismo
 `element_replacement_matches_a_cold_pass` compara el restyle incremental contra
 una pasada fría con efectos de tag, combinador de hermanos y atributo.
 
+### Ronda 26: cascada pre-script perezosa
+
+La cascada pre-script se resolvía siempre que había scripts (~765 ms en IANA),
+aunque solo es observable por `getComputedStyle`, las APIs de medición, la
+timeline de animaciones y la base de transiciones. Ahora se recolectan las hojas
+de estilo (que la pasada final necesita igualmente) y la cascada queda en un
+`LazyStyleSnapshot` sobre una copia del DOM pre-script:
+
+- `getComputedStyle`/geometría/timeline la resuelven bajo demanda (proveedores
+  perezosos; la copia conserva los NodeIds).
+- En el stage de recursos se compara `style_dom_signature`: si los scripts no
+  mutaron el documento, la base de transiciones es idéntica a los estilos
+  finales y **no se materializa**; la pasada final resuelve una sola vez.
+- Si el DOM cambió y la página puede tener transiciones, se resuelve la copia y
+  se usa como baseline (misma semántica que antes, incluido el estado inicial a
+  t=0 del test de transiciones).
+- El probe de imágenes ya no depende de que existan estilos pre-script, pero
+  solo se lanza con scripts candidatos y hereda `allow_file` del documento
+  (corrige el test de seguridad de documentos remotos con imágenes `file:`).
+
+| IANA (A/B intercalado, 4 ejecuciones) | Antes | Ahora |
+|---|---:|---:|
+| trabajo pre-script | 765 ms | **137 ms** (solo recolección) |
+| pasada final | 165 ms (restyle) | **735 ms** (cascada única) |
+| trabajo de estilos total | 930 ms | **872 ms** |
+| total (mediana) | 2.860 s | **2.830 s** |
+| PNG md5 | `455245…` | `455245a1c68a183787fe5f8040a0a4e7` |
+
+| Corpus 100 snapshots | Antes | Ahora |
+|---|---:|---:|
+| total (mediana) | 181,8 ms | **182 ms** (sin cambios: sin scripts no hay cascada pre-script) |
+| md5 | — | **0/100** |
+
+Tokio conserva `ab8c68e22a29a615ceeaaff299433e0f`; las suites completas de
+render y CSS pasan (incluido el test de transiciones a t=0).
+
+**Siguiente palanca medida**: codificar el PNG cuesta **55–100 ms** (37% del
+total de una página simple del corpus). El deflate propio ya está optimizado
+(hash chains, filtros en una pasada, scratch reutilizado) y su salida es
+byte-idéntica por los goldens; cambiarla exige decidir explícitamente el nuevo
+md5 y verificar igualdad de píxeles. Descartados en esta ronda: prefetch de
+fuentes con un loader frío (el TLS nuevo tarda ~800 ms frente a 162 ms en
+caliente) y clonar la base de fuentes bundled (añade ~7 ms de layout por render).
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
