@@ -531,6 +531,28 @@ esperado: sus fuentes son archivos locales y no pasan por la rama warm HTTP
 (pasada final 208,1 ms de mediana, 1,59× de suma bajo la carga de esa pasada).
 El beneficio es de sitios reales con `@font-face` que repiten archivos.
 
+### Ronda 19: caché de contexto sin el propio nodo
+
+La caché de `context_key` guardaba el prefijo de cada ancestro **incluyéndolo**
+(lo que necesita un hijo), pero también lo devolvía cuando se pedía la clave de
+ese mismo nodo. Si un nodo se cacheaba al medir un hijo, su propia clave pasaba
+a incluirse a sí mismo y dejaba de coincidir con la calculada antes del hijo.
+El test de invariancia
+`context_key_is_stable_after_children_populate_prefixes` falla con el código
+anterior y pasa con el arreglo: la caché solo responde para **padres**; la
+clave de un nodo se calcula siempre a partir del prefijo de su padre.
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| sharing | 345 ms | **339 ms** |
+| PNG md5 | `455245…` | `455245…` |
+
+**100 snapshots: 0/100 md5**; tokio conserva `ab8c…`; los tres tests del
+showcase (file, HTTP y determinismo) pasan con el golden existente. El prewarm
+de texto y la caché de hash proyectado se midieron y descartaron por marginales
+(ver commits revertidos); el siguiente objetivo sigue siendo `styles`/matching y
+la carga de scripts.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
