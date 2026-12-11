@@ -120,6 +120,31 @@ pub(crate) fn run_resource_stage<'a>(
     // Render-glue fast path: with no executed scripts the DOM is exactly what the parser
     // produced, so an inline <svg> can only exist if the source markup contains "<svg".
     // Skipping the full 30k-node scan is output-identical (bench document: no scripts/svg).
+    // Take the pre-script style cache before the inline-SVG pass. Replacing one
+    // `<svg>` with a synthetic `<img>` changes the DOM signature, which used to
+    // invalidate every pre-script style and force a second full cascade. The styles
+    // are still valid for every untouched node: only the synthetic elements (and
+    // whatever the invalidation map says a tag change can restyle) need resolving.
+    let cached_entry = cached_post_styles
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .take();
+    // Only pay the whole-tree signature when a pre-script snapshot exists to match.
+    let pre_inline_sig = cached_entry
+        .as_ref()
+        .map(|_| style_dom_signature(&document));
+    let cache_matches_snapshot = cached_entry.as_ref().is_some_and(|entry| {
+        entry.stylesheet_sig == post_sheet_sig
+            && pre_inline_sig.is_some_and(|sig| entry.dom_sig == sig)
+    });
+    let shadow_dirty = document.has_shadow_roots();
+
+    // Inline `<svg>` elements become synthetic `<img>` data URLs after scripts (so DOM
+    // mutations are honored) and before style resolution/layout; the existing SVG image
+    // pipeline then supplies intrinsic size, caps and warnings.
+    // Render-glue fast path: with no executed scripts the DOM is exactly what the parser
+    // produced, so an inline <svg> can only exist if the source markup contains "<svg".
+    // Skipping the full 30k-node scan is output-identical (bench document: no scripts/svg).
     let inline_svg_report = if scripts_executed == 0 && !source_mentions_svg {
         inline_svg::InlineSvgReport::default()
     } else {
@@ -139,39 +164,96 @@ pub(crate) fn run_resource_stage<'a>(
     // the document actually hosts a shadow root.
     let _ = crate::shadow_compose::flatten_shadow_trees(&mut document);
     let post_dom_sig = style_dom_signature(&document);
-    let cached_hit = cached_post_styles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .take()
-        .filter(|entry| entry.stylesheet_sig == post_sheet_sig && entry.dom_sig == post_dom_sig);
-    let (styles, pseudo_styles) = if let Some(cached) = cached_hit {
-        let mut styles = Arc::try_unwrap(cached.styles).unwrap_or_else(|a| (*a).clone());
-        let mut pseudo_styles =
-            Arc::try_unwrap(cached.pseudo_styles).unwrap_or_else(|a| (*a).clone());
-        finalize_resolved_styles(
-            &document,
-            &stylesheet_collection,
-            &mut styles,
-            &mut pseudo_styles,
-            options.time_ms,
-            transition_from_styles.as_deref(),
+
+    let cache_unchanged = cached_entry.as_ref().is_some_and(|entry| {
+        entry.stylesheet_sig == post_sheet_sig && entry.dom_sig == post_dom_sig
+    });
+    let cache_restyle = !cache_unchanged
+        && cache_matches_snapshot
+        && !shadow_dirty
+        && !inline_svg_report.replaced_elements.is_empty();
+    if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+        eprintln!(
+            "styles cache: unchanged={cache_unchanged} restyle={cache_restyle} replaced={}",
+            inline_svg_report.replaced_elements.len()
         );
-        (styles, pseudo_styles)
-    } else {
+    }
+    let viewport = (
+        options.viewport.width as f32,
+        options.viewport.height as f32,
+    );
+    let full_resolve = || {
         super::styles::resolve_styles_with_state_and_transitions(
             &document,
             &stylesheet_collection,
             megi_css::StateContext::new(),
             options.time_ms,
-            (
-                options.viewport.width as f32,
-                options.viewport.height as f32,
-            ),
+            viewport,
             transition_from_styles.as_deref(),
             options
                 .execution_profile
                 .resolved_threads(options.parallel_threads),
         )
+    };
+    let (styles, pseudo_styles) = if let Some(cached) = cached_entry {
+        if cache_unchanged {
+            let mut styles = Arc::try_unwrap(cached.styles).unwrap_or_else(|a| (*a).clone());
+            let mut pseudo_styles =
+                Arc::try_unwrap(cached.pseudo_styles).unwrap_or_else(|a| (*a).clone());
+            finalize_resolved_styles(
+                &document,
+                &stylesheet_collection,
+                &mut styles,
+                &mut pseudo_styles,
+                options.time_ms,
+                transition_from_styles.as_deref(),
+            );
+            (styles, pseudo_styles)
+        } else if cache_restyle {
+            let mut styles = Arc::try_unwrap(cached.styles).unwrap_or_else(|a| (*a).clone());
+            let mut pseudo_styles =
+                Arc::try_unwrap(cached.pseudo_styles).unwrap_or_else(|a| (*a).clone());
+            let mut damage = megi_css::RestyleDamage::default();
+            for (node, attribute_names) in &inline_svg_report.replaced_elements {
+                damage.element_replaced(
+                    &stylesheet_collection,
+                    *node,
+                    "svg",
+                    "img",
+                    attribute_names,
+                );
+            }
+            let stats = megi_css::restyle_document(
+                &document,
+                &stylesheet_collection,
+                &mut styles,
+                &mut pseudo_styles,
+                &damage,
+            );
+            // The replaced `<svg>` subtree was detached; `restyle_document` keeps
+            // old entries for detached nodes harmless, but finalize/layout walk the
+            // map and must not see stale handles.
+            styles.retain(|node, _| document.try_node(*node).is_some());
+            if std::env::var_os("MEGI_TRACE_PHASES").is_some() {
+                eprintln!(
+                    "styles restyle: roots={} restyled={} changed={}",
+                    stats.dirty_roots, stats.restyled, stats.changed
+                );
+            }
+            finalize_resolved_styles(
+                &document,
+                &stylesheet_collection,
+                &mut styles,
+                &mut pseudo_styles,
+                options.time_ms,
+                transition_from_styles.as_deref(),
+            );
+            (styles, pseudo_styles)
+        } else {
+            full_resolve()
+        }
+    } else {
+        full_resolve()
     };
     let resolve_done = Instant::now();
     let styles_time = styles_start.elapsed();
