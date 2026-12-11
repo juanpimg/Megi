@@ -79,12 +79,14 @@ impl Document {
     /// Root of the tree containing `node` (the document root or a shadow root).
     pub fn tree_root(&self, node: NodeId) -> Option<NodeId> {
         let mut current = node;
-        loop {
+        // Bound by arena size so a corrupted parent cycle (#2149) terminates.
+        for _ in 0..=self.nodes.len() {
             match self.try_node(current)?.parent {
                 Some(parent) => current = parent,
                 None => return Some(current),
             }
         }
+        Some(current)
     }
 
     /// First `<slot>` in `root`'s tree with the given name (WHATWG DOM §4.8.4).
@@ -241,7 +243,9 @@ impl Document {
     /// `relative_to` sees, crossing shadow boundaries up to their hosts.
     pub fn retarget(&self, relative_to: NodeId, target: NodeId) -> NodeId {
         let mut current = target;
-        loop {
+        // One iteration per shadow boundary; bound by arena size so a
+        // host cycle (#2149) terminates.
+        for _ in 0..=self.nodes.len() {
             let Some(root) = self.tree_root(current) else {
                 return current;
             };
@@ -253,6 +257,7 @@ impl Document {
             }
             current = host;
         }
+        current
     }
 
     /// Slot that `node` is assigned to, even inside a closed shadow tree.
