@@ -281,11 +281,12 @@ pub(super) fn context_key(
     projection: &ContextProjection,
     cache: &mut HashMap<NodeId, u128, FastBuildHasher>,
 ) -> u128 {
-    if let Some(&key) = cache.get(&node) {
-        return key;
-    }
-    // Walk up to the nearest cached ancestor, collecting the missing links
-    // bottom-up; then hash them top-down so every prefix is cached.
+    // `cache` stores, per ancestor, the chain hash *up to and including* that
+    // ancestor — the context seen by its children. It must never answer for
+    // `node` itself: a node cached while measuring a child would return the
+    // child's context (which includes the node), not the node's own ancestors.
+    // Walk to the nearest cached parent, collecting missing links bottom-up,
+    // then hash them top-down so every prefix is cached.
     let mut chain = Vec::new();
     let mut current = node;
     let mut key = 0x243f_6a88_85a3_08d3_1319_8a2e_0370_7344;
@@ -396,5 +397,38 @@ mod tests {
         let bit = attribute_hash_bit("href");
         assert_ne!(projection.attributes & bit, 0);
         assert_eq!(projection.attribute_values & bit, 0);
+    }
+}
+
+#[cfg(test)]
+mod context_cache_tests {
+    use super::*;
+    use megi_core::Namespace;
+
+    #[test]
+    fn context_key_is_stable_after_children_populate_prefixes() {
+        let mut doc = Document::new();
+        let html = doc.create_element(Namespace::Html, "html", vec![]);
+        let body = doc.create_element(Namespace::Html, "body", vec![]);
+        let div = doc.create_element(Namespace::Html, "div", vec![]);
+        let span = doc.create_element(Namespace::Html, "span", vec![]);
+        doc.append_child(doc.root(), html);
+        doc.append_child(html, body);
+        doc.append_child(body, div);
+        doc.append_child(div, span);
+        let projection = ContextProjection::default();
+
+        let mut first = HashMap::with_hasher(FastBuildHasher);
+        let direct = context_key(&doc, div, &projection, &mut first);
+
+        // Resolving a child caches the ancestor prefixes (including `div`).
+        let mut second = HashMap::with_hasher(FastBuildHasher);
+        let _ = context_key(&doc, span, &projection, &mut second);
+        let after_child = context_key(&doc, div, &projection, &mut second);
+
+        assert_eq!(
+            direct, after_child,
+            "a node's context key must not change when a child is measured"
+        );
     }
 }
