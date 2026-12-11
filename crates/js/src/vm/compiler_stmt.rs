@@ -27,10 +27,11 @@ impl<'a> Compiler<'a> {
                 self.def_ident(name, tmp);
             }
             Stmt::Block(stmts) => {
-                // Block-level function declarations bind at block entry
-                // (the statement-level FuncDecl arm is a no-op for the
-                // already-hoisted function-body case).
-                self.hoist_functions(stmts)?;
+                // No hoisting here on purpose: braced-block function
+                // declarations binding into the enclosing scope broke WPT
+                // shadow-dom fixtures (the gap prelude's Blob stub uses
+                // function expressions instead). Try/case bodies and
+                // unbraced branches below do hoist.
                 for s in stmts {
                     self.compile_stmt(s)?;
                 }

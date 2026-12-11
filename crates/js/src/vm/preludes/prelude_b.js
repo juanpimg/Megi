@@ -674,7 +674,10 @@ if (typeof document !== 'undefined') {
     return C;
   }
   if (typeof Blob !== 'function') {
-    function utf8Encode(str) {
+    // Function expressions, not declarations: the VM does not bind
+    // block-level declarations (the block arm of the compiler must not
+    // hoist them — doing so leaks bindings that break WPT fixtures).
+    var utf8Encode = function (str) {
       var bytes = [];
       for (var i = 0; i < str.length; i++) {
         var c = str.charCodeAt(i);
@@ -689,8 +692,8 @@ if (typeof document !== 'undefined') {
         }
       }
       return bytes;
-    }
-    function utf8Decode(bytes) {
+    };
+    var utf8Decode = function (bytes) {
       var out = '';
       for (var i = 0; i < bytes.length; ) {
         var b0 = bytes[i++];
@@ -710,8 +713,8 @@ if (typeof document !== 'undefined') {
         }
       }
       return out;
-    }
-    function BlobCtor(parts, options) {
+    };
+    var BlobCtor = function BlobCtor(parts, options) {
       var raw = [];
       var list = parts ? (Array.isArray(parts) ? parts : Array.from(parts)) : [];
       for (var i = 0; i < list.length; i++) {
@@ -732,7 +735,7 @@ if (typeof document !== 'undefined') {
       this._bytes = new Uint8Array(raw);
       this.size = this._bytes.length;
       this.type = options && options.type ? String(options.type).toLowerCase() : '';
-    }
+    };
     BlobCtor.prototype.arrayBuffer = function () { return Promise.resolve(this._bytes.slice().buffer); };
     BlobCtor.prototype.bytes = function () { return Promise.resolve(this._bytes.slice()); };
     BlobCtor.prototype.text = function () { return Promise.resolve(utf8Decode(this._bytes)); };

@@ -384,27 +384,28 @@ fn timers_are_queued_and_pumped() {
 }
 
 #[test]
-fn function_declarations_inside_blocks_are_callable() {
-    // Block-level function declarations must bind when the block runs
-    // (the gap prelude guards Blob/screen behind them); previously they
-    // resolved to undefined and aborted the rest of the prelude.
+fn function_declarations_inside_try_blocks_are_callable() {
+    // Function declarations directly in a try body bind at block entry.
+    // (Braced if-blocks deliberately do not hoist: leaking their bindings
+    // into the enclosing scope broke WPT shadow-dom fixtures; the gap
+    // prelude's Blob stub therefore uses function expressions.)
     let mut runtime = runtime();
     assert_eq!(
         runtime
             .eval(
-                "var __o; if (true) { function seven() { return 7; } __o = seven(); } __o",
-                "block-fn.js"
+                "var __o; try { function seven() { return 7; } __o = seven(); } catch (e) { __o = 'ERR'; } __o",
+                "try-fn.js"
             )
-            .expect("block function"),
+            .expect("try function"),
         "7"
     );
     assert_eq!(
         runtime
             .eval(
-                "var __p; if (true) { function Foo() { this.x = 9; } __p = new Foo().x; } __p",
-                "block-ctor.js"
+                "var __p; try { function Foo() { this.x = 9; } __p = new Foo().x; } catch (e) { __p = 'ERR'; } __p",
+                "try-ctor.js"
             )
-            .expect("block constructor"),
+            .expect("try constructor"),
         "9"
     );
 }
