@@ -440,7 +440,7 @@ impl ScriptingHostContext {
     }
 }
 
-#[path = "types_limits.rs"]
+#[path = "classic/types_limits.rs"]
 mod limits_impl;
 #[path = "outcome.rs"]
 mod outcome;

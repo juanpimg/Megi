@@ -48,7 +48,7 @@ module-cycle megi_net::loader::cache_ops,megi_net::loader::core,megi_net::loader
 module-cycle megi_raster::deflate::lz77,megi_raster::deflate::tables
 module-cycle megi_raster::rasterizer::blur::effects,megi_raster::rasterizer::blur::filters
 module-cycle megi_raster::rasterizer::dispatch::budget,megi_raster::rasterizer::dispatch::entry
-module-cycle megi_render::final_stage,megi_render::forced_layout,megi_render::frames,megi_render::resources,megi_render::script,megi_render::script_pre,megi_render::script_timeline,megi_render::state,megi_render::svg,megi_render::url
+module-cycle megi_render::final_stage,megi_render::forced_layout,megi_render::frames,megi_render::resources,megi_render::resources_cascade,megi_render::script,megi_render::script_pre,megi_render::script_timeline,megi_render::state,megi_render::svg,megi_render::url
 module-cycle megi_render::imports,megi_render::styles
 module-cycle megi_render::media,megi_render::media_mse
 module-cycle megi_render::options,megi_render::scripts
