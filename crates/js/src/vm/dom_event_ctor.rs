@@ -4,10 +4,10 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use super::Vm;
-use super::dom_host_state::{NativeHostState, prop_by_name};
-use super::heap::Heap;
 use super::bytecode::Op;
 use super::bytecode_chunk::Chunk;
+use super::dom_host_state::{NativeHostState, prop_by_name};
+use super::heap::Heap;
 use super::value::{ChunkId, ObjId, Value};
 
 pub(super) fn event_constructor(

@@ -3,11 +3,8 @@
 //! The stage body is moved verbatim from `lib.rs`; only the surrounding function
 //! signature and the state (un)packing were added to keep the file within size caps.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
-
-use megi_core::NodeId;
 
 use super::imports::stylesheet_signature;
 use super::state::{ParsedDocumentInput, ResourceStageOutput, ScriptContext, style_dom_signature};

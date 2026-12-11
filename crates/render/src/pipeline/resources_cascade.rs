@@ -118,7 +118,7 @@ pub(super) fn resolve_transition_baseline(
 ) -> BaselineResolution {
     // Only pay the whole-tree signature when a pre-script snapshot exists to compare.
     let pre_inline_sig = if cached_entry.is_some() || pre_script_lazy.is_some() {
-        Some(style_dom_signature(&document))
+        Some(style_dom_signature(document))
     } else {
         None
     };
@@ -132,12 +132,11 @@ pub(super) fn resolve_transition_baseline(
     let dom_unchanged = pre_script_lazy
         .as_ref()
         .is_some_and(|lazy| pre_inline_sig.is_some_and(|sig| lazy.snapshot_dom_signature() == sig));
-    let shadow_dirty = document.has_shadow_roots();
     // The pre-script cascade is the transition baseline only for a document scripts
     // actually mutated, and only when the page can run a transition at all.
     let needs_pre_script_baseline =
         transition_from_styles.is_none() && pre_script_lazy.is_some() && !dom_unchanged && {
-            let (_, inline_transition) = super::state::has_inline_timeline_hints(&document);
+            let (_, inline_transition) = super::state::has_inline_timeline_hints(document);
             stylesheet_collection.may_have_transitions() || inline_transition
         };
     let transition_baseline: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>> =
