@@ -195,47 +195,16 @@ fn match_terms(
             }
             None
         }
-        Node::AnchorStart => {
-            let ok = pos == 0 || (flags.multiline && pos > 0 && is_line_terminator(text[pos - 1]));
-            if ok {
-                match_terms(terms, idx + 1, text, pos, caps, flags, budget)
-            } else {
-                None
-            }
-        }
-        Node::AnchorEnd => {
-            let ok = pos == text.len()
-                || (flags.multiline && pos < text.len() && is_line_terminator(text[pos]));
-            if ok {
-                match_terms(terms, idx + 1, text, pos, caps, flags, budget)
-            } else {
-                None
-            }
-        }
-        Node::WordBoundary(want) => {
-            let before = pos > 0 && is_word(text[pos - 1]);
-            let after = pos < text.len() && is_word(text[pos]);
-            if (before != after) == *want {
-                match_terms(terms, idx + 1, text, pos, caps, flags, budget)
-            } else {
-                None
-            }
-        }
-        // Quantifiers on assertions are parsed but ignored (zero-width).
-        Node::Lookahead {
-            branches,
-            negated,
-            behind,
-        } => {
-            if eval_lookaround(branches, *negated, *behind, text, pos, caps, flags, budget) {
-                match_terms(terms, idx + 1, text, pos, caps, flags, budget)
-            } else {
-                None
-            }
-        }
-        Node::Backref(_) | Node::Group { .. } => {
-            match_repeat(terms, idx, text, pos, caps, 0, flags, budget)
-        }
+        // Assertions go through the repetition driver too: quantified
+        // anchors/boundaries/lookarounds repeat their zero-width check
+        // (ECMA-262 §22.2.2.5.2.2), so `^*` is optional and `(?=a)+`
+        // still requires the assertion once.
+        Node::AnchorStart
+        | Node::AnchorEnd
+        | Node::WordBoundary(_)
+        | Node::Lookahead { .. }
+        | Node::Backref(_)
+        | Node::Group { .. } => match_repeat(terms, idx, text, pos, caps, 0, flags, budget),
     }
 }
 
@@ -394,6 +363,26 @@ fn match_node_once(
             }
             None
         }
+        Node::AnchorStart => {
+            let ok = pos == 0 || (flags.multiline && pos > 0 && is_line_terminator(text[pos - 1]));
+            ok.then_some(pos)
+        }
+        Node::AnchorEnd => {
+            let ok = pos == text.len()
+                || (flags.multiline && pos < text.len() && is_line_terminator(text[pos]));
+            ok.then_some(pos)
+        }
+        Node::WordBoundary(want) => {
+            let before = pos > 0 && is_word(text[pos - 1]);
+            let after = pos < text.len() && is_word(text[pos]);
+            ((before != after) == *want).then_some(pos)
+        }
+        Node::Lookahead {
+            branches,
+            negated,
+            behind,
+        } => eval_lookaround(branches, *negated, *behind, text, pos, caps, flags, budget)
+            .then_some(pos),
         _ => None,
     }
 }
