@@ -313,7 +313,7 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 vm,
             ),
-            id @ (960..=974 | 979..=984 | 987..=989 | 1071) => {
+            id @ (960..=974 | 979..=984 | 987..=989 | 1071 | 1073 | 1074) => {
                 super::dom_interface_api::handle_interface_api(
                     id,
                     this_val,

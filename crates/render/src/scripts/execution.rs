@@ -117,6 +117,9 @@ pub fn execute_scripts(
         &scripts,
     );
     runtime.set_media_decode_provider(crate::media_mse::build_mse_decode_provider());
+    if let Some(sizes) = &host.image_sizes {
+        runtime.set_image_sizes(Arc::clone(sizes));
+    }
     for (node, meta) in &host.media_metadata {
         runtime.seed_media_metadata(*node, meta.clone());
     }

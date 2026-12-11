@@ -368,3 +368,38 @@ pub(super) fn advance_and_queue(
     }
     queued
 }
+
+/// `HTMLImageElement.naturalWidth`/`naturalHeight` getter value (WHATWG
+/// HTML 4.8.4): the intrinsic size published by the host probe for this
+/// node, or 0 when unloaded.
+pub(super) fn img_natural_size(
+    id: u16,
+    this_val: Value,
+    host_state: &Arc<Mutex<NativeHostState>>,
+    doc: &Arc<Mutex<Document>>,
+    vm: &mut Vm,
+) -> Value {
+    let size = node_from(this_val, &vm.heap).and_then(|nid| {
+        let doc_guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        let is_img = doc_guard
+            .try_node(nid)
+            .and_then(|n| n.as_element())
+            .is_some_and(|el| el.namespace == megi_core::Namespace::Html && el.local_name == "img");
+        if !is_img {
+            return None;
+        }
+        let st = host_state.lock().unwrap_or_else(PoisonError::into_inner);
+        st.image_sizes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&nid)
+            .copied()
+    });
+    let width_id = super::dom_interface_api::ID_IMG_NATURAL_WIDTH_GET;
+    let component = match (id == width_id, size) {
+        (true, Some((w, _))) => w,
+        (false, Some((_, h))) => h,
+        _ => 0.0,
+    };
+    Value::Int(component.round().clamp(0.0, i32::MAX as f32) as i32)
+}

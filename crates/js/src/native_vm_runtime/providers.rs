@@ -1,7 +1,7 @@
 //! Provider setters, host compatibility hooks, and diagnostics for native [`JsRuntime`].
 
 use std::collections::HashMap;
-use std::sync::{Arc, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Document, NodeId};
 
@@ -169,6 +169,15 @@ impl JsRuntime {
 
     pub fn set_worker_loader(&mut self, loader: WorkerLoader) {
         self.worker_loader = Some(loader);
+    }
+
+    /// Publishes decoded intrinsic image sizes (shared live map filled by
+    /// the render image probe) for `naturalWidth`/`naturalHeight`.
+    pub fn set_image_sizes(&mut self, sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>>) {
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .image_sizes = sizes;
     }
 
     pub fn set_media_decode_provider(&mut self, p: MediaDecodeProvider) {
