@@ -82,6 +82,7 @@ pub(crate) fn build_layout_tree_internal(
         doc,
         root_node_id,
         styles,
+        styles.get(&root_node_id),
         active_pseudos,
         None,
         replaced_sizes,
