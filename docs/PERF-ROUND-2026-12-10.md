@@ -1075,6 +1075,32 @@ calientes; fases medidas antes: árbol ~130 ms, bloque ~160 ms):
 Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
 `megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
 
+### Ronda 36: fast-paths sin asignación en los fixups del árbol de cajas
+
+La fase de construcción del árbol (~130 ms de la fila realista, medida en
+la ronda 35) asignaba en cada elemento: `split_blocks_out_of_inlines`
+creaba un `Vec` de salida nuevo más un `Vec` de un elemento por hijo
+incluso cuando ningún inline contenía bloques, y los fixups de tablas
+asignaban dos `Vec` por fila/grupo/tabla aunque los hijos ya fueran
+válidos. Cuatro fast-paths que devuelven la entrada intacta cuando ningún
+hijo cambiaría (misma secuencia de cajas; CSS 2.2 §9.2.1.1/§17):
+
+- `split_blocks_out_of_inlines`: sin hijo inline con un hijo directo de
+  nivel bloque, ningún hijo se divide (la misma condición que usa
+  `split_inline_box`); se devuelve el `Vec` de entrada.
+- `table_fixup_children`: con solo hijos de nivel fila, el bucle empuja
+  cada hijo en orden y no envuelve ni descarta nada.
+- `row_group_fixup_children` / `row_fixup_children`: con todos los hijos
+  ya filas/celdas, el buffer pendiente queda siempre vacío.
+
+| A10-7300, bench intercalado ×3 | Base (r35) | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 291,5 ms | **269,1 ms** | **1,08×** |
+| `layout/sticky-text-1mb` | 226,3 ms | **207,5 ms** | **1,09×** |
+
+Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
+`megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

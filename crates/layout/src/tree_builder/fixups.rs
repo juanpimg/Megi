@@ -44,6 +44,21 @@ pub(super) fn normalize_block_children(
 /// nested inside the inline box and are laid out inside its line box, which paints them
 /// on top of each other (www.google.com writes `<span id="footer"><div>…</div><p>…</p></span>`).
 pub(super) fn split_blocks_out_of_inlines(children: Vec<LayoutBox>) -> Vec<LayoutBox> {
+    // Fast path: `split_inline_box` only splits an inline box with a
+    // direct block-level child; every other child passes through
+    // unchanged (as a fresh one-element Vec). When no child qualifies,
+    // the output sequence is exactly the input, so return it without
+    // allocating the output Vec or one Vec per child.
+    let needs_split = children.iter().any(|child| {
+        matches!(child.box_type, BoxType::InlineNode(_))
+            && child
+                .children
+                .iter()
+                .any(|grandchild| grandchild.is_block() || grandchild.is_block_level_replaced())
+    });
+    if !needs_split {
+        return children;
+    }
     let mut out = Vec::with_capacity(children.len());
     for child in children {
         out.extend(split_inline_box(child));
@@ -134,6 +149,21 @@ pub(super) fn table_fixup_children(
     children: Vec<LayoutBox>,
     inherited_style: Option<&Arc<ComputedStyle>>,
 ) -> Vec<LayoutBox> {
+    // Fast path: with only row-level children (no stray cells or other
+    // content to wrap, no ignorable whitespace to drop) the loop below
+    // pushes every child through in order, so the input is the output.
+    let needs_fixup = children.iter().any(|child| {
+        !matches!(
+            child.box_type,
+            BoxType::TableRow(_)
+                | BoxType::TableRowGroup(_)
+                | BoxType::TableCaption(_)
+                | BoxType::TableColumn(_)
+        )
+    });
+    if !needs_fixup {
+        return children;
+    }
     let mut out = Vec::new();
     let mut pending_cells: Vec<LayoutBox> = Vec::new();
     let mut pending_other: Vec<LayoutBox> = Vec::new();
@@ -220,6 +250,14 @@ pub(super) fn row_group_fixup_children(
     children: Vec<LayoutBox>,
     inherited_style: Option<&Arc<ComputedStyle>>,
 ) -> Vec<LayoutBox> {
+    // Fast path: all children already rows — the pending buffer stays
+    // empty and every child passes through in order.
+    if children
+        .iter()
+        .all(|child| matches!(child.box_type, BoxType::TableRow(_)))
+    {
+        return children;
+    }
     let mut out = Vec::new();
     let mut pending: Vec<LayoutBox> = Vec::new();
     for child in children {
@@ -240,6 +278,14 @@ pub(super) fn row_fixup_children(
     children: Vec<LayoutBox>,
     inherited_style: Option<&Arc<ComputedStyle>>,
 ) -> Vec<LayoutBox> {
+    // Fast path: all children already cells — the pending buffer stays
+    // empty and every child passes through in order.
+    if children
+        .iter()
+        .all(|child| matches!(child.box_type, BoxType::TableCell(_)))
+    {
+        return children;
+    }
     let mut out = Vec::new();
     let mut pending: Vec<LayoutBox> = Vec::new();
     for child in children {
