@@ -113,6 +113,18 @@ pub(crate) fn push_codepoint_utf8(out: &mut Vec<u8>, cp: u32) {
     }
 }
 
+/// Insertion modes whose character tokens are handled by the "in body" rules.
+///
+/// `in cell` and `in caption` fall through to `process_in_body` for character
+/// tokens, so consecutive text can be inserted as one run there too instead of
+/// paying one token dispatch and one UTF-16 allocation per code point (#perf).
+fn batches_character_runs(mode: InsertionMode) -> bool {
+    matches!(
+        mode,
+        InsertionMode::InBody | InsertionMode::InCell | InsertionMode::InCaption
+    )
+}
+
 pub(crate) fn drive_tokenizer(tok: &mut Tokenizer, tb: &mut TreeBuilder) {
     // Reused token batch buffer: the old code allocated a `Vec` for every emitted token.
     let mut emitted: Vec<Token> = Vec::with_capacity(4);
@@ -122,7 +134,7 @@ pub(crate) fn drive_tokenizer(tok: &mut Tokenizer, tb: &mut TreeBuilder) {
         // Fast path: plain text in the "data" state can be consumed straight into the
         // character run without emitting/handling one `Token::Character` per code point.
         if tok.state == TokenizerState::Data
-            && tb.mode == InsertionMode::InBody
+            && batches_character_runs(tb.mode)
             && tb.doc.len() < tb.parse_options.max_nodes
             && !tb.may_have_foreign_content()
         {
@@ -143,7 +155,7 @@ pub(crate) fn drive_tokenizer(tok: &mut Tokenizer, tb: &mut TreeBuilder) {
             let mut saw_eof = false;
             for token in emitted.drain(..) {
                 if let Token::Character(cp) = token {
-                    if tb.mode == InsertionMode::InBody
+                    if batches_character_runs(tb.mode)
                         && tb.doc.len() < tb.parse_options.max_nodes
                         && (!char_run.is_empty() || !tb.may_have_foreign_content())
                     {
