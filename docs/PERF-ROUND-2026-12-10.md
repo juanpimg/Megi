@@ -931,6 +931,47 @@ propio), suite de goldens de `megi-render` tras la regeneración y `check_arch`
 tras dividir los ficheros de `fonts` que superaban 500 líneas en `bundled.rs`,
 `last_chain.rs` y `shape_metrics.rs`.
 
+### Ronda 31: CRC slicing-by-8 y BitWriter de un solo flush (byte-idénticos)
+
+Dos optimizaciones del encoder PNG que **no cambian ni un byte** de la
+salida (mismos scanlines filtrados, mismo flujo DEFLATE, mismos checksums;
+RFC 1950 §2.2/§9, PNG §5.4):
+
+- `crc32_update` pasa de byte a byte a **slicing-by-8**: ocho tablas de
+  256 entradas construidas en tiempo de compilación y ocho bytes por paso
+  (con cola byte a byte). Es el coste dominante en las filas
+  `png-encode-full/regions` con imagen no plana, donde el IDAT es grande.
+- `BitWriter::write_bits` elimina el flush de un byte tras el de 32 bits:
+  el resto es siempre < 32 bits (contrato `count <= 32`) y `finish` drena
+  las 0–4 bytes restantes en orden LSB-first.
+
+Fijado con tests de caracterización nuevos contra referencias
+independientes: vectores CRC/Adler de Python `zlib` para 10.000 y 65.536
+bytes LCG, pin de los scanlines filtrados de una imagen foto-ruido 64×48
+(reproducido con una implementación Python independiente de los cinco
+filtros §6.6) y pin del PNG completo 37×23 (3686 B, CRC `0x675e6fcf`).
+Los goldens versionados no se tocan: `wiki_tabs_png_is_byte_identical`
+(y canvas/dsd_slot) pasan byte a byte.
+
+| Máquina A10-7300, release, `--filter png-encode` | Antes | Ahora | Ratio |
+|---|---:|---:|---:|
+| TOTAL (suma de medianas, 22 filas) | 678,1 ms | **479,4 ms** | **1,41×** |
+| `png-encode-800x600-alpha` | 44,6 ms | **32,0 ms** | 1,39× |
+| `png-encode-1024x768-alpha` | 77,0 ms | **57,3 ms** | 1,34× |
+| `png-encode-full-800x600-10pct` | 41,5 ms | **28,1 ms** | 1,48× |
+| `png-encode-full-1024x768-10pct` | 68,1 ms | **46,1 ms** | 1,48× |
+| `png-encode-800x600` (plano) | 7,6 ms | **7,2 ms** | 1,05× |
+
+Variante medida y **descartada**: scoring de filtros secuencial con
+abandono anticipado (byte-idéntico, mismo pin verde), pero en A/B
+intercalado ×3 perdió en alfa: 800×600 **36,3–37,5 → 68,9–70,0 ms** y
+1024×768 **62,2 → 127,7–130,6 ms**: cinco pases sobre la fila cuestan más
+que el escaneo combinado actual en esta máquina. Revertida.
+
+Siguientes palancas medidas: Adler-32 con módulo diferido en u64, y el
+scoring de filtros en un solo pase más barato (el predictor Paeth por
+byte es el término caro), sin cambiar el filtro elegido.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

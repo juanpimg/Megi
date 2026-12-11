@@ -30,9 +30,47 @@ pub(crate) const fn build_crc_table() -> [u32; 256] {
     table
 }
 
-/// Feeds one byte into a running CRC-32 register.
+/// Slicing-by-8 CRC-32 tables (IEEE 802.3, reflected): `CRC_TABLES[0]` is the
+/// byte table and each following table folds one more byte of the running
+/// register, so eight input bytes are consumed per step. Built at compile
+/// time; the produced checksums are identical to the byte-at-a-time loop.
+pub(crate) const CRC_TABLES: [[u32; 256]; 8] = build_crc_tables();
+
+pub(crate) const fn build_crc_tables() -> [[u32; 256]; 8] {
+    let mut tables = [[0u32; 256]; 8];
+    tables[0] = CRC_TABLE;
+    let mut table = 1usize;
+    while table < 8 {
+        let mut entry = 0usize;
+        while entry < 256 {
+            let previous = tables[table - 1][entry];
+            tables[table][entry] = (previous >> 8) ^ CRC_TABLE[(previous & 0xFF) as usize];
+            entry += 1;
+        }
+        table += 1;
+    }
+    tables
+}
+
+/// Feeds `bytes` into a running CRC-32 register, eight bytes at a time
+/// (slicing-by-8) with a byte-at-a-time tail. The result is exactly the
+/// register the plain per-byte CRC-32 (PNG spec §5.4) produces.
 pub(crate) fn crc32_update(mut crc: u32, bytes: &[u8]) -> u32 {
-    for &byte in bytes {
+    let (blocks, remainder) = bytes.as_chunks::<8>();
+    for chunk in blocks {
+        // The first four bytes fold into the register (little-endian, the
+        // reflected CRC order); the next four index the low tables directly.
+        let first = crc ^ u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        crc = CRC_TABLES[7][(first & 0xFF) as usize]
+            ^ CRC_TABLES[6][((first >> 8) & 0xFF) as usize]
+            ^ CRC_TABLES[5][((first >> 16) & 0xFF) as usize]
+            ^ CRC_TABLES[4][((first >> 24) & 0xFF) as usize]
+            ^ CRC_TABLES[3][chunk[4] as usize]
+            ^ CRC_TABLES[2][chunk[5] as usize]
+            ^ CRC_TABLES[1][chunk[6] as usize]
+            ^ CRC_TABLES[0][chunk[7] as usize];
+    }
+    for &byte in remainder {
         let index = ((crc ^ u32::from(byte)) & 0xFF) as usize;
         crc = CRC_TABLE[index] ^ (crc >> 8);
     }
