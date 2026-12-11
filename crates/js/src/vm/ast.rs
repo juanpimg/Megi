@@ -191,6 +191,8 @@ pub enum Expr {
     Bool(bool),
     Number(f64),
     Str(String),
+    /// String literal kept as raw WTF-16 units (lone surrogates).
+    StrUnits(Vec<u16>),
     Ident(String),
     This,
     /// `new.target` meta-property (ES2015 §12.3.8.1).

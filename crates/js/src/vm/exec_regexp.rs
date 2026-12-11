@@ -23,14 +23,28 @@ mod matching;
 
 use matching::{Caps, Flags, Kind, Node, Quant, Term, fold};
 
-/// Match-domain scalars of a text: UTF-16 code units without `u`, code
-/// points with `u`, both carried as `u32`.
-fn domain_units(text: &str, unicode: bool) -> Vec<u32> {
-    if unicode {
-        text.chars().map(|c| c as u32).collect()
-    } else {
-        text.encode_utf16().map(u32::from).collect()
+/// Match-domain scalars of WTF-16 `units`: the units themselves without
+/// `u`; code points with `u` (surrogate pairs folded, lone surrogates
+/// kept as their unit value), all carried as `u32`.
+fn domain_from_units(units: &[u16], unicode: bool) -> Vec<u32> {
+    if !unicode {
+        return units.iter().copied().map(u32::from).collect();
     }
+    let mut out = Vec::with_capacity(units.len());
+    let mut i = 0;
+    while i < units.len() {
+        let unit = u32::from(units[i]);
+        if (0xD800..0xDC00).contains(&unit)
+            && matches!(units.get(i + 1), Some(&low) if (0xDC00..0xE000).contains(&low))
+        {
+            out.push(0x10000 + ((unit - 0xD800) << 10) + (u32::from(units[i + 1]) - 0xDC00));
+            i += 2;
+        } else {
+            out.push(unit);
+            i += 1;
+        }
+    }
+    out
 }
 
 struct Parser {
@@ -333,14 +347,14 @@ pub(super) struct RegexMatch {
 /// Finds the first match of `pattern` in `subject` under `flags`
 /// (ECMA-262 §22.2: match ranges are code-unit based in both modes).
 pub(super) fn find(
-    pattern: &str,
+    pattern_units: &[u16],
     flags_text: &str,
-    subject: &str,
+    subject_units: &[u16],
     start_at: usize,
     sticky: bool,
 ) -> Option<RegexMatch> {
     let flags = Flags::parse(flags_text);
-    let units = domain_units(pattern, flags.unicode);
+    let units = domain_from_units(pattern_units, flags.unicode);
     let mut parser = Parser {
         units,
         pos: 0,
@@ -353,7 +367,7 @@ pub(super) fn find(
     if parser.pos != parser.units.len() {
         return None;
     }
-    let text = domain_units(subject, flags.unicode);
+    let text = domain_from_units(subject_units, flags.unicode);
     let to_units = |idx: usize, text: &[u32]| -> usize {
         if flags.unicode {
             text[..idx]
@@ -411,24 +425,23 @@ pub(super) fn find(
     None
 }
 
-/// Decodes subject code units `start..end` into a string. Lone surrogates
-/// become U+FFFD: Rust strings cannot hold them, ECMA-262 strings can.
-pub(super) fn unit_slice(subject: &str, start: usize, end: usize) -> String {
-    let units: Vec<u16> = subject.encode_utf16().collect();
-    String::from_utf16_lossy(units.get(start..end).unwrap_or(&[]))
+/// Subject units `start..end` (may contain lone surrogates; interning
+/// them preserves halves exactly, ECMA-262 matched text is a substring).
+pub(super) fn unit_slice(subject: &[u16], start: usize, end: usize) -> &[u16] {
+    subject.get(start..end).unwrap_or(&[])
 }
 
 /// Builds the match result array `[full, group1, ...]` with `index`/`input`
 /// properties (ECMA-262 §22.2.7.1 RegExpBuiltinExec / §22.1.3.13).
-pub(super) fn match_array(heap: &mut Heap, subject: &str, matched: &RegexMatch) -> Value {
-    let mut elements = vec![Value::Str(heap.intern(&unit_slice(
+pub(super) fn match_array(heap: &mut Heap, subject: &[u16], matched: &RegexMatch) -> Value {
+    let mut elements = vec![Value::Str(heap.intern_units(unit_slice(
         subject,
         matched.start,
         matched.end,
     )))];
     for group in matched.groups.iter().skip(1) {
         elements.push(match group {
-            Some((start, end)) => Value::Str(heap.intern(&unit_slice(subject, *start, *end))),
+            Some((start, end)) => Value::Str(heap.intern_units(unit_slice(subject, *start, *end))),
             None => Value::Undefined,
         });
     }
@@ -436,7 +449,7 @@ pub(super) fn match_array(heap: &mut Heap, subject: &str, matched: &RegexMatch) 
     let index_key = heap.intern("index");
     heap.set_prop(array, index_key, Value::Int(matched.start as i32));
     let input_key = heap.intern("input");
-    let input_id = heap.intern(subject);
+    let input_id = heap.intern_units(subject);
     heap.set_prop(array, input_key, Value::Str(input_id));
     // ECMA-262 §22.2.7.1: `groups` is a null-prototype object of named
     // captures, or undefined when the pattern names no groups.
@@ -445,7 +458,9 @@ pub(super) fn match_array(heap: &mut Heap, subject: &str, matched: &RegexMatch) 
         for (index, name) in matched.names.iter().enumerate().skip(1) {
             if let Some(name) = name {
                 let value = match matched.groups[index] {
-                    Some((start, end)) => Value::Str(heap.intern(&unit_slice(subject, start, end))),
+                    Some((start, end)) => {
+                        Value::Str(heap.intern_units(unit_slice(subject, start, end)))
+                    }
                     None => Value::Undefined,
                 };
                 let key = heap.intern(name);

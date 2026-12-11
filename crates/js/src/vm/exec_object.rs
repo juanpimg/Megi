@@ -77,7 +77,7 @@ pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &m
             let props = own_properties(source, heap);
             let mut pairs = Vec::with_capacity(props.len());
             for (key, value) in props {
-                let key_text = heap.get_str(key).to_owned();
+                let key_text = heap.get_str(key);
                 let key_id = heap.intern(&key_text);
                 pairs.push(Value::Obj(
                     heap.alloc_array(vec![Value::Str(key_id), value]),

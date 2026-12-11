@@ -44,7 +44,7 @@ impl Vm {
     /// Property lookup for `Value::NativeFunc` receivers. Every native
     /// function inherits `Function.prototype`'s `call`/`apply`/`bind`.
     pub(crate) fn native_func_prop(&mut self, id: u16, key: StrId) -> Value {
-        match (id, self.heap.get_str(key)) {
+        match (id, &*self.heap.get_str(key)) {
             (_, "call") => Value::NativeFunc(200),
             (_, "apply") => Value::NativeFunc(201),
             (_, "bind") => Value::NativeFunc(202),

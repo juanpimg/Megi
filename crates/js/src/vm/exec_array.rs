@@ -235,7 +235,7 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
         37 => {
             let key = args.first().copied().unwrap_or(Value::Undefined);
             let key_text = match key {
-                Value::Str(sid) => heap.get_str(sid).to_owned(),
+                Value::Str(sid) => heap.get_str(sid),
                 other => other.format(heap),
             };
             let own = if key_text == "length" {

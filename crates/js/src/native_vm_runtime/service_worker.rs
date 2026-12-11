@@ -43,7 +43,7 @@ struct SwVmHost {
 
 fn request_key(value: Value, vm: &Vm) -> String {
     match value {
-        Value::Str(id) => vm.heap.get_str(id).to_owned(),
+        Value::Str(id) => vm.heap.get_str(id),
         Value::Obj(object) => {
             prop_by_name(object, "url", &vm.heap).map_or_else(String::new, |v| v.format(&vm.heap))
         }
@@ -277,7 +277,7 @@ fn normalize_headers_value(value: Option<Value>, vm: &mut Vm) -> crate::vm::valu
                         source_obj
                             .slots
                             .get(*slot as usize)
-                            .map(|v| (vm.heap.get_str(*key).to_owned(), v.format(&vm.heap)))
+                            .map(|v| (vm.heap.get_str(*key), v.format(&vm.heap)))
                     })
                     .collect()
             };
@@ -305,7 +305,7 @@ pub(super) fn extract_response(val: Value, vm: &Vm) -> SwNavigationResponse {
             let shape = vm.heap.shape(ho.shape);
             for (&k, &slot) in &shape.props {
                 if let Some(v) = ho.slots.get(slot as usize) {
-                    headers.push((vm.heap.get_str(k).to_owned(), v.format(&vm.heap)));
+                    headers.push((vm.heap.get_str(k), v.format(&vm.heap)));
                 }
             }
         }

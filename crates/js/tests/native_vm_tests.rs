@@ -1691,6 +1691,30 @@ fn string_unicode_escapes_combine_surrogate_pairs() {
 }
 
 #[test]
+fn lone_surrogate_strings_round_trip() {
+    // WTF-16 storage: a lone surrogate half is a real code unit that
+    // round-trips through literals, String.fromCharCode and regexp
+    // matches (length/charCodeAt stay in code units).
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "\uD834";
+            var t = String.fromCharCode(0xD834);
+            var m = /./.exec("\uD834\uDD1E")[0];
+            [
+                s.length, s.charCodeAt(0),
+                t.length, t.charCodeAt(0),
+                m.length, m.charCodeAt(0),
+                s === t,
+            ].join(",");
+            "#,
+        )
+        .expect("lone surrogates");
+    assert_eq!(result.format(&vm.heap), "1,55348,1,55348,1,55348,true");
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm

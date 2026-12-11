@@ -318,9 +318,16 @@ impl Vm {
             return Err(self.type_error_value("Cannot convert a Symbol value to a number"));
         }
         if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) {
-            let mut s = a.format(&self.heap);
-            s.push_str(&b.format(&self.heap));
-            return Ok(Value::Str(self.heap.intern(&s)));
+            // Concatenation stays in WTF-16 units so lone surrogates
+            // round-trip; non-string operands format to valid text.
+            let mut units: Vec<u16> = Vec::new();
+            for value in [a, b] {
+                match value {
+                    Value::Str(id) => units.extend_from_slice(self.heap.get_units(id)),
+                    other => units.extend(other.format(&self.heap).encode_utf16()),
+                }
+            }
+            return Ok(Value::Str(self.heap.intern_units(&units)));
         }
         // §13.15.3: mixing BigInt and Number operands is a TypeError.
         let is_bigint = |value: Value| match value {

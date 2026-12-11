@@ -19,8 +19,9 @@ impl Vm {
             }
             Value::Str(sid) => {
                 let i = self.regs[base + idx as usize].to_f64(&self.heap) as usize;
-                match super::exec_string::utf16_unit_string(self.heap.get_str(sid), i) {
-                    Some(unit) => Value::Str(self.heap.intern(&unit)),
+                let unit = self.heap.get_units(sid).get(i).copied();
+                match unit {
+                    Some(unit) => Value::Str(self.heap.intern_units(&[unit])),
                     None => Value::Undefined,
                 }
             }
@@ -71,12 +72,12 @@ impl Vm {
                     return;
                 }
                 if self.heap.array_elements(obj_id).is_some()
-                    && let Some(id) = super::exec_array::array_method(self.heap.get_str(key))
+                    && let Some(id) = super::exec_array::array_method(&self.heap.get_str(key))
                 {
                     Value::NativeFunc(id)
                 } else if self.heap.is_byte_backed(obj_id)
                     && let Some(id) =
-                        super::exec_typed_array::typed_array_method(self.heap.get_str(key))
+                        super::exec_typed_array::typed_array_method(&self.heap.get_str(key))
                 {
                     Value::NativeFunc(id)
                 } else if self.heap.get_str(key) == "buffer"
@@ -122,8 +123,8 @@ impl Vm {
             }
             Value::NativeFunc(101) => self.promise_ctor_prop(key),
             Value::NativeFunc(fid) => self.native_func_prop(fid, key),
-            Value::Str(sid) => match self.heap.get_str(key) {
-                "length" => Value::Int(self.heap.get_str(sid).encode_utf16().count() as i32),
+            Value::Str(sid) => match &*self.heap.get_str(key) {
+                "length" => Value::Int(self.heap.get_units(sid).len() as i32),
                 "charAt" => Value::NativeFunc(20),
                 "slice" => Value::NativeFunc(21),
                 "indexOf" => Value::NativeFunc(22),
@@ -147,7 +148,7 @@ impl Vm {
                 "valueOf" => Value::NativeFunc(643),
                 _ => Value::Undefined,
             },
-            Value::Int(_) | Value::Num(_) => match self.heap.get_str(key) {
+            Value::Int(_) | Value::Num(_) => match &*self.heap.get_str(key) {
                 "toString" => Value::NativeFunc(639),
                 "toFixed" => Value::NativeFunc(640),
                 "toPrecision" => Value::NativeFunc(641),
@@ -155,7 +156,7 @@ impl Vm {
                 "valueOf" => Value::NativeFunc(643),
                 _ => Value::Undefined,
             },
-            Value::Bool(_) => match self.heap.get_str(key) {
+            Value::Bool(_) => match &*self.heap.get_str(key) {
                 "toString" => Value::NativeFunc(639),
                 "valueOf" => Value::NativeFunc(643),
                 _ => Value::Undefined,

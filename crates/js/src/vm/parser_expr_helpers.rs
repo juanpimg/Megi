@@ -99,21 +99,30 @@ pub(super) fn build_infix(kind: TokenKind, lhs: Expr, rhs: Expr) -> Expr {
 }
 
 pub(super) fn unescape_string(raw: &str) -> String {
+    String::from_utf16_lossy(&unescape_string_units(raw))
+}
+
+/// Like [`unescape_string`] but keeps raw WTF-16 units (lone surrogate
+/// halves preserved for the interner).
+pub(super) fn unescape_string_units(raw: &str) -> Vec<u16> {
     let inner = raw.get(1..raw.len().saturating_sub(1)).unwrap_or(raw);
     decode_escapes(inner)
 }
 
 /// Decodes ECMA-262 §12.9.3 escape sequences in the *inner* text of a string
-/// or template literal chunk (quotes already stripped).
-pub(super) fn decode_escapes(inner: &str) -> String {
+/// or template literal chunk (quotes already stripped) into WTF-16 units:
+/// `\uHHHH` pushes its unit verbatim, so surrogate pairs form naturally
+/// and lone halves survive.
+pub(super) fn decode_escapes(inner: &str) -> Vec<u16> {
     let chars: Vec<char> = inner.chars().collect();
-    let mut out = String::with_capacity(inner.len());
+    let mut out: Vec<u16> = Vec::with_capacity(inner.len());
     let mut i = 0_usize;
     while i < chars.len() {
         let c = chars[i];
         i += 1;
         if c != '\\' {
-            out.push(c);
+            let mut buf = [0u16; 2];
+            out.extend_from_slice(c.encode_utf16(&mut buf));
             continue;
         }
         let Some(esc) = chars.get(i).copied() else {
@@ -121,13 +130,13 @@ pub(super) fn decode_escapes(inner: &str) -> String {
         };
         i += 1;
         match esc {
-            'n' => out.push('\n'),
-            'r' => out.push('\r'),
-            't' => out.push('\t'),
-            // ECMA-262 \u00a712.9.3: \b U+0008, \f U+000C, \v U+000B.
-            'b' => out.push('\u{0008}'),
-            'f' => out.push('\u{000c}'),
-            'v' => out.push('\u{000b}'),
+            'n' => out.push(10),
+            'r' => out.push(13),
+            't' => out.push(9),
+            // ECMA-262 §12.9.3: \b U+0008, \f U+000C, \v U+000B.
+            'b' => out.push(8),
+            'f' => out.push(12),
+            'v' => out.push(11),
             '0'..='7' => {
                 // Annex B legacy octal escape: up to three octal digits
                 // when the first is 0..3, two when it is 4..7. A `0`
@@ -143,13 +152,13 @@ pub(super) fn decode_escapes(inner: &str) -> String {
                         _ => break,
                     }
                 }
-                out.push(char::from_u32(value).unwrap_or('\u{fffd}'));
+                out.push(value as u16);
             }
-            '\\' => out.push('\\'),
-            '\'' => out.push('\''),
-            '"' => out.push('"'),
-            '`' => out.push('`'),
-            '$' => out.push('$'),
+            '\\' => out.push(92),
+            '\'' => out.push(39),
+            '"' => out.push(34),
+            '`' => out.push(96),
+            '$' => out.push(36),
             '\n' => {}
             '\r' => {
                 if chars.get(i) == Some(&'\n') {
@@ -163,52 +172,49 @@ pub(super) fn decode_escapes(inner: &str) -> String {
                 if let (Some(a), Some(b)) = (a, b)
                     && let Ok(v) = u8::from_str_radix(&format!("{a}{b}"), 16)
                 {
-                    out.push(v as char);
+                    out.push(u16::from(v));
                 }
             }
-            // ECMA-262 \u00a711.8.4: `\uHHHH` is one code point, including control
-            // characters such as the tab/vertical-tab used by Test262.
+            // ECMA-262 §11.8.4: `\uHHHH` is one code unit (surrogate halves
+            // preserved verbatim); `\u{...}` is one code point.
             'u' => {
-                let mut hex = String::with_capacity(4);
-                for _ in 0..4 {
-                    if let Some(digit) = chars.get(i).copied() {
-                        hex.push(digit);
+                if chars.get(i) == Some(&'{') {
+                    i += 1;
+                    let mut hex = String::new();
+                    while let Some(&ch) = chars.get(i) {
+                        if ch == '}' {
+                            break;
+                        }
+                        hex.push(ch);
                         i += 1;
                     }
-                }
-                if let Ok(value) = u32::from_str_radix(&hex, 16) {
-                    if (0xD800..0xDC00).contains(&value) {
-                        // High surrogate: combine with a following
-                        // \uDC00-\uDFFF escape into one scalar; a lone half
-                        // materializes as U+FFFD (Rust strings cannot hold
-                        // lone surrogates — the WTF-16 storage gap).
-                        let low = (chars.get(i) == Some(&'\\') && chars.get(i + 1) == Some(&'u'))
-                            .then(|| {
-                                let mut low_hex = String::with_capacity(4);
-                                for offset in 0..4 {
-                                    low_hex.push(*chars.get(i + 2 + offset)?);
-                                }
-                                u32::from_str_radix(&low_hex, 16)
-                                    .ok()
-                                    .filter(|v| (0xDC00..0xE000).contains(v))
-                            })
-                            .flatten();
-                        match low {
-                            Some(low) => {
-                                i += 6;
-                                let scalar = 0x10000 + ((value - 0xD800) << 10) + (low - 0xDC00);
-                                out.push(char::from_u32(scalar).unwrap_or('\u{fffd}'));
-                            }
-                            None => out.push('\u{fffd}'),
+                    if chars.get(i) == Some(&'}') {
+                        i += 1;
+                    }
+                    match u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                        Some(character) => {
+                            let mut buf = [0u16; 2];
+                            out.extend_from_slice(character.encode_utf16(&mut buf));
                         }
-                    } else if let Some(character) = char::from_u32(value) {
-                        out.push(character);
-                    } else {
-                        out.push('\u{fffd}');
+                        None => out.push(0xFFFD),
+                    }
+                } else {
+                    let mut hex = String::with_capacity(4);
+                    for _ in 0..4 {
+                        if let Some(digit) = chars.get(i).copied() {
+                            hex.push(digit);
+                            i += 1;
+                        }
+                    }
+                    if let Ok(value) = u32::from_str_radix(&hex, 16) {
+                        out.push(value as u16);
                     }
                 }
             }
-            other => out.push(other),
+            other => {
+                let mut buf = [0u16; 2];
+                out.extend_from_slice(other.encode_utf16(&mut buf));
+            }
         }
     }
     out

@@ -242,6 +242,7 @@ fn expr_has_nested_func(expr: &Expr) -> bool {
         | Expr::Bool(_)
         | Expr::Number(_)
         | Expr::Str(_)
+        | Expr::StrUnits(_)
         | Expr::Ident(_)
         | Expr::This
         | Expr::NewTarget

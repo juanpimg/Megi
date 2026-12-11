@@ -67,7 +67,7 @@ impl Vm {
             found = true;
         }
         if !found {
-            let label = self.heap.get_str(name).to_owned();
+            let label = self.heap.get_str(name);
             let message = Value::Str(self.heap.intern(&format!("{label} is not defined")));
             let error = super::exec_collections::error_builtin(
                 261,
@@ -243,7 +243,7 @@ impl Vm {
     }
 
     pub(super) fn exec_get_func_prop(&mut self, func_id: FuncId, key: StrId) -> Value {
-        match self.heap.get_str(key) {
+        match &*self.heap.get_str(key) {
             "prototype" => Value::Obj(self.heap.ensure_function_prototype(func_id)),
             "name" => self
                 .heap

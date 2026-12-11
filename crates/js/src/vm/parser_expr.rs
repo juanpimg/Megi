@@ -4,7 +4,7 @@ use super::ast::{Expr, Stmt, UnaryOp};
 use super::parser::Parser;
 use super::parser_expr_helpers::{
     build_infix, decode_identifier, expr_to_target, infix_bp, parse_number, token_to_assign_op,
-    unescape_string,
+    unescape_string_units,
 };
 use super::token::{TokenKind, VmError};
 
@@ -343,7 +343,7 @@ impl<'a> Parser<'a> {
             }
             TokenKind::String => {
                 let tok = self.advance()?;
-                Ok(Expr::Str(unescape_string(self.slice(tok.span))))
+                Ok(Expr::StrUnits(unescape_string_units(self.slice(tok.span))))
             }
             TokenKind::RegExp => {
                 let tok = self.advance()?;

@@ -125,7 +125,7 @@ impl DomRuntime {
                     let shape = vm.heap.shape(global.shape);
                     for (&key, &slot) in &shape.props {
                         if let Some(value) = global.slots.get(slot as usize).copied() {
-                            saved.push((vm.heap.get_str(key).to_owned(), value));
+                            saved.push((vm.heap.get_str(key), value));
                         }
                     }
                 }

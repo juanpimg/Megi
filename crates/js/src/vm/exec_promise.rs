@@ -170,7 +170,7 @@ impl Vm {
     /// Properties of the `Promise` constructor object. The prototype object and
     /// `reject` are served here; everything else stays in `native_func_prop`.
     pub(super) fn promise_ctor_prop(&mut self, key: StrId) -> Value {
-        let name = self.heap.get_str(key).to_owned();
+        let name = self.heap.get_str(key);
         match name.as_str() {
             "prototype" => Value::Obj(self.promise_prototype()),
             "reject" => Value::NativeFunc(PROMISE_REJECT),

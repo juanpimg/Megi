@@ -124,6 +124,11 @@ impl<'a> Compiler<'a> {
                     self.chunk.emit(Op::LoadConst { dst, idx });
                 }
             }
+            Expr::StrUnits(units) => {
+                let sid = self.heap.intern_units(units);
+                let idx = self.chunk.add_const(Value::Str(sid));
+                self.chunk.emit(Op::LoadConst { dst, idx });
+            }
             Expr::Str(s) => {
                 let sid = self.heap.intern(s);
                 let idx = self.chunk.add_const(Value::Str(sid));

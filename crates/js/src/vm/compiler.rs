@@ -68,7 +68,7 @@ pub fn compile_function(
     }
     let mut defaults: Vec<(u16, f64)> = Vec::new();
     for (idx, &param) in params.iter().enumerate() {
-        let name = compiler.heap.get_str(param).to_owned();
+        let name = compiler.heap.get_str(param);
         if let Some((plain, default)) = name.split_once('\u{0}') {
             let plain_id = compiler.heap.intern(plain);
             compiler.locals.insert(plain_id, idx as u16);

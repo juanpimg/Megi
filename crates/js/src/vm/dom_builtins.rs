@@ -54,7 +54,7 @@ fn array_from(args: &[Value], vm: &mut Vm) -> Value {
             }
         }
         Value::Str(sid) => {
-            let text = vm.heap.get_str(sid).to_owned();
+            let text = vm.heap.get_str(sid);
             for ch in text.chars() {
                 let mut buffer = [0_u8; 4];
                 let piece = ch.encode_utf8(&mut buffer).to_owned();

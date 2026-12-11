@@ -254,7 +254,7 @@ fn write_value(
             true
         }
         Value::Str(id) => {
-            write_string(out, heap.get_str(id));
+            write_string(out, &heap.get_str(id));
             true
         }
         Value::Obj(id) => {
@@ -281,7 +281,7 @@ fn write_value(
                 out.push(']');
                 true
             } else {
-                let mut props: BTreeMap<&str, Value> = BTreeMap::new();
+                let mut props: BTreeMap<String, Value> = BTreeMap::new();
                 for (key, &slot) in &heap.shape(obj.shape).props {
                     if let Some(&value) = obj.slots.get(slot as usize) {
                         props.insert(heap.get_str(*key), value);
@@ -300,7 +300,7 @@ fn write_value(
                         out.push(',');
                     }
                     first = false;
-                    write_string(out, key);
+                    write_string(out, &key);
                     out.push(':');
                     if !write_value(value, heap, out, depth + 1, seen) {
                         return false;

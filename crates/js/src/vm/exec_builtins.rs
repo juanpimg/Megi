@@ -1026,8 +1026,7 @@ impl Vm {
                         .iter()
                         .map(|value| value.to_f64(&self.heap) as u32 as u16)
                         .collect();
-                    let text = String::from_utf16_lossy(&units);
-                    return Value::Str(self.heap.intern(&text));
+                    return Value::Str(self.heap.intern_units(&units));
                 }
                 if id == 350 || id == 351 {
                     // WebIDL DOMString conversion: ToString (invokes custom

@@ -85,7 +85,8 @@ impl Value {
             Self::Int(n) => f64::from(n),
             Self::Num(n) => n,
             Self::Str(id) => {
-                let s = heap.get_str(id).trim();
+                let owned = heap.get_str(id);
+                let s = owned.trim();
                 if s.is_empty() {
                     0.0
                 } else {
@@ -163,7 +164,7 @@ impl Value {
                     format!("{n}")
                 }
             }
-            Self::Str(id) => heap.get_str(id).to_owned(),
+            Self::Str(id) => heap.get_str(id),
             Self::Obj(id) => {
                 if let Some(elems) = heap.array_elements(id) {
                     let parts: Vec<String> = elems.iter().map(|v| v.format(heap)).collect();

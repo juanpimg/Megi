@@ -249,7 +249,7 @@ impl<'a> Parser<'a> {
             }
             if bytes[i] == b'$' && bytes.get(i + 1) == Some(&b'{') {
                 if i > chunk_start {
-                    parts.push(Expr::Str(decode_template_chunk(&raw[chunk_start..i])));
+                    parts.push(Expr::StrUnits(decode_template_chunk(&raw[chunk_start..i])));
                 }
                 let brace_offset = inner_start + i + 1;
                 let mut brace_lexer = Lexer::at_offset(self.source, brace_offset);
@@ -277,9 +277,9 @@ impl<'a> Parser<'a> {
         }
 
         if chunk_start < raw.len() || parts.is_empty() {
-            parts.push(Expr::Str(decode_template_chunk(&raw[chunk_start..])));
+            parts.push(Expr::StrUnits(decode_template_chunk(&raw[chunk_start..])));
         }
-        if !matches!(parts.first(), Some(Expr::Str(_))) {
+        if !matches!(parts.first(), Some(Expr::Str(_) | Expr::StrUnits(_))) {
             parts.insert(0, Expr::Str(String::new()));
         }
         let mut acc = parts.remove(0);
@@ -294,6 +294,6 @@ impl<'a> Parser<'a> {
     }
 }
 
-fn decode_template_chunk(chunk: &str) -> String {
+fn decode_template_chunk(chunk: &str) -> Vec<u16> {
     decode_escapes(chunk)
 }

@@ -59,16 +59,12 @@ pub struct JsFunction {
 /// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
 #[derive(Debug, Default)]
 pub struct Heap {
-    // Representation limit (WTF-16 gap): JS strings are interned as Rust
-    // `String`, so lone UTF-16 surrogates cannot be stored — producers
-    // (lexer \u escapes, String.fromCharCode, regexp matched text)
-    // materialize lone halves as U+FFFD. A full fix is a storage-type
-    // change (Vec<String> -> Vec<Vec<u16>>): `intern(&str)` call sites
-    // (~750) keep working via encoding, but `get_str(&str)` (~55 callers
-    // plus Value::format) must become a lossy/owned conversion, and
-    // unit-semantics consumers then migrate to intern_units(&[u16]).
-    pub(super) strings: Vec<String>,
-    pub(super) string_map: HashMap<String, StrId>,
+    // WTF-16 storage: interned JS strings are UTF-16 unit sequences, so
+    // lone surrogates round-trip (ECMA-262 strings are unit sequences).
+    // Rust-side consumers read via `get_str` (lossy decode: lone halves
+    // become U+FFFD); unit-semantics consumers use `get_units`.
+    pub(super) strings: Vec<Vec<u16>>,
+    pub(super) string_map: HashMap<Vec<u16>, StrId>,
     pub(super) shapes: Vec<Shape>,
     pub(super) objects: Vec<Option<JsObject>>,
     pub(super) free_objects: Vec<u32>,
@@ -95,20 +91,35 @@ impl Heap {
 
     /// Interns a UTF-8 string and returns its `Copy` `StrId`.
     pub fn intern(&mut self, s: &str) -> StrId {
-        if let Some(&id) = self.string_map.get(s) {
+        self.intern_units(&s.encode_utf16().collect::<Vec<u16>>())
+    }
+
+    /// Interns a WTF-16 unit sequence (lone surrogates preserved).
+    pub fn intern_units(&mut self, units: &[u16]) -> StrId {
+        if let Some(&id) = self.string_map.get(units) {
             return id;
         }
         let id = StrId(self.strings.len() as u32);
-        let owned = s.to_owned();
+        let owned = units.to_vec();
         self.strings.push(owned.clone());
         self.string_map.insert(owned, id);
         id
     }
 
-    /// Resolves an interned string handle.
+    /// Resolves an interned string handle (owned lossy UTF-16 decode:
+    /// lone surrogates become U+FFFD). Unit-semantics consumers that
+    /// must see lone halves use [`Self::get_units`].
     #[must_use]
-    pub fn get_str(&self, id: StrId) -> &str {
-        self.strings.get(id.0 as usize).map_or("", String::as_str)
+    pub fn get_str(&self, id: StrId) -> String {
+        self.strings
+            .get(id.0 as usize)
+            .map_or_else(String::new, |units| String::from_utf16_lossy(units))
+    }
+
+    /// Raw WTF-16 units of an interned string.
+    #[must_use]
+    pub fn get_units(&self, id: StrId) -> &[u16] {
+        self.strings.get(id.0 as usize).map_or(&[], Vec::as_slice)
     }
 
     /// Stores script source text and returns its `source_id`.
@@ -337,7 +348,7 @@ impl Heap {
                 && let Some(n) = typed_prop(
                     window,
                     obj.bytes_kind,
-                    self.get_str(key),
+                    &self.get_str(key),
                     byte_offset as i32,
                 )
             {
