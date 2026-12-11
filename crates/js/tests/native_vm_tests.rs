@@ -1840,6 +1840,65 @@ fn regexp_class_escapes_expand() {
 }
 
 #[test]
+fn regexp_last_index_global_and_sticky() {
+    // ECMA-262 §22.2.7.2/§22.2.7.3: with `g` or `y`, exec/test start at
+    // lastIndex (sticky anchors there), advance it to the match end on
+    // success and reset it to 0 on failure; without either flag the
+    // property is ignored and left untouched.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var out = [];
+            out.push(RegExp("a").lastIndex);
+            var re = /a/g;
+            out.push(re.exec("aaba")[0]);
+            out.push(re.lastIndex);
+            out.push(re.exec("aaba")[0]);
+            out.push(re.lastIndex);
+            out.push(re.exec("aaba")[0]);
+            out.push(re.lastIndex);
+            out.push(re.exec("aaba") === null);
+            out.push(re.lastIndex);
+            var ys = /a*/y;
+            out.push(ys.exec("aaa")[0]);
+            out.push(ys.lastIndex);
+            out.push(ys.exec("aaa")[0]);
+            out.push(ys.lastIndex);
+            var st = /a/y;
+            st.lastIndex = 1;
+            out.push(st.exec("ba")[0]);
+            out.push(st.lastIndex);
+            var st2 = /b/y;
+            st2.lastIndex = 2;
+            out.push(st2.exec("caa") === null);
+            out.push(st2.lastIndex);
+            var ng = /a/;
+            ng.lastIndex = 2;
+            out.push(ng.exec("aaa")[0]);
+            out.push(ng.lastIndex);
+            var gt = /a/g;
+            out.push(gt.test("ba"));
+            out.push(gt.lastIndex);
+            var rst = /z/g;
+            rst.lastIndex = 5;
+            out.push(rst.exec("abc") === null);
+            out.push(rst.lastIndex);
+            var ln = /a/g;
+            ln.lastIndex = -3;
+            out.push(ln.exec("ba")[0]);
+            out.push(ln.lastIndex);
+            out.join(",");
+            "#,
+        )
+        .expect("regexp lastIndex");
+    assert_eq!(
+        result.format(&vm.heap),
+        "0,a,1,a,2,a,4,true,0,aaa,3,,3,a,2,true,0,a,2,true,2,true,0,a,2"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm

@@ -210,7 +210,7 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
                     .map_or_else(String::new, |v| v.format(heap)),
                 _ => String::new(),
             };
-            match super::exec_regexp::find(&pattern, &flags, &text) {
+            match super::exec_regexp::find(&pattern, &flags, &text, 0, flags.contains('y')) {
                 None => Value::Null,
                 Some(matched) => super::exec_regexp::match_array(heap, &text, &matched),
             }

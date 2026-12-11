@@ -333,7 +333,13 @@ pub(super) struct RegexMatch {
 
 /// Finds the first match of `pattern` in `subject` under `flags`
 /// (ECMA-262 §22.2: match ranges are code-unit based in both modes).
-pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<RegexMatch> {
+pub(super) fn find(
+    pattern: &str,
+    flags_text: &str,
+    subject: &str,
+    start_at: usize,
+    sticky: bool,
+) -> Option<RegexMatch> {
     let flags = Flags::parse(flags_text);
     let units = domain_units(pattern, flags.unicode);
     let mut parser = Parser {
@@ -359,8 +365,27 @@ pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<Reg
             idx
         }
     };
+    // `start_at` is a code-unit index (lastIndex); convert to the domain
+    // index (identity without `u`; first code-point boundary at or after
+    // it with `u`, the subset's mid-pair simplification).
+    let domain_start = if flags.unicode {
+        let mut units = 0usize;
+        let mut idx = 0usize;
+        while idx < text.len() && units < start_at {
+            units += if text[idx] > 0xFFFF { 2 } else { 1 };
+            idx += 1;
+        }
+        idx
+    } else {
+        start_at
+    };
     let mut budget = matching::STEP_BUDGET;
-    for start in 0..=text.len() {
+    let starts: Box<dyn Iterator<Item = usize>> = if sticky {
+        Box::new(std::iter::once(domain_start))
+    } else {
+        Box::new(domain_start..=text.len())
+    };
+    for start in starts {
         let mut caps: Caps = vec![None; parser.groups + 1];
         if let Some(end) =
             matching::match_alt(&branches, &text, start, &mut caps, flags, &mut budget)
@@ -432,60 +457,4 @@ pub(super) fn match_array(heap: &mut Heap, subject: &str, matched: &RegexMatch) 
     let groups_key = heap.intern("groups");
     heap.set_prop(array, groups_key, groups_value);
     Value::Obj(array)
-}
-
-fn property(this_val: Value, name: &str, heap: &Heap) -> Option<Value> {
-    let Value::Obj(id) = this_val else {
-        return None;
-    };
-    let obj = heap.object(id)?;
-    for (&key, &slot) in &heap.shape(obj.shape).props {
-        if heap.get_str(key) == name {
-            return obj.slots.get(slot as usize).copied();
-        }
-    }
-    None
-}
-
-/// Dispatches ids 108 (`RegExp`), 109 (`test`) and 110 (`exec`).
-pub(super) fn regexp_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
-    match id {
-        108 => {
-            let pattern = args.first().map_or_else(String::new, |v| v.format(heap));
-            let flags = args.get(1).map_or_else(String::new, |v| v.format(heap));
-            let obj = heap.alloc_object(None);
-            let key = heap.intern("__pattern");
-            let pattern_id = heap.intern(&pattern);
-            heap.set_prop(obj, key, Value::Str(pattern_id));
-            let key = heap.intern("__flags");
-            let flags_id = heap.intern(&flags);
-            heap.set_prop(obj, key, Value::Str(flags_id));
-            let key = heap.intern("test");
-            heap.set_prop(obj, key, Value::NativeFunc(109));
-            let key = heap.intern("exec");
-            heap.set_prop(obj, key, Value::NativeFunc(110));
-            Value::Obj(obj)
-        }
-        109 | 110 => {
-            let Some(pattern) = property(this_val, "__pattern", heap).map(|v| v.format(heap))
-            else {
-                return Value::Undefined;
-            };
-            let flags =
-                property(this_val, "__flags", heap).map_or_else(String::new, |v| v.format(heap));
-            let subject = args.first().map_or_else(String::new, |v| v.format(heap));
-            let Some(matched) = find(&pattern, &flags, &subject) else {
-                return if id == 109 {
-                    Value::Bool(false)
-                } else {
-                    Value::Null
-                };
-            };
-            if id == 109 {
-                return Value::Bool(true);
-            }
-            match_array(heap, &subject, &matched)
-        }
-        _ => Value::Undefined,
-    }
 }

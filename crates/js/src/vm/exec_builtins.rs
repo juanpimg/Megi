@@ -9,7 +9,7 @@ use super::exec_json::json_builtin;
 use super::exec_math::math_builtin;
 use super::exec_object::object_builtin;
 use super::exec_promise::promise_builtin;
-use super::exec_regexp::regexp_builtin;
+use super::exec_regexp_builtin::regexp_builtin;
 use super::exec_string::string_builtin;
 use super::parse_numbers::{global_parse_float, global_parse_int};
 use super::value::{Accessor, Value};

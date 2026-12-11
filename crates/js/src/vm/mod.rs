@@ -73,6 +73,7 @@ mod exec_op_groups;
 mod exec_ops;
 pub(super) mod exec_promise;
 mod exec_regexp;
+mod exec_regexp_builtin;
 mod exec_string;
 mod exec_typed_array;
 mod exec_wrap;
