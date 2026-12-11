@@ -182,4 +182,36 @@ impl Value {
             Self::Accessor(_) => "undefined".to_owned(),
         }
     }
+
+    /// `format` in WTF-16 units: string leaves keep lone surrogates.
+    /// Used by JS-semantics conversions (`String()`, `+` concatenation
+    /// fallback, `Array.prototype.join`).
+    #[must_use]
+    pub fn format_units(self, heap: &Heap) -> Vec<u16> {
+        match self {
+            Self::Str(id) => heap.get_units(id).to_vec(),
+            Self::Obj(id) => {
+                if let Some(elems) = heap.array_elements(id) {
+                    let mut units = Vec::new();
+                    for (i, value) in elems.iter().enumerate() {
+                        if i > 0 {
+                            units.push(44);
+                        }
+                        units.extend(value.format_units(heap));
+                    }
+                    units
+                } else if heap.find_prop_name(id, "__megiBigInt").is_some()
+                    || heap.find_prop_name(id, "__bigintWrapper").is_some()
+                {
+                    heap.find_prop_name(id, "__bigintValue").map_or_else(
+                        || "0".encode_utf16().collect(),
+                        |value| value.format_units(heap),
+                    )
+                } else {
+                    "[object Object]".encode_utf16().collect()
+                }
+            }
+            _ => self.format(heap).encode_utf16().collect(),
+        }
+    }
 }

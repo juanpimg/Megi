@@ -868,8 +868,8 @@ impl Vm {
                     }
                 }
                 // ECMA-262 §7.1.17: ToString via ToPrimitive (custom hooks run).
-                match self.string_of(value) {
-                    Ok(text) => Value::Str(self.heap.intern(&text)),
+                match self.string_of_units(value) {
+                    Ok(units) => Value::Str(self.heap.intern_units(&units)),
                     Err(error) => {
                         self.last_error = Some(error);
                         Value::Undefined

@@ -1751,6 +1751,35 @@ fn lone_surrogate_text_ops_round_trip() {
 }
 
 #[test]
+fn lone_surrogate_formatting_round_trip() {
+    // JS-semantics conversions (String(), template interpolation,
+    // Array.join, JSON) go through WTF-16 units: lone halves survive,
+    // and JSON emits them as \udXXX escapes (well-formed stringify).
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "\uD834";
+            [
+                String(s).charCodeAt(0),
+                `${s}`.charCodeAt(0),
+                [s].join("").charCodeAt(0),
+                JSON.stringify(s).charCodeAt(1),
+                JSON.stringify(s).length,
+                JSON.parse("\"\\ud834\"").charCodeAt(0),
+                [s, "x"].join("-").charCodeAt(0),
+                ("x" + s).charCodeAt(1),
+            ].join(",");
+            "#,
+        )
+        .expect("lone surrogate formatting");
+    assert_eq!(
+        result.format(&vm.heap),
+        "55348,55348,55348,92,8,55348,55348,55348"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm
