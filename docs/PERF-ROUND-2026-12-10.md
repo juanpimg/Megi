@@ -1169,6 +1169,35 @@ Ganancia pequeña (el diagnóstico sin hash ya marcaba la cota en
 rondas) y sin cambio semántico. Fidelidad: `cargo test -p megi-layout`
 completo en verde y goldens de `megi-render` byte-idénticos.
 
+### Ronda 40: FxHash en las cachés del `FontTextMeasurer` (ruta caliente)
+
+La ruta de producción del IFC mide cada palabra con
+`measure_text_styled`: lock del mutex de la caché + `get` SipHash en
+`advances` (y `ensure_family`/`metrics` en los caminos de familia/métricas).
+Los tres mapas de `MeasurerCache` pasan a un hasher FxHash en árbol
+(rotar-xor-multiplicar sobre chunks de 8 bytes, sin dependencias
+nuevas): solo cambia la colocación en buckets — la igualdad de clave
+sigue verificando cada hit, y los anchos devueltos no cambian.
+
+Medido con harness temporal sobre el pipeline real (documento realista
+de 1 MiB, `layout_document_with_measurer` con
+`FontTextMeasurer::bundled()`, pin geométrico del árbol idéntico en
+todas las corridas), intercalado ×3:
+
+| Fase | Base (SipHash) | Ahora (FxHash) |
+|---|---:|---:|
+| caché caliente (hits) | 359,7 ms/layout | **357,0 ms** |
+| caché fría (measurer nuevo/página) | 422,3 ms/layout | **422,3 ms** |
+
+Ganancia pequeña y solo en caliente (~0,7 %, 3/3 rondas): en frío el
+coste lo domina el shaping de las palabras distintas, no el hash. Se
+conserva por consistente en la ruta de hits repetidos (forced layouts
+de scripts sobre la misma página reutilizan el measurer).
+
+Fidelidad: pin geométrico idéntico (105.573 cajas, misma suma), `cargo
+test -p megi-layout` completo en verde, goldens de `megi-render`
+byte-idénticos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
