@@ -4931,7 +4931,7 @@ crates/js/src/vm/exec_promise.rs	281	src	F2	opencode-agent	2026-12-03	covered	Pr
 crates/js/src/vm/exec_regexp.rs	477	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
 crates/js/src/vm/exec_regexp_builtin.rs	120	src	F2	opencode-agent	2026-12-11	covered		
 crates/js/src/vm/exec_regexp_match.rs	498	src	F2	opencode-agent	2026-12-11	covered		
-crates/js/src/vm/exec_string.rs	262	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/exec_string.rs	380	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_typed_array.rs	212	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_wrap.rs	28	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/extended.rs	312	src	F2	opencode-agent	2026-12-10	covered		
@@ -5068,7 +5068,7 @@ crates/js/tests/native_vm_replace_boa_tests.rs	165	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1797	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1833	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
