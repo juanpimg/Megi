@@ -106,6 +106,33 @@ impl RestyleDamage {
         self.subtree(parent);
     }
 
+    /// Records that `node` replaced a `<old_tag>` element with a `<new_tag>` one at
+    /// the same tree position.
+    ///
+    /// The selector index narrows the damage to the directions rules for either tag
+    /// can read (the element itself, descendants, later siblings, `:has()` ancestors);
+    /// the new element is always resolved. Sibling positions are unchanged because one
+    /// element replaces another, so no structural pseudo-class shifts.
+    pub fn element_replaced(
+        &mut self,
+        collection: &StyleCollection,
+        node: NodeId,
+        old_tag: &str,
+        new_tag: &str,
+        attribute_names: &[String],
+    ) {
+        let Some(map) = collection.invalidation_map() else {
+            self.subtree(node);
+            return;
+        };
+        let mut directions = map.for_tag(old_tag).union(map.for_tag(new_tag));
+        for name in attribute_names {
+            directions = directions.union(map.for_attribute(name));
+        }
+        self.apply_directions(node, directions);
+        self.entries.push((node, RestyleHint::SELF));
+    }
+
     /// Marks `root` and its whole subtree for re-resolution.
     pub fn subtree(&mut self, root: NodeId) {
         self.entries

@@ -100,7 +100,10 @@ pub(super) fn document_symbols(document: &Document) -> std::collections::HashMap
         let Some(element) = document.node(node_id).as_element() else {
             continue;
         };
-        if element.local_name == "svg" {
+        // `<use href="#id">` resolves against SVG elements in the document; an HTML
+        // element with an id cannot be a valid target and serializing its whole subtree
+        // made this scan O(document bytes) on pages with large ids (IANA table: 100 ms).
+        if element.namespace != megi_core::Namespace::Svg || element.local_name == "svg" {
             continue;
         }
         let Some(id) = element.attributes.iter().find(|a| a.local_name == "id") else {

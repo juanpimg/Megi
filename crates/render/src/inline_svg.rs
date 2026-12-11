@@ -91,6 +91,10 @@ pub struct InlineSvgReport {
     pub skipped: usize,
     /// Serialized SVG markup bytes embedded as data URLs.
     pub serialized_bytes: usize,
+    /// Synthetic `<img>` nodes created by replacing inline SVGs, with every
+    /// attribute name involved (old `<svg>` plus the new `<img>`), so the restyle
+    /// damage can include attribute-dependent selectors on siblings/ancestors.
+    pub(crate) replaced_elements: Vec<(NodeId, Vec<String>)>,
     /// Non-fatal warnings (limits).
     pub warnings: Vec<String>,
 }
@@ -128,6 +132,7 @@ pub fn replace_inline_svgs(
         replaced: 0,
         skipped: 0,
         serialized_bytes: 0,
+        replaced_elements: Vec::new(),
         warnings: Vec::new(),
     };
     let candidates = collect_inline_svgs(document);
@@ -203,6 +208,20 @@ pub fn replace_inline_svgs(
             &data_url,
             host.map(|host| host.declarations.as_str()),
         );
+        let mut attribute_names: Vec<String> = attributes
+            .iter()
+            .map(|attribute| attribute.local_name.clone())
+            .collect();
+        if let Some(element) = document.node(node_id).as_element() {
+            for attribute in &element.attributes {
+                if !attribute_names
+                    .iter()
+                    .any(|name| name.eq_ignore_ascii_case(&attribute.local_name))
+                {
+                    attribute_names.push(attribute.local_name.clone());
+                }
+            }
+        }
         let image_id = document.create_element(Namespace::Html, "img", attributes);
         if !document.insert_before(node_id, image_id) {
             document.remove_subtree(image_id);
@@ -211,6 +230,7 @@ pub fn replace_inline_svgs(
         }
         document.remove_subtree(node_id);
         report.replaced += 1;
+        report.replaced_elements.push((image_id, attribute_names));
         report.serialized_bytes += markup.len();
     }
     report
