@@ -176,7 +176,38 @@ impl<'a> Parser<'a> {
                     (unescape_string(self.slice(tok.span)), false)
                 }
                 // ES2020 §12.2.1: keywords are valid property names.
-                TokenKind::True | TokenKind::False | TokenKind::Null => {
+                TokenKind::Var
+                | TokenKind::Let
+                | TokenKind::Const
+                | TokenKind::Function
+                | TokenKind::Return
+                | TokenKind::If
+                | TokenKind::Else
+                | TokenKind::While
+                | TokenKind::For
+                | TokenKind::Do
+                | TokenKind::Break
+                | TokenKind::Continue
+                | TokenKind::Try
+                | TokenKind::Catch
+                | TokenKind::Finally
+                | TokenKind::Throw
+                | TokenKind::New
+                | TokenKind::This
+                | TokenKind::TypeOf
+                | TokenKind::Void
+                | TokenKind::Delete
+                | TokenKind::In
+                | TokenKind::InstanceOf
+                | TokenKind::True
+                | TokenKind::False
+                | TokenKind::Null
+                | TokenKind::Switch
+                | TokenKind::Case
+                | TokenKind::Default
+                | TokenKind::Class
+                | TokenKind::Extends
+                | TokenKind::Super => {
                     let tok = self.advance()?;
                     (decode_identifier(self.slice(tok.span)), false)
                 }

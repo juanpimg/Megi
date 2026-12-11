@@ -50,6 +50,7 @@ impl Vm {
             (_, "bind") => Value::NativeFunc(202),
             (id @ (210..=214 | 724..=727), "prototype") => self.typed_array_ctor_proto(id),
             (13, "fromCharCode") => Value::NativeFunc(530),
+            (210, "isView") => Value::NativeFunc(671),
             (14, "isNaN") => Value::NativeFunc(96),
             (14, "isInteger") => Value::NativeFunc(94),
             (14, "isFinite") => Value::NativeFunc(95),

@@ -11,6 +11,7 @@ use super::exec_object::object_builtin;
 use super::exec_promise::promise_builtin;
 use super::exec_regexp_builtin::regexp_builtin;
 use super::exec_string::string_builtin;
+use super::exec_uri::uri_builtin;
 use super::parse_numbers::{global_parse_float, global_parse_int};
 use super::value::{Accessor, Value};
 
@@ -466,6 +467,10 @@ impl Vm {
             ("Number", 14),
             ("Boolean", 15),
             ("Promise", 101),
+            ("encodeURI", 1084),
+            ("encodeURIComponent", 1085),
+            ("decodeURI", 1086),
+            ("decodeURIComponent", 1087),
         ] {
             let key = self.heap.intern(name);
             self.heap
@@ -529,7 +534,8 @@ impl Vm {
             // (byte-backed, non-ArrayBuffer) objects.
             let is_view = match args.first().copied() {
                 Some(Value::Obj(object)) => self.heap.object(object).is_some_and(|o| {
-                    o.bytes.is_some() && o.bytes_kind != super::typed_data::KIND_ARRAY_BUFFER
+                    o.bytes_kind != super::typed_data::KIND_ARRAY_BUFFER
+                        && (self.heap.byte_view(object).is_some() || o.array_elements.is_some())
                 }),
                 _ => false,
             };
@@ -875,13 +881,9 @@ impl Vm {
             }
             13 => {
                 let value = args.first().copied().unwrap_or(Value::Undefined);
-                if let Value::Obj(id) = value {
-                    let key = self.heap.intern("message");
-                    if let Some((Value::Str(message), _)) = self.heap.get_prop(id, key) {
-                        return Value::Str(message);
-                    }
-                }
-                // ECMA-262 §7.1.17: ToString via ToPrimitive (custom hooks run).
+                // ECMA-262 §7.1.17: ToString via ToPrimitive (custom hooks run;
+                // Error objects stringify as `Name: message` through their
+                // toString method, never the bare message).
                 match self.string_of_units(value) {
                     Ok(units) => Value::Str(self.heap.intern_units(&units)),
                     Err(error) => {
@@ -889,6 +891,10 @@ impl Vm {
                         Value::Undefined
                     }
                 }
+            }
+            1084..=1087 => {
+                let owned = args.to_vec();
+                uri_builtin(id, &owned, self)
             }
             14 => Value::from_f64(
                 args.first()
@@ -1006,7 +1012,11 @@ impl Vm {
                     let owned = args.to_vec();
                     return error_builtin(id, this_val, &owned, &mut self.heap);
                 }
-                if (112..=116).contains(&id) || id == 607 {
+                if (1084..=1087).contains(&id) {
+                    let owned = args.to_vec();
+                    return uri_builtin(id, &owned, self);
+                }
+                if (112..=116).contains(&id) || id == 607 || id == 1083 {
                     let owned = args.to_vec();
                     return string_builtin(id, this_val, &owned, self);
                 }
@@ -1252,6 +1262,23 @@ impl Vm {
                 if id == 1076 {
                     let owned = args.to_vec();
                     return super::dom_event_ctor::init_event(self, this_val, &owned);
+                }
+                if id == 470
+                    && let Some((state, _document)) = self.dom_state.clone()
+                {
+                    // location.href getter while the host is taken (reroute).
+                    let url = state
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .url
+                        .clone();
+                    return Value::Str(self.heap.intern(&url));
+                }
+                if id == 1082
+                    && let Some((state, _document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    return super::dom_abort::handle_abort_api(id, this_val, &owned, &state, self);
                 }
                 if (1077..=1080).contains(&id)
                     && let Some((state, document)) = self.dom_state.clone()

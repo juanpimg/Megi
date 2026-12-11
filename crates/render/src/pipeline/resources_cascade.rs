@@ -134,11 +134,14 @@ pub(super) fn resolve_transition_baseline(
         .is_some_and(|lazy| pre_inline_sig.is_some_and(|sig| lazy.snapshot_dom_signature() == sig));
     // The pre-script cascade is the transition baseline only for a document scripts
     // actually mutated, and only when the page can run a transition at all.
-    let needs_pre_script_baseline =
-        transition_from_styles.is_none() && pre_script_lazy.is_some() && !dom_unchanged && {
-            let (_, inline_transition) = super::state::has_inline_timeline_hints(document);
-            stylesheet_collection.may_have_transitions() || inline_transition
-        };
+    #[cfg(feature = "js")]
+    let inline_transition = super::state::has_inline_timeline_hints(document).1;
+    #[cfg(not(feature = "js"))]
+    let inline_transition = false;
+    let needs_pre_script_baseline = transition_from_styles.is_none()
+        && pre_script_lazy.is_some()
+        && !dom_unchanged
+        && (stylesheet_collection.may_have_transitions() || inline_transition);
     let transition_baseline: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>> =
         transition_from_styles.clone().or_else(|| {
             if needs_pre_script_baseline {

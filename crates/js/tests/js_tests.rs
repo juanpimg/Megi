@@ -382,3 +382,87 @@ fn timers_are_queued_and_pumped() {
     assert!(ticks.parse::<u32>().unwrap_or(0) >= 1, "ticks={ticks}");
     assert!(runtime.pending_timers() >= 1, "interval stays scheduled");
 }
+
+#[test]
+fn function_declarations_inside_try_blocks_are_callable() {
+    // Function declarations directly in a try body bind at block entry.
+    // (Braced if-blocks deliberately do not hoist: leaking their bindings
+    // into the enclosing scope broke WPT shadow-dom fixtures; the gap
+    // prelude's Blob stub therefore uses function expressions.)
+    let mut runtime = runtime();
+    assert_eq!(
+        runtime
+            .eval(
+                "var __o; try { function seven() { return 7; } __o = seven(); } catch (e) { __o = 'ERR'; } __o",
+                "try-fn.js"
+            )
+            .expect("try function"),
+        "7"
+    );
+    assert_eq!(
+        runtime
+            .eval(
+                "var __p; try { function Foo() { this.x = 9; } __p = new Foo().x; } catch (e) { __p = 'ERR'; } __p",
+                "try-ctor.js"
+            )
+            .expect("try constructor"),
+        "9"
+    );
+}
+
+#[test]
+fn keyword_property_names_parse_in_object_literals() {
+    // ES2020 §12.2.1: reserved words are valid property names; the gap
+    // prelude's Highlight stub uses `delete:` and must parse.
+    let mut runtime = runtime();
+    assert_eq!(
+        runtime
+            .eval(
+                "var o = { delete: 1, new: 2, default: 3, class: 4 }; o.delete + o.new + o.default + o.class",
+                "kw.js"
+            )
+            .expect("keyword keys"),
+        "10"
+    );
+}
+
+#[test]
+fn string_last_index_of_searches_backwards() {
+    let mut runtime = runtime();
+    assert_eq!(
+        runtime
+            .eval(
+                "['hello world hello'.lastIndexOf('hello'), 'abcabc'.lastIndexOf('bc', 2), 'abc'.lastIndexOf(''), 'abc'.lastIndexOf('z')].join(',')",
+                "lastindex.js"
+            )
+            .expect("lastIndexOf"),
+        "12,1,3,-1"
+    );
+}
+
+#[test]
+fn uri_codec_functions_round_trip() {
+    // ECMA-262 §19.2.5: the URI family was missing entirely, which broke
+    // URLSearchParams (and therefore URL parsing with a query string).
+    let mut runtime = runtime();
+    assert_eq!(
+        runtime
+            .eval(
+                "[encodeURIComponent('a b&c'), decodeURIComponent('a%20b%26c'), encodeURI('https://x.test/a b'), decodeURI('https%3A%2F%2Fx'), new URLSearchParams('a=1&b=two+words').get('b')].join('|')",
+                "uri.js"
+            )
+            .expect("uri codecs"),
+        "a%20b%26c|a b&c|https://x.test/a%20b|https%3A%2F%2Fx|two words"
+    );
+}
+
+#[test]
+fn location_href_reflects_the_document_url() {
+    let mut runtime = runtime();
+    assert_eq!(
+        runtime
+            .eval("String(location.href)", "loc.js")
+            .expect("href"),
+        "about:blank"
+    );
+}

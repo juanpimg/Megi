@@ -27,6 +27,11 @@ impl<'a> Compiler<'a> {
                 self.def_ident(name, tmp);
             }
             Stmt::Block(stmts) => {
+                // No hoisting here on purpose: braced-block function
+                // declarations binding into the enclosing scope broke WPT
+                // shadow-dom fixtures (the gap prelude's Blob stub uses
+                // function expressions instead). Try/case bodies and
+                // unbraced branches below do hoist.
                 for s in stmts {
                     self.compile_stmt(s)?;
                 }
@@ -126,11 +131,19 @@ impl<'a> Compiler<'a> {
             target: 0,
         });
         self.next_temp = cond_reg;
+        // Unbraced function declaration as a branch body (Annex B sloppy
+        // scripts): define it when the branch executes.
+        if matches!(then_branch, Stmt::FuncDecl(_)) {
+            self.hoist_functions(std::slice::from_ref(then_branch))?;
+        }
         self.compile_stmt(then_branch)?;
         if let Some(else_stmt) = else_branch {
             let jend = self.chunk.emit(Op::Jump(0));
             let else_pc = self.chunk.code.len() as u32;
             self.chunk.patch_jump(jfalse, else_pc);
+            if matches!(else_stmt, Stmt::FuncDecl(_)) {
+                self.hoist_functions(std::slice::from_ref(else_stmt))?;
+            }
             self.compile_stmt(else_stmt)?;
             let end_pc = self.chunk.code.len() as u32;
             self.chunk.patch_jump(jend, end_pc);
@@ -304,6 +317,7 @@ impl<'a> Compiler<'a> {
         let mut case_pcs = Vec::with_capacity(cases.len());
         for case in cases {
             case_pcs.push(self.chunk.code.len() as u32);
+            self.hoist_functions(&case.body)?;
             for s in &case.body {
                 self.compile_stmt(s)?;
             }
@@ -444,6 +458,7 @@ impl<'a> Compiler<'a> {
             catch_pc: 0,
             catch_reg,
         });
+        self.hoist_functions(body)?;
         for s in body {
             self.compile_stmt(s)?;
         }
@@ -458,6 +473,7 @@ impl<'a> Compiler<'a> {
             if let Some(param) = catch_param {
                 self.store_ident(param, catch_reg);
             }
+            self.hoist_functions(cbody)?;
             for s in cbody {
                 self.compile_stmt(s)?;
             }
@@ -465,6 +481,7 @@ impl<'a> Compiler<'a> {
         let after_catch = self.chunk.code.len() as u32;
         self.chunk.patch_jump(skip_catch, after_catch);
         if let Some(fbody) = finally_body {
+            self.hoist_functions(fbody)?;
             for s in fbody {
                 self.compile_stmt(s)?;
             }
@@ -474,22 +491,5 @@ impl<'a> Compiler<'a> {
 }
 
 #[cfg(test)]
-mod jump_fusion_tests {
-    use super::*;
-    use crate::vm::compiler::compile_program;
-    use crate::vm::heap::Heap;
-    use crate::vm::parser::parse_program;
-
-    #[test]
-    fn while_condition_with_integer_literal_emits_fused_jump() {
-        let program = parse_program("var x = 0; while (x < 8) { x = x + 1; }", false).unwrap();
-        let mut heap = Heap::new();
-        let (chunk_id, _) = compile_program(&mut heap, 0, &program).unwrap();
-        let code = &heap.chunk(chunk_id).unwrap().code;
-        assert!(
-            code.iter()
-                .any(|op| matches!(op, Op::JumpIfFalseImm { val: 8, .. })),
-            "expected a fused compare-and-jump: {code:?}"
-        );
-    }
-}
+#[path = "compiler_stmt_tests.rs"]
+mod jump_fusion_tests;

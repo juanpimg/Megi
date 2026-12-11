@@ -11,7 +11,7 @@ use super::value::Value;
 
 /// WTF-16 units of an argument: interned strings keep lone surrogates,
 /// everything else goes through its formatted text.
-fn arg_units(heap: &Heap, value: &Value) -> Vec<u16> {
+pub(super) fn arg_units(heap: &Heap, value: &Value) -> Vec<u16> {
     match value {
         Value::Str(id) => heap.get_units(*id).to_vec(),
         other => other.format(heap).encode_utf16().collect(),
@@ -134,6 +134,28 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
             let needle = args.first().map_or_else(Vec::new, |v| arg_units(heap, v));
             let from = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
             match find_units(&units, &needle, from) {
+                Some(index) => Value::Int(index as i32),
+                None => Value::Int(-1),
+            }
+        }
+        // String.prototype.lastIndexOf (ECMA-262 §22.1.3.12): search
+        // backwards from the clamped position; empty needle matches there.
+        1083 => {
+            let needle = args.first().map_or_else(Vec::new, |v| arg_units(heap, v));
+            let len = units.len();
+            let pos = args.get(1).map_or(len, |v| v.to_i32(heap).max(0) as usize);
+            let start = pos.min(len);
+            if needle.is_empty() {
+                return Value::Int(start as i32);
+            }
+            if needle.len() > len {
+                return Value::Int(-1);
+            }
+            let from = start.min(len - needle.len());
+            let found = (0..=from)
+                .rev()
+                .find(|&i| units[i..i + needle.len()] == needle[..]);
+            match found {
                 Some(index) => Value::Int(index as i32),
                 None => Value::Int(-1),
             }

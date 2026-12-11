@@ -136,6 +136,12 @@ impl DomRuntime {
             let wrapped = format!("try {{\n{GAP_PRELUDE_A}{GAP_PRELUDE_B}\n}} catch (e) {{}}");
             let _ = vm.eval(&wrapped);
             for (name, value) in native_globals {
+                // The prelude fetch wrapper (Request/Response normalization,
+                // streams, abort) wins over the native 401 for the global;
+                // the native bridge stays available as __megi_fetch_native.
+                if name == "fetch" {
+                    continue;
+                }
                 let key = vm.heap.intern(&name);
                 let unchanged = vm
                     .heap
@@ -151,13 +157,10 @@ impl DomRuntime {
         let form_data_key = vm.heap.intern("FormData");
         vm.heap
             .set_prop(vm.global_obj, form_data_key, Value::NativeFunc(626));
-        // The prelude fetch wrapper depends on its URL parser resolving
-        // against location.href in every realm shape; the native fetch
-        // (provider-backed, with AbortSignal deferral) is strictly more
-        // robust in the VM, so it wins back the global.
-        let fetch_key = vm.heap.intern("fetch");
-        vm.heap
-            .set_prop(vm.global_obj, fetch_key, Value::NativeFunc(401));
+        // The prelude fetch wrapper is the global `fetch` (see the snapshot
+        // restore skip above): it normalizes Request/headers/bodies and
+        // aborts, then delegates transport to the native bridge (664),
+        // which validates headers and runs the provider synchronously.
         // The prelude base64 helpers throw via a DOMException global the VM
         // does not install; the native Latin-1 atob/btoa are correct here.
         for (name, mid) in [("atob", 350_u16), ("btoa", 351)] {

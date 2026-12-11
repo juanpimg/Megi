@@ -16,7 +16,50 @@ pub(super) fn fulfilled_promise(value: Value, heap: &mut Heap) -> Value {
     heap.set_prop(obj, vk, value);
     let tk = heap.intern("then");
     heap.set_prop(obj, tk, Value::NativeFunc(100));
+    let ck = heap.intern("catch");
+    heap.set_prop(obj, ck, Value::NativeFunc(500));
     Value::Obj(obj)
+}
+
+/// Raw bytes of a byte-backed object: the shared storage window when
+/// present, else the element list of typed arrays materialized as elements.
+fn byte_values(obj: ObjId, heap: &Heap) -> Option<Vec<u8>> {
+    if let Some((_, _, window)) = heap.typed_window(obj) {
+        return Some(window.to_vec());
+    }
+    let typed = heap
+        .object(obj)
+        .is_some_and(|o| o.bytes_kind != super::typed_data::KIND_ARRAY_BUFFER);
+    if typed && let Some(elements) = heap.array_elements(obj) {
+        return Some(
+            elements
+                .iter()
+                .map(|v| v.to_i32(heap) as u8)
+                .collect::<Vec<u8>>(),
+        );
+    }
+    None
+}
+
+/// Extracts request-body bytes from a JS value: Blob-likes via their
+/// `_bytes` view, byte-backed views/ArrayBuffers via the shared storage
+/// window (no UTF-8 corruption), everything else via its string form.
+pub(super) fn extract_body_bytes(value: Value, heap: &Heap) -> Option<Vec<u8>> {
+    match value {
+        Value::Obj(obj) => {
+            if let Some(Value::Obj(bytes)) = prop_by_name(obj, "_bytes", heap)
+                && let Some(found) = byte_values(bytes, heap)
+            {
+                return Some(found);
+            }
+            if let Some(found) = byte_values(obj, heap) {
+                return Some(found);
+            }
+            Some(value.format(heap).into_bytes())
+        }
+        Value::Undefined | Value::Null => None,
+        other => Some(other.format(heap).into_bytes()),
+    }
 }
 
 pub(super) fn read_prop_str(obj: ObjId, key: &str, heap: &Heap) -> Option<String> {
@@ -44,13 +87,39 @@ pub(super) fn handle_fetch_native_bridge(
                 .clone();
             crate::host::resolve_url_against(&base, &raw_url)
         };
-        let mut headers: Vec<(String, String)> = arg_str(2)
-            .lines()
-            .filter_map(|line| {
-                let (k, v) = line.split_once(':')?;
-                Some((k.trim().to_owned(), v.trim().to_owned()))
-            })
-            .collect();
+        let mut headers: Vec<(String, String)> = Vec::new();
+        for line in arg_str(2).lines() {
+            if line.is_empty() {
+                continue;
+            }
+            let Some((k, v)) = line.split_once(':') else {
+                super::dom_interfaces::throw_named(vm, "TypeError", "invalid header name");
+                return Value::Undefined;
+            };
+            let name = k.trim().to_owned();
+            let value = v.trim_matches(|c| c == ' ' || c == '\t').to_owned();
+            if !super::dom_fetch_headers::is_valid_header_name(&name) {
+                super::dom_interfaces::throw_named(vm, "TypeError", "invalid header name");
+                return Value::Undefined;
+            }
+            if !super::dom_fetch_headers::is_valid_header_value(&value) {
+                super::dom_interfaces::throw_named(vm, "TypeError", "invalid header value");
+                return Value::Undefined;
+            }
+            if super::dom_fetch_headers::is_forbidden_request_header(&name) {
+                super::dom_interfaces::throw_named(
+                    vm,
+                    "TypeError",
+                    &format!("forbidden request header `{name}`"),
+                );
+                return Value::Undefined;
+            }
+            headers.push((name, value));
+        }
+        if headers.len() > 64 {
+            super::dom_interfaces::throw_named(vm, "TypeError", "headers limit exceeded");
+            return Value::Undefined;
+        }
         let is_binary = args.get(5).is_some_and(|v| v.to_bool(&vm.heap));
         let body: Option<Vec<u8>> = match args.get(3).copied() {
             Some(Value::Obj(body_obj))
@@ -82,17 +151,20 @@ pub(super) fn handle_fetch_native_bridge(
             Some(Value::Str(_)) => Some(arg_str(6)),
             _ => None,
         };
+        let redirect = match args.get(4).copied() {
+            Some(Value::Str(_)) => {
+                let mode = arg_str(4);
+                if mode.is_empty() { None } else { Some(mode) }
+            }
+            _ => None,
+        };
         let provider = state
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .fetch
             .clone();
         let Some(provider) = provider else {
-            super::dom_interfaces::throw_named(
-                vm,
-                "TypeError",
-                "fetch failed: no network provider installed",
-            );
+            super::dom_interfaces::throw_named(vm, "TypeError", "fetch is not available");
             return Value::Undefined;
         };
         let req = crate::host::FetchRequest {
@@ -100,7 +172,7 @@ pub(super) fn handle_fetch_native_bridge(
             method,
             headers,
             body,
-            redirect: None,
+            redirect,
             credentials,
         };
         match provider(req) {

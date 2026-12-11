@@ -46,7 +46,9 @@ pub(super) fn handle_net_canvas_api(
             st.raf_timers.retain(|(id, _)| *id as i32 != rid);
             Value::Undefined
         }
-        621 | 622 | 663 | 665 => super::dom_xhr_ws::handle_abort_api(id, this_val, args, state, vm),
+        621 | 622 | 663 | 665 | 1082 => {
+            super::dom_abort::handle_abort_api(id, this_val, args, state, vm)
+        }
         664 => super::dom_fetch::handle_fetch_native_bridge(args, state, vm),
         623 => {
             // ReadableStream.getReader(): reader over the buffered bytes.
