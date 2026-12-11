@@ -1752,6 +1752,40 @@ fn regexp_groups_backrefs_alternation_and_bounds() {
 }
 
 #[test]
+fn regexp_lookahead_and_lookbehind() {
+    // ECMA-262 §22.2.2.6.3/§22.2.2.6.4: lookahead and lookbehind assertions
+    // are zero-width; captures inside a positive assertion persist.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /a(?=b)/.test("ab"),
+                /a(?=c)/.test("ab"),
+                /a(?!b)/.test("ac"),
+                /a(?!b)/.test("ab"),
+                /(?<=a)b/.test("ab"),
+                /(?<=a)b/.test("cb"),
+                /(?<!a)b/.test("cb"),
+                /(?<!a)b/.test("ab"),
+                /(?=(a+))\1/.test("aaaa"),
+                /(?=(a+))\1/.exec("aaaa")[1],
+                /(?<=a+)b/.exec("aaab")[0],
+                /x(?<=x)/.test("x"),
+                /(?=a)a/.test("a"),
+                /(?<=ab)c/.test("abc"),
+                /(?<name>\d+)-(?<name2>\d+)/.test("12-34"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp lookaround");
+    assert_eq!(
+        result.format(&vm.heap),
+        "true,false,true,false,true,false,true,false,true,aaaa,b,true,true,true,true"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm

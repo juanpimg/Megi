@@ -34,6 +34,11 @@ pub(super) enum Node {
     AnchorEnd,
     WordBoundary(bool),
     Backref(usize),
+    Lookahead {
+        branches: Vec<Vec<Term>>,
+        negated: bool,
+        behind: bool,
+    },
     Group {
         capture: Option<usize>,
         branches: Vec<Vec<Term>>,
@@ -216,6 +221,18 @@ fn match_terms(
                 None
             }
         }
+        // Quantifiers on assertions are parsed but ignored (zero-width).
+        Node::Lookahead {
+            branches,
+            negated,
+            behind,
+        } => {
+            if eval_lookaround(branches, *negated, *behind, text, pos, caps, flags, budget) {
+                match_terms(terms, idx + 1, text, pos, caps, flags, budget)
+            } else {
+                None
+            }
+        }
         Node::Backref(_) | Node::Group { .. } => {
             match_repeat(terms, idx, text, pos, caps, 0, flags, budget)
         }
@@ -292,6 +309,50 @@ fn match_more(
         *caps = snapshot;
     }
     result
+}
+
+/// Evaluates a lookahead (`behind == false`, anchored at `pos`) or a
+/// lookbehind (some start whose match ends exactly at `pos`, tried from
+/// `pos` downwards). Positive assertions keep their captures; negative
+/// ones restore them. Captures from quantified groups inside a lookbehind
+/// may differ from ECMA-262's reversed evaluation (subset simplification).
+#[allow(clippy::too_many_arguments)]
+fn eval_lookaround(
+    branches: &[Vec<Term>],
+    negated: bool,
+    behind: bool,
+    text: &[u32],
+    pos: usize,
+    caps: &mut Caps,
+    flags: Flags,
+    budget: &mut u32,
+) -> bool {
+    if !behind {
+        let snapshot = caps.clone();
+        let matched = match_alt(branches, text, pos, caps, flags, budget).is_some();
+        if negated {
+            *caps = snapshot;
+            !matched
+        } else {
+            matched
+        }
+    } else {
+        for start in (0..=pos).rev() {
+            if !spend(budget) {
+                return false;
+            }
+            let snapshot = caps.clone();
+            if match_alt(branches, text, start, caps, flags, budget) == Some(pos) {
+                if negated {
+                    *caps = snapshot;
+                    return false;
+                }
+                return true;
+            }
+            *caps = snapshot;
+        }
+        negated
+    }
 }
 
 fn match_node_once(

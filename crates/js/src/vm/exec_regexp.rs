@@ -12,8 +12,9 @@
 //! pattern and subject are UTF-16 code-unit sequences (`.` consumes one
 //! unit, a quantifier binds to the preceding unit); with `u` they are
 //! code-point sequences. `find` always reports code-unit indices.
-//! Lookahead/lookbehind assertions are unsupported: patterns using them
-//! fail to parse and simply never match.
+//! Lookahead/lookbehind assertions are supported; captures from
+//! quantified groups inside a lookbehind may differ from ECMA-262's
+//! reversed evaluation (subset simplification, see `exec_regexp_match`).
 
 use super::heap::Heap;
 use super::value::Value;
@@ -98,6 +99,29 @@ impl Parser {
     }
 
     fn parse_group(&mut self) -> Option<Node> {
+        // Lookahead / lookbehind assertions: zero-width, no own capture
+        // (captures inside persist when the assertion is positive).
+        if self.peek() == Some(u32::from('?')) {
+            let inquiry = self.units.get(self.pos + 1).copied();
+            let behind = inquiry == Some(u32::from('<'));
+            let sign = if behind {
+                self.units.get(self.pos + 2).copied()
+            } else {
+                inquiry
+            };
+            if let Some(c) = sign.filter(|c| *c == u32::from('=') || *c == u32::from('!')) {
+                self.pos += if behind { 3 } else { 2 };
+                let branches = self.parse_alt(true)?;
+                if self.bump() != Some(u32::from(')')) {
+                    return None;
+                }
+                return Some(Node::Lookahead {
+                    branches,
+                    negated: c == u32::from('!'),
+                    behind,
+                });
+            }
+        }
         let mut capture = None;
         if self.peek() == Some(u32::from('?')) {
             self.bump();
