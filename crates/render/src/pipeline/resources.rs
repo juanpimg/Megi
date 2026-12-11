@@ -16,12 +16,8 @@ use crate::RenderError;
 use crate::images::ImageLimits;
 use crate::{backgrounds, frames, images, inline_svg, webfonts};
 
-/// Image references above which the provisional geometry pass is skipped.
-///
-/// A layout of thousands of unknown-size replaced boxes (the HTML 300x150 default)
-/// is dominated by block/table flow and can cost seconds before the first image is
-/// fetched. The image stage already has a documented document-order fallback when
-/// no geometry is available; use it above this bound so render latency stays bounded.
+/// Above this many image references the provisional geometry pass is skipped
+/// (document-order fallback in the image stage keeps latency bounded).
 const MAX_PROVISIONAL_IMAGE_REFERENCES: usize = 4096;
 
 #[allow(unused_variables)] // input fields are threaded unchanged to the next stage
@@ -110,44 +106,23 @@ pub(crate) fn run_resource_stage<'a>(
 
     // Inline `<svg>` elements become synthetic `<img>` data URLs before style
     // resolution/layout (fast path: no scripts and no "<svg" in source = no scan).
-    // The pre-script style cache is taken first: only synthetic elements (and
-    // their invalidation-map restyle surface) need resolving after a replacement.
     let cached_entry = cached_post_styles
         .lock()
         .unwrap_or_else(|p| p.into_inner())
         .take();
-    // Only pay the whole-tree signature when a pre-script snapshot exists to compare.
-    let pre_inline_sig = if cached_entry.is_some() || pre_script_lazy.is_some() {
-        Some(style_dom_signature(&document))
-    } else {
-        None
-    };
-    let cache_matches_snapshot = cached_entry.as_ref().is_some_and(|entry| {
-        entry.stylesheet_sig == post_sheet_sig
-            && pre_inline_sig.is_some_and(|sig| entry.dom_sig == sig)
-    });
-    // Scripts that leave the document untouched make the pre-script styles identical
-    // to the final ones: neither the post-script reuse nor the transition baseline
-    // needs the snapshot, so it stays unresolved.
-    let dom_unchanged = pre_script_lazy
-        .as_ref()
-        .is_some_and(|lazy| pre_inline_sig.is_some_and(|sig| lazy.snapshot_dom_signature() == sig));
+    let baseline = super::resources_cascade::resolve_transition_baseline(
+        &cached_entry,
+        &pre_script_lazy,
+        &document,
+        post_sheet_sig,
+        &transition_from_styles,
+        &stylesheet_collection,
+    );
+    let pre_inline_sig = baseline.pre_inline_sig;
+    let cache_matches_snapshot = baseline.cache_matches_snapshot;
+    let dom_unchanged = baseline.dom_unchanged;
     let shadow_dirty = document.has_shadow_roots();
-    // The pre-script cascade is the transition baseline only for a document scripts
-    // actually mutated, and only when the page can run a transition at all.
-    let needs_pre_script_baseline =
-        transition_from_styles.is_none() && pre_script_lazy.is_some() && !dom_unchanged && {
-            let (_, inline_transition) = super::state::has_inline_timeline_hints(&document);
-            stylesheet_collection.may_have_transitions() || inline_transition
-        };
-    let transition_baseline: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>> =
-        transition_from_styles.clone().or_else(|| {
-            if needs_pre_script_baseline {
-                pre_script_lazy.as_ref().map(|lazy| lazy.styles())
-            } else {
-                None
-            }
-        });
+    let transition_baseline = baseline.transition_baseline;
 
     let inline_svg_report = if scripts_executed == 0 && !source_mentions_svg {
         inline_svg::InlineSvgReport::default()
@@ -303,10 +278,8 @@ pub(crate) fn run_resource_stage<'a>(
 
     super::final_stage::trace_phase("fonts");
     let images_start = Instant::now();
-    // Spending the image budget by visibility needs the geometry of every `<img>`, which only
-    // exists after layout. When the budget is going to drop something, lay the document out
-    // once with the intrinsic sizes still unknown (`replaced_sizes: None`) and rank the
-    // candidates by their distance to the viewport; a page that fits its budget pays nothing.
+    // Budget-dropped images are ranked by viewport distance from one provisional
+    // layout with unknown intrinsic sizes; pages within budget pay nothing.
     let viewport = megi_layout::Rect::new(
         0.0,
         0.0,
@@ -314,11 +287,8 @@ pub(crate) fn run_resource_stage<'a>(
         options.viewport.height as f32,
     );
     let image_bound = images::image_reference_bound(&document);
-    // Two reasons to pay for the geometry pass: the `max_images` ranking (only when a budget
-    // is actually exhausted) and the viewport band, which needs the box of every reference to
-    // prove which ones the reader cannot reach. The band is the default, so any page with an
-    // image pays this layout once — it is bounded by the document it was already styling, and
-    // it is measured inside `timings.images` together with the wave it feeds.
+    // The geometry pass feeds max_images ranking and the viewport band; it is
+    // bounded by the already-styled document and timed inside `timings.images`.
     let banded_references = !options.load_offscreen_images && image_bound.total() > 0;
     let geometry_too_expensive = image_bound.total() > MAX_PROVISIONAL_IMAGE_REFERENCES;
     if std::env::var_os("MEGI_TRACE_PHASES").is_some() {

@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use megi_core::Document;
+use megi_core::{Document, NodeId};
 use megi_net::{ResourceLoader, Url};
 
 use super::styles::{StyleSummary, collect_styles_cached};
@@ -89,4 +89,70 @@ pub(super) fn build_cascade_pool(input: CascadePoolInput<'_>) -> Result<CascadeP
         fonts,
         warnings,
     })
+}
+
+// Transition-baseline resolution (split from `resources` for the cap).
+
+use std::collections::HashMap;
+
+use super::state::{CachedPostStyles, style_dom_signature};
+
+pub(super) struct BaselineResolution {
+    pub pre_inline_sig: Option<u128>,
+    pub cache_matches_snapshot: bool,
+    pub dom_unchanged: bool,
+    pub transition_baseline: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>>,
+}
+
+/// Resolves the pre-inline-signature/cache-match pair and the transition
+/// baseline (the deferred pre-script cascade stays unresolved when the
+/// document is unchanged or no transition can run).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn resolve_transition_baseline(
+    cached_entry: &Option<CachedPostStyles>,
+    pre_script_lazy: &Option<Arc<dyn crate::scripts::LazyStyleSnapshot>>,
+    document: &Document,
+    post_sheet_sig: u64,
+    transition_from_styles: &Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>>,
+    stylesheet_collection: &megi_css::StyleCollection,
+) -> BaselineResolution {
+    // Only pay the whole-tree signature when a pre-script snapshot exists to compare.
+    let pre_inline_sig = if cached_entry.is_some() || pre_script_lazy.is_some() {
+        Some(style_dom_signature(&document))
+    } else {
+        None
+    };
+    let cache_matches_snapshot = cached_entry.as_ref().is_some_and(|entry| {
+        entry.stylesheet_sig == post_sheet_sig
+            && pre_inline_sig.is_some_and(|sig| entry.dom_sig == sig)
+    });
+    // Scripts that leave the document untouched make the pre-script styles identical
+    // to the final ones: neither the post-script reuse nor the transition baseline
+    // needs the snapshot, so it stays unresolved.
+    let dom_unchanged = pre_script_lazy
+        .as_ref()
+        .is_some_and(|lazy| pre_inline_sig.is_some_and(|sig| lazy.snapshot_dom_signature() == sig));
+    let shadow_dirty = document.has_shadow_roots();
+    // The pre-script cascade is the transition baseline only for a document scripts
+    // actually mutated, and only when the page can run a transition at all.
+    let needs_pre_script_baseline =
+        transition_from_styles.is_none() && pre_script_lazy.is_some() && !dom_unchanged && {
+            let (_, inline_transition) = super::state::has_inline_timeline_hints(&document);
+            stylesheet_collection.may_have_transitions() || inline_transition
+        };
+    let transition_baseline: Option<Arc<HashMap<NodeId, megi_css::ComputedStyle>>> =
+        transition_from_styles.clone().or_else(|| {
+            if needs_pre_script_baseline {
+                pre_script_lazy.as_ref().map(|lazy| lazy.styles())
+            } else {
+                None
+            }
+        });
+
+    BaselineResolution {
+        pre_inline_sig,
+        cache_matches_snapshot,
+        dom_unchanged,
+        transition_baseline,
+    }
 }
