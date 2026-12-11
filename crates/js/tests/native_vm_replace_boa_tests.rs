@@ -92,6 +92,31 @@ fn subarray_shares_storage_with_parent() {
 }
 
 #[test]
+fn lone_surrogate_error_and_base64_paths() {
+    // Error messages keep lone surrogates (units end-to-end); btoa still
+    // rejects code units > 0xFF with InvalidCharacterError.
+    let doc = megi_html::parse_document("<html><body></body></html>", false);
+    let mut rt = DomRuntime::new(doc, "https://x.test/");
+    let out = rt
+        .eval(
+            r#"
+            var e = new Error("\uD834");
+            var caught = "";
+            try { btoa("\uD834"); } catch (err) { caught = err.name; }
+            [
+                e.message.charCodeAt(0),
+                e.toString().charCodeAt(7),
+                caught,
+                btoa("\u00FF"),
+                atob("/w==") === "\u00FF",
+            ].join(",");
+            "#,
+        )
+        .expect("error/base64 lone surrogates");
+    assert_eq!(out, "55348,55348,InvalidCharacterError,/w==,true");
+}
+
+#[test]
 fn dom_runtime_web_apis_storage_location_base64_classlist_style_and_write() {
     let doc = megi_html::parse_document(
         "<html><body><div id='card' class='a b'>hi</div></body></html>",

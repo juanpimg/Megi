@@ -392,14 +392,6 @@ impl Vm {
         Ok(primitive.format_units(&self.heap))
     }
 
-    pub(super) fn string_of(&mut self, value: Value) -> Result<String, VmError> {
-        let primitive = self.primitive_of(value)?;
-        if let Some(error) = self.last_error.take() {
-            return Err(error);
-        }
-        Ok(primitive.format(&self.heap))
-    }
-
     pub(super) fn type_error_value(&mut self, message: &str) -> VmError {
         let message = Value::Str(self.heap.intern(message));
         let error = error_builtin(91, Value::Undefined, &[message], &mut self.heap);

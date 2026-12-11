@@ -429,4 +429,34 @@ mod listener_tests {
             "back:41"
         );
     }
+
+    #[test]
+    fn lone_surrogate_survives_worker_round_trip() {
+        // JSON transport escapes lone halves as \udXXX, so a lone
+        // surrogate string echoes back with its unit intact.
+        let doc = megi_html::parse_document("<html><body></body></html>", false);
+        let mut main_rt = DomRuntime::new(doc, "https://x.test/");
+        main_rt
+            .vm
+            .eval(
+                "globalThis.__code = -1; \
+                 var w = new Worker('w.js'); \
+                 w.addEventListener('message', function (e) { globalThis.__code = e.data.charCodeAt(0); }); \
+                 w.postMessage('\\uD834'); w;",
+            )
+            .expect("worker setup");
+        let loader: WorkerLoader = Arc::new(|_url| {
+            Ok("self.onmessage = function (e) { postMessage(e.data); };".to_owned())
+        });
+        let mut workers: HashMap<u32, WorkerInstance> = HashMap::new();
+        run_worker_tasks(&mut main_rt, Some(&loader), &mut workers, 10).expect("pump");
+        assert_eq!(
+            main_rt
+                .vm
+                .eval("globalThis.__code")
+                .expect("main got")
+                .format(&main_rt.vm.heap),
+            "55348"
+        );
+    }
 }
