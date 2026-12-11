@@ -25,7 +25,7 @@ pub(super) fn call_factory(
         // WHATWG DOM §4.5.1: createElementNS(namespace, qualifiedName).
         990 => {
             let namespace = match args.first().copied().unwrap_or(Value::Null) {
-                Value::Str(sid) => match heap.get_str(sid) {
+                Value::Str(sid) => match &*heap.get_str(sid) {
                     "http://www.w3.org/1999/xhtml" => Namespace::Html,
                     "http://www.w3.org/2000/svg" => Namespace::Svg,
                     "http://www.w3.org/1998/Math/MathML" => Namespace::MathMl,

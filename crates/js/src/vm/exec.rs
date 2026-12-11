@@ -285,7 +285,7 @@ impl Vm {
         if let VmError::Thrown(Value::Obj(id)) = error {
             let key = self.heap.intern("message");
             if let Some((Value::Str(message), _)) = self.heap.get_prop(id, key) {
-                return Some(self.heap.get_str(message).to_owned());
+                return Some(self.heap.get_str(message));
             }
             return Some("Uncaught exception".to_owned());
         }

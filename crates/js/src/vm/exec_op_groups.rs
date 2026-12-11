@@ -22,13 +22,11 @@ impl Vm {
                 {
                     // CopyDataProperties over a string copies its code-unit
                     // indices ("0", "1", ...), ECMA-262 §12.2.1.
-                    let text = self.heap.get_str(sid).to_owned();
-                    for index in 0..text.encode_utf16().count() {
-                        if let Some(unit) = super::exec_string::utf16_unit_string(&text, index) {
-                            let key = self.heap.intern(&index.to_string());
-                            let value = self.heap.intern(&unit);
-                            self.heap.set_prop(target, key, Value::Str(value));
-                        }
+                    let units: Vec<u16> = self.heap.get_units(sid).to_vec();
+                    for (index, &unit) in units.iter().enumerate() {
+                        let key = self.heap.intern(&index.to_string());
+                        let value = self.heap.intern_units(&[unit]);
+                        self.heap.set_prop(target, key, Value::Str(value));
                     }
                 } else if let Value::Obj(target) = self.regs[base + dst as usize]
                     && let Value::Obj(source) = self.regs[base + src as usize]
@@ -71,7 +69,7 @@ impl Vm {
                     let mut properties: Vec<(u8, u64, u32, StrId, Value)> = properties
                         .into_iter()
                         .map(|(key, slot, value)| {
-                            let text = self.heap.get_str(key).to_owned();
+                            let text = self.heap.get_str(key);
                             let (class, index) = if text.starts_with("\u{0}symbol:") {
                                 (2, 0)
                             } else if let Ok(number) = text.parse::<u64>() {

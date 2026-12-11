@@ -1691,6 +1691,95 @@ fn string_unicode_escapes_combine_surrogate_pairs() {
 }
 
 #[test]
+fn lone_surrogate_strings_round_trip() {
+    // WTF-16 storage: a lone surrogate half is a real code unit that
+    // round-trips through literals, String.fromCharCode and regexp
+    // matches (length/charCodeAt stay in code units).
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "\uD834";
+            var t = String.fromCharCode(0xD834);
+            var m = /./.exec("\uD834\uDD1E")[0];
+            [
+                s.length, s.charCodeAt(0),
+                t.length, t.charCodeAt(0),
+                m.length, m.charCodeAt(0),
+                s === t,
+            ].join(",");
+            "#,
+        )
+        .expect("lone surrogates");
+    assert_eq!(result.format(&vm.heap), "1,55348,1,55348,1,55348,true");
+}
+
+#[test]
+fn lone_surrogate_text_ops_round_trip() {
+    // The format()/get_str text-op family operates on WTF-16 units, so
+    // lone surrogate halves survive indexOf/includes/startsWith/
+    // endsWith/replace/case/trim/pad/repeat/split.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "\uD834x\uDD1E";
+            [
+                s.indexOf("x"),
+                s.indexOf("\uDD1E"),
+                s.indexOf("x", 2),
+                s.includes("\uD834"),
+                s.startsWith("\uD834"),
+                s.endsWith("\uDD1E"),
+                s.replace("x", "y").charCodeAt(0),
+                s.replace("\uD834", "z").length,
+                "\uD834".toUpperCase().charCodeAt(0),
+                "a\uD834 ".trim().length,
+                "\uD834".padStart(3, "ab").charCodeAt(2),
+                "\uD834".repeat(2).length,
+                s.split("x").length,
+                s.split("x")[0].charCodeAt(0),
+                s.split("")[1],
+            ].join(",");
+            "#,
+        )
+        .expect("lone surrogate text ops");
+    assert_eq!(
+        result.format(&vm.heap),
+        "1,2,-1,true,true,true,55348,3,55348,2,55348,2,2,55348,x"
+    );
+}
+
+#[test]
+fn lone_surrogate_formatting_round_trip() {
+    // JS-semantics conversions (String(), template interpolation,
+    // Array.join, JSON) go through WTF-16 units: lone halves survive,
+    // and JSON emits them as \udXXX escapes (well-formed stringify).
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "\uD834";
+            [
+                String(s).charCodeAt(0),
+                `${s}`.charCodeAt(0),
+                [s].join("").charCodeAt(0),
+                JSON.stringify(s).charCodeAt(1),
+                JSON.stringify(s).length,
+                JSON.parse("\"\\ud834\"").charCodeAt(0),
+                [s, "x"].join("-").charCodeAt(0),
+                ("x" + s).charCodeAt(1),
+            ].join(",");
+            "#,
+        )
+        .expect("lone surrogate formatting");
+    assert_eq!(
+        result.format(&vm.heap),
+        "55348,55348,55348,92,8,55348,55348,55348"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm

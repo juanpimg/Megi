@@ -251,7 +251,7 @@ fn define_inner(
         })
         .and_then(|value| match value {
             Value::Str(id) => {
-                let text = vm.heap.get_str(id).to_owned();
+                let text = vm.heap.get_str(id);
                 (!text.is_empty()).then(|| text.to_ascii_lowercase())
             }
             _ => None,

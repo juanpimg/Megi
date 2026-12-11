@@ -412,7 +412,7 @@ fn match_node_once(
 }
 
 /// ECMA-262 §22.2.2.2.2 `\s` set (White_Space + line terminators), sorted.
-fn space_ranges() -> Vec<(u32, u32)> {
+pub(crate) fn space_ranges() -> Vec<(u32, u32)> {
     vec![
         (9, 13),
         (32, 32),

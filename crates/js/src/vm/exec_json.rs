@@ -124,30 +124,30 @@ impl<'a> Parser<'a> {
             return None;
         }
         self.pos += 1;
-        let mut out = String::new();
+        let mut units: Vec<u16> = Vec::new();
         while self.pos < self.src.len() {
             let ch = self.src[self.pos];
             self.pos += 1;
             match ch {
-                b'"' => return Some(self.heap.intern(&out)),
+                b'"' => return Some(self.heap.intern_units(&units)),
                 b'\\' => {
                     let esc = *self.src.get(self.pos)?;
                     self.pos += 1;
                     match esc {
-                        b'"' => out.push('"'),
-                        b'\\' => out.push('\\'),
-                        b'/' => out.push('/'),
-                        b'b' => out.push('\u{0008}'),
-                        b'f' => out.push('\u{000C}'),
-                        b'n' => out.push('\n'),
-                        b'r' => out.push('\r'),
-                        b't' => out.push('\t'),
+                        b'"' => units.push(34),
+                        b'\\' => units.push(92),
+                        b'/' => units.push(47),
+                        b'b' => units.push(8),
+                        b'f' => units.push(12),
+                        b'n' => units.push(10),
+                        b'r' => units.push(13),
+                        b't' => units.push(9),
                         b'u' => {
                             let digits = self.src.get(self.pos..self.pos + 4)?;
                             let text = std::str::from_utf8(digits).ok()?;
                             let code = u32::from_str_radix(text, 16).ok()?;
                             self.pos += 4;
-                            out.push(char::from_u32(code)?);
+                            units.push(code as u16);
                         }
                         _ => return None,
                     }
@@ -158,7 +158,8 @@ impl<'a> Parser<'a> {
                     while self.pos < self.src.len() && self.src[self.pos] >= 0x80 {
                         self.pos += 1;
                     }
-                    out.push_str(std::str::from_utf8(&self.src[start..self.pos]).ok()?);
+                    let text = std::str::from_utf8(&self.src[start..self.pos]).ok()?;
+                    units.extend(text.encode_utf16());
                 }
             }
         }
@@ -198,23 +199,53 @@ impl<'a> Parser<'a> {
     }
 }
 
-fn write_string(out: &mut String, text: &str) {
+fn write_string(out: &mut String, units: &[u16]) {
     out.push('"');
-    for ch in text.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{0008}' => out.push_str("\\b"),
-            '\u{000C}' => out.push_str("\\f"),
-            c if c < '\u{0020}' => {
-                use std::fmt::Write as _;
-                let _ = write!(out, "\\u{:04x}", c as u32);
+    let mut i = 0;
+    while i < units.len() {
+        let unit = units[i];
+        match unit {
+            34 => out.push_str("\\\""),
+            92 => out.push_str("\\\\"),
+            10 => out.push_str("\\n"),
+            13 => out.push_str("\\r"),
+            9 => out.push_str("\\t"),
+            8 => out.push_str("\\b"),
+            12 => out.push_str("\\f"),
+            0xD800..0xDC00 => {
+                // Well-formed JSON.stringify: a valid pair emits its
+                // scalar; a lone high surrogate escapes as \uXXXX.
+                match units.get(i + 1) {
+                    Some(&low) if (0xDC00..0xE000).contains(&low) => {
+                        let scalar = 0x10000
+                            + ((u32::from(unit) - 0xD800) << 10)
+                            + (u32::from(low) - 0xDC00);
+                        if let Some(ch) = char::from_u32(scalar) {
+                            out.push(ch);
+                        }
+                        i += 1;
+                    }
+                    _ => {
+                        use std::fmt::Write as _;
+                        let _ = write!(out, "\\u{:04x}", unit);
+                    }
+                }
             }
-            c => out.push(c),
+            0xDC00..0xE000 => {
+                use std::fmt::Write as _;
+                let _ = write!(out, "\\u{:04x}", unit);
+            }
+            c if c < 0x20 => {
+                use std::fmt::Write as _;
+                let _ = write!(out, "\\u{:04x}", c);
+            }
+            _ => {
+                if let Some(ch) = char::from_u32(u32::from(unit)) {
+                    out.push(ch);
+                }
+            }
         }
+        i += 1;
     }
     out.push('"');
 }
@@ -254,7 +285,7 @@ fn write_value(
             true
         }
         Value::Str(id) => {
-            write_string(out, heap.get_str(id));
+            write_string(out, heap.get_units(id));
             true
         }
         Value::Obj(id) => {
@@ -281,10 +312,10 @@ fn write_value(
                 out.push(']');
                 true
             } else {
-                let mut props: BTreeMap<&str, Value> = BTreeMap::new();
+                let mut props: BTreeMap<Vec<u16>, Value> = BTreeMap::new();
                 for (key, &slot) in &heap.shape(obj.shape).props {
                     if let Some(&value) = obj.slots.get(slot as usize) {
-                        props.insert(heap.get_str(*key), value);
+                        props.insert(heap.get_units(*key).to_vec(), value);
                     }
                 }
                 out.push('{');
@@ -300,7 +331,7 @@ fn write_value(
                         out.push(',');
                     }
                     first = false;
-                    write_string(out, key);
+                    write_string(out, &key);
                     out.push(':');
                     if !write_value(value, heap, out, depth + 1, seen) {
                         return false;

@@ -49,10 +49,10 @@ pub(super) fn array_method(name: &str) -> Option<u16> {
 
 /// `ToString` for an array element: ES `Array.prototype.join` turns `null` and
 /// `undefined` into empty strings, unlike the generic `Value::format`.
-fn join_part(value: Value, heap: &Heap) -> String {
+fn join_part_units(value: Value, heap: &Heap) -> Vec<u16> {
     match value {
-        Value::Undefined | Value::Null => String::new(),
-        other => other.format(heap),
+        Value::Undefined | Value::Null => Vec::new(),
+        other => other.format_units(heap),
     }
 }
 
@@ -93,25 +93,29 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
         }
         // Array.prototype.join / toString
         30 | 36 => {
-            let separator = if id == 30 {
-                args.first().map_or_else(
-                    || ",".to_owned(),
-                    |v| match v {
-                        Value::Undefined | Value::Null => ",".to_owned(),
-                        other => other.format(heap),
-                    },
-                )
+            let separator: Vec<u16> = if id == 30 {
+                match args.first().copied() {
+                    None | Some(Value::Undefined | Value::Null) => vec![44],
+                    Some(Value::Str(sid)) => heap.get_units(sid).to_vec(),
+                    Some(other) => other.format_units(heap),
+                }
             } else {
-                ",".to_owned()
+                vec![44]
             };
-            let joined = heap
+            let parts: Vec<Vec<u16>> = heap
                 .array_elements(oid)
                 .expect("array elements")
                 .iter()
-                .map(|&v| join_part(v, heap))
-                .collect::<Vec<_>>()
-                .join(&separator);
-            Value::Str(heap.intern(&joined))
+                .map(|&v| join_part_units(v, heap))
+                .collect();
+            let mut joined: Vec<u16> = Vec::new();
+            for (i, part) in parts.iter().enumerate() {
+                if i > 0 {
+                    joined.extend_from_slice(&separator);
+                }
+                joined.extend_from_slice(part);
+            }
+            Value::Str(heap.intern_units(&joined))
         }
         // Array.prototype.indexOf
         31 => {
@@ -235,7 +239,7 @@ pub(super) fn array_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
         37 => {
             let key = args.first().copied().unwrap_or(Value::Undefined);
             let key_text = match key {
-                Value::Str(sid) => heap.get_str(sid).to_owned(),
+                Value::Str(sid) => heap.get_str(sid),
                 other => other.format(heap),
             };
             let own = if key_text == "length" {

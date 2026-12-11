@@ -71,7 +71,7 @@ impl Vm {
     /// `ToString` of a property key as text (ECMA-262 §7.1.19).
     fn key_text(&self, value: Value) -> String {
         match value {
-            Value::Str(id) => self.heap.get_str(id).to_owned(),
+            Value::Str(id) => self.heap.get_str(id),
             other => other.format(&self.heap),
         }
     }

@@ -318,9 +318,16 @@ impl Vm {
             return Err(self.type_error_value("Cannot convert a Symbol value to a number"));
         }
         if matches!(a, Value::Str(_)) || matches!(b, Value::Str(_)) {
-            let mut s = a.format(&self.heap);
-            s.push_str(&b.format(&self.heap));
-            return Ok(Value::Str(self.heap.intern(&s)));
+            // Concatenation stays in WTF-16 units so lone surrogates
+            // round-trip; non-string operands format to valid text.
+            let mut units: Vec<u16> = Vec::new();
+            for value in [a, b] {
+                match value {
+                    Value::Str(id) => units.extend_from_slice(self.heap.get_units(id)),
+                    other => units.extend(other.format_units(&self.heap)),
+                }
+            }
+            return Ok(Value::Str(self.heap.intern_units(&units)));
         }
         // §13.15.3: mixing BigInt and Number operands is a TypeError.
         let is_bigint = |value: Value| match value {
@@ -375,6 +382,16 @@ impl Vm {
     /// ECMA-262 §7.1.17 `ToString`: `ToPrimitive` (which invokes custom
     /// `@@toPrimitive`/`toString` hooks) followed by formatting the
     /// primitive. A throw from a nested hook surfaces as `Err`.
+    /// `string_of` in WTF-16 units: string primitives keep lone
+    /// surrogates; everything else formats to valid text.
+    pub(super) fn string_of_units(&mut self, value: Value) -> Result<Vec<u16>, VmError> {
+        let primitive = self.primitive_of(value)?;
+        if let Some(error) = self.last_error.take() {
+            return Err(error);
+        }
+        Ok(primitive.format_units(&self.heap))
+    }
+
     pub(super) fn string_of(&mut self, value: Value) -> Result<String, VmError> {
         let primitive = self.primitive_of(value)?;
         if let Some(error) = self.last_error.take() {
