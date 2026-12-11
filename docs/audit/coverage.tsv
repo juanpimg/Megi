@@ -4928,9 +4928,9 @@ crates/js/src/vm/exec_object.rs	236	src	F2	opencode-agent	2026-12-03	covered	inh
 crates/js/src/vm/exec_op_groups.rs	288	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_ops.rs	374	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_promise.rs	281	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
-crates/js/src/vm/exec_regexp.rs	463	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
+crates/js/src/vm/exec_regexp.rs	462	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
 crates/js/src/vm/exec_regexp_builtin.rs	107	src	F2	opencode-agent	2026-12-11	covered		
-crates/js/src/vm/exec_regexp_match.rs	490	src	F2	opencode-agent	2026-12-11	covered		
+crates/js/src/vm/exec_regexp_match.rs	498	src	F2	opencode-agent	2026-12-11	covered		
 crates/js/src/vm/exec_string.rs	275	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_typed_array.rs	212	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_wrap.rs	28	src	F2	opencode-agent	2026-12-10	covered		
@@ -5078,7 +5078,7 @@ crates/js/tests/permissions_notifications_tests.rs	81	test	F1	lead	2026-12-02	co
 crates/js/tests/property_access_cache_tests.rs	98	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/rect_list_to_uint32_tests.rs	47	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/reentrancy.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/regexp_tests.rs	288	test	F1	opencode-agent	2026-12-11	covered		
+crates/js/tests/regexp_tests.rs	312	test	F1	opencode-agent	2026-12-11	covered		
 crates/js/tests/report_error_tests.rs	55	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/rust_api_tests.rs	246	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/script_cache_tests.rs	123	test	F1	opencode	2026-12-03	covered	#2495,perf-round	
