@@ -284,6 +284,8 @@ mod output;
 /// Styles/fonts/images/backgrounds stage.
 #[path = "pipeline/resources.rs"]
 mod resources;
+#[path = "pipeline/resources_cascade.rs"]
+mod resources_cascade;
 /// Scripting stage.
 #[path = "pipeline/script.rs"]
 mod script;

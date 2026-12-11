@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use super::imports::stylesheet_signature;
 use super::state::{ParsedDocumentInput, ResourceStageOutput, ScriptContext, style_dom_signature};
-use super::styles::{collect_styles_cached, finalize_resolved_styles};
+use super::styles::finalize_resolved_styles;
 use crate::RenderError;
 use crate::images::ImageLimits;
 use crate::{backgrounds, frames, images, inline_svg, webfonts};
@@ -78,53 +78,36 @@ pub(crate) fn run_resource_stage<'a>(
     // the pair of traces separates document+DOM from stylesheets, fonts and images.
     super::final_stage::trace_phase("document");
 
-    // Build the cascade pool before serializing inline SVGs: it already contains `<link>`
-    // stylesheets, `@import`s and custom properties, which the `currentColor` pass consumes
-    // (CSS Color 4 §5, CSS Variables 1 §3). Style warnings are buffered so the original order
-    // (inline-SVG warnings first) is preserved.
+    // Build the cascade pool before serializing inline SVGs (see
+    // `resources_cascade`); style warnings are buffered so the original
+    // order (inline-SVG warnings first) is preserved.
     let styles_start = Instant::now();
-    let mut style_warnings = Vec::new();
     let post_sheet_sig = stylesheet_signature(&document);
-    let (stylesheet_collection, style_summary, font_faces) = match reusable_stylesheets {
-        Some((collection, summary, fonts, stylesheet_signature_before))
-            if post_sheet_sig == stylesheet_signature_before =>
-        {
-            style_warnings.extend(pre_warnings);
-            (collection, summary, fonts)
-        }
-        _ => {
-            style_warnings.append(&mut pre_warnings);
-            let super::imports::AuthorsCollected {
-                collection,
-                summary,
-                fonts,
-                ..
-            } = collect_styles_cached(
-                &document,
-                &base_url,
-                &mut loader,
-                options,
-                &media_context.clone(),
-                csp.as_ref(),
-                shared_css_cache.as_ref(),
-                &mut style_warnings,
-            )?;
-            (Arc::new(collection), summary, fonts)
-        }
-    };
+    let cascade =
+        super::resources_cascade::build_cascade_pool(super::resources_cascade::CascadePoolInput {
+            reusable: reusable_stylesheets,
+            document: &document,
+            base_url: &base_url,
+            loader: &mut loader,
+            options,
+            media_context: &media_context,
+            csp: csp.as_ref(),
+            shared_css_cache: shared_css_cache.as_ref(),
+            pre_warnings: std::mem::take(&mut pre_warnings),
+            post_sheet_sig,
+        })?;
+    let super::resources_cascade::CascadePool {
+        collection: stylesheet_collection,
+        summary: style_summary,
+        fonts: font_faces,
+        warnings: style_warnings,
+    } = cascade;
     let collect_done = Instant::now();
 
-    // Inline `<svg>` elements become synthetic `<img>` data URLs after scripts (so DOM
-    // mutations are honored) and before style resolution/layout; the existing SVG image
-    // pipeline then supplies intrinsic size, caps and warnings.
-    // Render-glue fast path: with no executed scripts the DOM is exactly what the parser
-    // produced, so an inline <svg> can only exist if the source markup contains "<svg".
-    // Skipping the full 30k-node scan is output-identical (bench document: no scripts/svg).
-    // Take the pre-script style cache before the inline-SVG pass. Replacing one
-    // `<svg>` with a synthetic `<img>` changes the DOM signature, which used to
-    // invalidate every pre-script style and force a second full cascade. The styles
-    // are still valid for every untouched node: only the synthetic elements (and
-    // whatever the invalidation map says a tag change can restyle) need resolving.
+    // Inline `<svg>` elements become synthetic `<img>` data URLs before style
+    // resolution/layout (fast path: no scripts and no "<svg" in source = no scan).
+    // The pre-script style cache is taken first: only synthetic elements (and
+    // their invalidation-map restyle surface) need resolving after a replacement.
     let cached_entry = cached_post_styles
         .lock()
         .unwrap_or_else(|p| p.into_inner())
@@ -139,12 +122,6 @@ pub(crate) fn run_resource_stage<'a>(
     });
     let shadow_dirty = document.has_shadow_roots();
 
-    // Inline `<svg>` elements become synthetic `<img>` data URLs after scripts (so DOM
-    // mutations are honored) and before style resolution/layout; the existing SVG image
-    // pipeline then supplies intrinsic size, caps and warnings.
-    // Render-glue fast path: with no executed scripts the DOM is exactly what the parser
-    // produced, so an inline <svg> can only exist if the source markup contains "<svg".
-    // Skipping the full 30k-node scan is output-identical (bench document: no scripts/svg).
     let inline_svg_report = if scripts_executed == 0 && !source_mentions_svg {
         inline_svg::InlineSvgReport::default()
     } else {
