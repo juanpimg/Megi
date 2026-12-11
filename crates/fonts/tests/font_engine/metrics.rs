@@ -136,3 +136,48 @@ fn measure_text_glyph_cache_preserves_widths_across_calls_and_databases() {
         .expect("regular measurement");
     assert!(bold > regular, "bold {bold} vs regular {regular}");
 }
+
+#[test]
+fn last_fallback_chain_cache_does_not_leak_between_inputs() {
+    let db = fixture_db();
+    let text = "Waffle fi AV 0123";
+    let a = db
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, text)
+        .expect("regular");
+    let bold = db
+        .measure_text(&["DejaVu Sans"], 700, FontStyle::Normal, 16.0, text)
+        .expect("bold");
+    // Returning to the first input must not reuse the bold chain.
+    let again = db
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, text)
+        .expect("regular again");
+    assert_eq!(a.to_bits(), again.to_bits());
+
+    // A different family list must resolve independently of the cached one.
+    let alias = db
+        .measure_text(
+            &["DejaVu Sans", "sans-serif"],
+            400,
+            FontStyle::Normal,
+            16.0,
+            text,
+        )
+        .expect("alias");
+    let mut fresh = fixture_db();
+    fresh.set_allow_system_fallback(false);
+    let alias_ref = fresh
+        .measure_text(
+            &["DejaVu Sans", "sans-serif"],
+            400,
+            FontStyle::Normal,
+            16.0,
+            text,
+        )
+        .expect("alias reference");
+    assert_eq!(alias.to_bits(), alias_ref.to_bits());
+    assert_ne!(
+        bold.to_bits(),
+        a.to_bits(),
+        "weight must select a different face"
+    );
+}

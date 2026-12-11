@@ -823,6 +823,33 @@ Queda como siguiente palanca el resto del deflate (búsqueda LZ77 e inserción d
 cada posición, inherentes al formato) y, sobre todo, sharing CSS (~370 ms) y
 layout (~607 ms) de IANA.
 
+### Ronda 28: cadenas de fallback de fuentes sin clonar ni re-indexar
+
+El perfil de las celdas de IANA mostró 5.111 fallos de la caché de avances
+(41 ms de shaping) y ~50k mediciones de palabras. Cada medición clonaba el
+`Vec<Font>` de la cadena de fallback (Strings de nombres por cara) y construía
+la clave de la caché general, que **asigna un `Vec<String>` con cada familia en
+minúsculas** y la hashea:
+
+- La cadena se conserva como `Arc<Vec<Font>>`; ya no se clona por medición.
+  Shaping 41,1 → **32,8 ms**.
+- `FontDatabase::last_chain_match`: compara la lista de familias entrante con la
+  última cadena (`eq_ignore_ascii_case`, sin asignar ni hashear). Shaping
+  32,8 → **29,3 ms**; collect de celdas 144,8 → **140,2 ms**.
+- La caché se reinicia en `new()`/`clone()` y cubre familia+peso+estilo; un test
+  nuevo alterna familia/peso y compara contra una base fresca.
+
+| Corpus 100 páginas (A/B pareado) | Antes | Ahora |
+|---|---:|---:|
+| total (mediana) | 202,6 ms | **195,9 ms** |
+| delta pareado (mediana) | — | **−2,1 ms** |
+| md5 | — | **0/100** |
+
+IANA conserva `455245a1c68a183787fe5f8040a0a4e7` y tokio
+`ab8c68e22a29a615ceeaaff299433e0f`. El efecto en el corpus es pequeño porque
+solo las páginas con mucho texto único pagan los fallos de shaping; en IANA el
+coste de shaping de las celdas baja un 29%.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

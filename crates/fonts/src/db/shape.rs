@@ -5,6 +5,33 @@ use super::*;
 use super::shape_metrics::{cached_glyph_metric, cached_notdef_metric};
 
 impl FontDatabase {
+    /// Returns the last fallback chain when the family list, weight and style match.
+    ///
+    /// The comparison is allocation-free; the general fallback cache key lowercases
+    /// and allocates every family name, which dominated unique-word measurement.
+    fn last_chain_match(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+    ) -> Option<Arc<Vec<Font>>> {
+        let last = self
+            .last_chain
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let entry = last.as_ref()?;
+        if entry.weight != weight || entry.style != style || entry.families.len() != families.len()
+        {
+            return None;
+        }
+        entry
+            .families
+            .iter()
+            .zip(families)
+            .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
+            .then(|| Arc::clone(&entry.chain))
+    }
+
     /// Rendering-facing font resolution: an unknown explicit family must fall back to the
     /// bundled default face instead of failing the whole text run (issue #1976). The strict
     /// [`FontDatabase::font`] contract is unchanged for API callers that ask for a named face.
@@ -203,13 +230,28 @@ impl FontDatabase {
     ) -> Result<f32, FontError> {
         Font::validate_size(size_px)?;
         // Reuse the cached chain whenever possible: its first face is the primary,
-        // so resolving the family list again per word is redundant.
-        let chain = match self.cached_fallback_chain(families, weight, style) {
-            Some(chain) => (*chain).clone(),
-            None => {
-                let primary = self.font(families, weight, style, Stretch::Normal)?;
-                self.fallback_chain(families, weight, style, primary)
-            }
+        // so resolving the family list again per word is redundant. Keep the `Arc`:
+        // cloning the `Vec<Font>` copied every face's name strings on each miss.
+        let chain = if let Some(chain) = self.last_chain_match(families, weight, style) {
+            chain
+        } else {
+            let chain = match self.cached_fallback_chain(families, weight, style) {
+                Some(chain) => chain,
+                None => {
+                    let primary = self.font(families, weight, style, Stretch::Normal)?;
+                    Arc::new(self.fallback_chain(families, weight, style, primary))
+                }
+            };
+            *self
+                .last_chain
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(LastFallbackChain {
+                families: families.iter().map(|family| (*family).to_owned()).collect(),
+                weight,
+                style,
+                chain: Arc::clone(&chain),
+            });
+            chain
         };
         // Cache glyph id and advance per face and character: parsing the sfnt bytes
         // dominated repeated measurement of unique table-cell words (#1899).
@@ -235,7 +277,7 @@ impl FontDatabase {
                 continue;
             }
             let mut found = None;
-            for font in &chain {
+            for font in chain.iter() {
                 if !font.covers_codepoint(ch) {
                     continue;
                 }
@@ -247,7 +289,7 @@ impl FontDatabase {
             if let Some(hit) = found {
                 resolved.insert(ch, hit);
             } else if let Some((font, gid)) =
-                self.find_fallback_face_for_char(ch, &chain, weight, style)
+                self.find_fallback_face_for_char(ch, chain.as_slice(), weight, style)
             {
                 let advance = cached_glyph_metric(&mut cache, &font, ch)
                     .map(|(_, advance)| advance)
@@ -328,7 +370,7 @@ impl FontDatabase {
                         }
                     }
                     if let Some((font, _)) =
-                        self.find_fallback_face_for_char(ch, &chain, weight, style)
+                        self.find_fallback_face_for_char(ch, chain.as_slice(), weight, style)
                     {
                         let index = chain.len();
                         fonts.push(font.info().clone());
