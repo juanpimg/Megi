@@ -160,7 +160,7 @@ pub(super) fn handle_provider_api(
 
 fn read_cookie(state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
     let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(g) = st.cookie_get.clone() {
         let url = st.url.clone();
         drop(st);
@@ -218,7 +218,7 @@ fn write_cookie(arg: Option<&Value>, state: &Arc<Mutex<NativeHostState>>, heap: 
     let v = arg.map_or_else(String::new, |x| x.format(heap));
     let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
     st.cookies = upsert_cookie(&st.cookies, &v);
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(s) = st.cookie_set.clone() {
         let url = st.url.clone();
         drop(st);
@@ -255,7 +255,7 @@ fn build_computed_style(
         return Value::Obj(obj);
     };
     let mut pairs: Vec<(String, String)> = Vec::new();
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(p) = state
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -265,7 +265,7 @@ fn build_computed_style(
         let d = doc.lock().unwrap_or_else(PoisonError::into_inner);
         pairs = p(&d, nid);
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = state;
     if pairs.is_empty()
         && let Some(raw) = doc
@@ -320,7 +320,7 @@ fn rect_tuple(
     doc: &Arc<Mutex<Document>>,
     heap: &Heap,
 ) -> (f64, f64, f64, f64) {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(nid) = node_from(this_val, heap)
         && let Some(p) = state
             .lock()
@@ -338,7 +338,7 @@ fn rect_tuple(
             );
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (this_val, state, doc, heap);
     (0.0, 0.0, 0.0, 0.0)
 }
@@ -369,7 +369,7 @@ fn bounding_rect(
 
 fn read_viewport(id: u16, state: &Arc<Mutex<NativeHostState>>) -> Value {
     let st = state.lock().unwrap_or_else(PoisonError::into_inner);
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(vp) = st.viewport.clone() {
         let scroll = st.scroll;
         drop(st);
@@ -401,14 +401,14 @@ fn read_viewport(id: u16, state: &Arc<Mutex<NativeHostState>>) -> Value {
 
 fn match_media(arg: Option<&Value>, state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
     let query = arg.map_or_else(String::new, |v| v.format(heap));
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     let matches = state
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .media
         .clone()
         .is_some_and(|p| p(&query));
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let matches = {
         let _ = state;
         false

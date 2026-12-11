@@ -401,6 +401,7 @@ impl JsRuntime {
                     sample_rate: src.sample_rate,
                     channels: src.channels,
                     pcm: src.pcm.clone(),
+                    buffered: src.buffered.clone(),
                 },
             );
         }

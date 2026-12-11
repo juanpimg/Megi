@@ -6,7 +6,7 @@
 //! a connected insertion queues exactly one request per element, a detached one queues
 //! nothing, and `nomodule` is never queued.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

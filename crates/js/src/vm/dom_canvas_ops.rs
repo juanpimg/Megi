@@ -2,12 +2,12 @@
 //!
 //! Split from `dom_net_canvas.rs`/`dom_providers.rs` (AGENTS.md §4).
 
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 use std::sync::PoisonError;
 use std::sync::{Arc, Mutex};
 
 use super::Vm;
-#[cfg_attr(not(any(feature = "js", feature = "native-vm")), allow(unused_imports))]
+#[cfg_attr(not(feature = "native-vm"), allow(unused_imports))]
 use super::dom_host_state::{NativeHostState, node_from, prop_by_name};
 use super::dom_interfaces::throw_named;
 use super::heap::Heap;
@@ -61,7 +61,7 @@ pub(super) fn handle_canvas_op(
     state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let (Some(nid), Value::Obj(oid)) = (node_from(this_val, heap), this_val) {
         let line_w = prop_by_name(oid, "lineWidth", heap).map_or(1.0, |v| v.to_f64(heap));
         let farg = |i: usize| args.get(i).map_or(0.0, |v| v.to_f64(heap));
@@ -246,17 +246,14 @@ pub(super) fn handle_canvas_op(
             }
         });
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (id, this_val, args, state, heap);
     Value::Undefined
 }
 
 /// `CanvasRenderingContext2D.getImageData(x, y, w, h)` (WHATWG HTML §4.12.5.1.3):
 /// returns an `ImageData`-shaped object over the surface's RGBA pixels.
-#[cfg_attr(
-    not(any(feature = "js", feature = "native-vm")),
-    allow(unused_mut, unused_variables)
-)]
+#[cfg_attr(not(feature = "native-vm"), allow(unused_mut, unused_variables))]
 pub(super) fn get_image_data(
     this_val: Value,
     args: &[Value],
@@ -287,7 +284,7 @@ pub(super) fn get_image_data(
     };
     // (pixels, sub-width, sub-height, offset-x, offset-y) of the overlap.
     let mut overlap: Option<(Vec<u8>, u32, u32, usize, usize)> = None;
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
         st.canvas_store.with_surface_mut(nid, |surface| {

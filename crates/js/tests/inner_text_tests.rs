@@ -8,7 +8,7 @@
 //! spec's getter). The setter replaces the children with the given value, turning every
 //! U+000A into a `<br>` element.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 

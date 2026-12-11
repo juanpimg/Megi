@@ -131,7 +131,7 @@ pub(crate) fn ensure_child_frame(
         )
     } else if let Some(src) = element.get_attribute("src") {
         let loader = {
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             {
                 state
                     .lock()
@@ -139,7 +139,7 @@ pub(crate) fn ensure_child_frame(
                     .frame_loader
                     .clone()
             }
-            #[cfg(not(any(feature = "js", feature = "native-vm")))]
+            #[cfg(not(feature = "native-vm"))]
             {
                 None
             }
@@ -147,7 +147,7 @@ pub(crate) fn ensure_child_frame(
         // The render loader expects an absolute URL: resolve like the Boa
         // frame bridge did (host.resolve_url against the document URL).
         let resolved_src = {
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             {
                 let base = state
                     .lock()
@@ -156,7 +156,7 @@ pub(crate) fn ensure_child_frame(
                     .clone();
                 crate::host::resolve_url_against(&base, &src)
             }
-            #[cfg(not(any(feature = "js", feature = "native-vm")))]
+            #[cfg(not(feature = "native-vm"))]
             {
                 src.to_owned()
             }

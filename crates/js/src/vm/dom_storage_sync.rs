@@ -11,7 +11,7 @@ pub(super) fn sync_storage_before(
     target: &mut HashMap<String, String>,
     state: &Arc<Mutex<NativeHostState>>,
 ) {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
         let already = if is_local {
@@ -40,7 +40,7 @@ pub(super) fn sync_storage_before(
             }
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (is_local, target, state);
 }
 
@@ -49,7 +49,7 @@ pub(super) fn sync_storage_after(
     map: &HashMap<String, String>,
     state: &Arc<Mutex<NativeHostState>>,
 ) {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         if !matches!(id, 353..=355 | 358..=360) {
             return;
@@ -71,6 +71,6 @@ pub(super) fn sync_storage_after(
             save_fn(kind, &pairs);
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (id, map, state);
 }

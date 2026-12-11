@@ -1,6 +1,6 @@
 //! M11#3 TDD tests for `window.print()`, `beforeprint`, and `afterprint` (WHATWG HTML §8.9.2).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

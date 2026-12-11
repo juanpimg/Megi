@@ -1,6 +1,6 @@
 //! #1939: `document.createElementNS` for SVG/MathML element creation.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

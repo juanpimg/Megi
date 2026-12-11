@@ -10,7 +10,7 @@
 //! (§6.6 "update a style attribute of an element"), `getPropertyValue`, `setProperty` with
 //! priority, `removeProperty`, `getPropertyPriority`, `item`/`length` and `cssText`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

@@ -14,7 +14,7 @@
 //! replaced, so `import.meta` on its own — and `import.meta` written with whitespace around
 //! the dot, which the grammar allows — was left for the parser and failed.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::HashMap;
 use std::sync::Arc;

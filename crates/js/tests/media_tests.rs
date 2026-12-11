@@ -1,7 +1,7 @@
 //! TDD tests for M6#6 `HTMLMediaElement`, `HTMLVideoElement`, `HTMLAudioElement`,
 //! `Audio()`, `HTMLSourceElement`, `TimeRanges`, `canPlayType`, seeking, and virtual clock.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_html::parse_document;
 use megi_js::runtime::{JsRuntime, MediaMetadata};

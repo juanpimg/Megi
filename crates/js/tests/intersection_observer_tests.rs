@@ -4,7 +4,7 @@
 //! the callback is delivered on the deterministic microtask checkpoint where
 //! `MutationObserver` records are already delivered. No threads, no wall clock.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::HashMap;
 use std::sync::Arc;

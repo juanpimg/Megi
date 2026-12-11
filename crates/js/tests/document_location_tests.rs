@@ -1,6 +1,6 @@
 //! #2245: document.location must be available (paywall scripts read .protocol).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

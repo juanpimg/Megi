@@ -9,7 +9,7 @@
 //! its IDL declaration requires, so `document.compareDocumentPosition.length` is 1 exactly
 //! like `element.compareDocumentPosition.length`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

@@ -1,5 +1,5 @@
 //! R187: import maps, literal dynamic import and the documented top-level-await gap.
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

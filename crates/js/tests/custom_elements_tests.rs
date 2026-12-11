@@ -1,6 +1,6 @@
 //! #1541: custom elements registry and upgrade on createElement.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

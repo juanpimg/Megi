@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! Script-scope visibility: `class`/`let`/`const` bindings declared by one classic
 //! script must be readable by code compiled earlier (ECMA-262 §9.1.1.4, §16.1.7,

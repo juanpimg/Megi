@@ -430,7 +430,7 @@ fn call_node(
                     object.proto = Some(proto);
                 }
                 super::dom_upgrade::queue_connected(&doc, &roots, host_state);
-                #[cfg(any(feature = "js", feature = "native-vm"))]
+                #[cfg(feature = "native-vm")]
                 if let Some(el) = doc.try_node(cid).and_then(|n| n.as_element())
                     && el.local_name.eq_ignore_ascii_case("script")
                     && el.get_attribute("nomodule").is_none()
@@ -459,7 +459,7 @@ fn call_node(
                         });
                 }
             }
-            #[cfg(not(any(feature = "js", feature = "native-vm")))]
+            #[cfg(not(feature = "native-vm"))]
             let _ = host_state;
             child_val
         }

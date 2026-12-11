@@ -91,7 +91,7 @@ pub(super) fn handle_xhr_method(
             }
         }
         407 => {
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             {
                 let (prov, entry) = {
                     let st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -193,7 +193,7 @@ pub(super) fn create_websocket(
     vm.heap.set_prop(obj, uk, Value::Str(uv));
     let rk = vm.heap.intern("readyState");
     vm.heap.set_prop(obj, rk, Value::Int(0));
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let (prov, under_cap, limit) = {
             let st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -235,7 +235,7 @@ pub(super) fn create_websocket(
             }
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = state;
     for (name, fid) in [("send", 411_u16), ("close", 412)] {
         let pk = vm.heap.intern(name);
@@ -251,7 +251,7 @@ pub(super) fn handle_ws_method(
     state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Value::Obj(oid) = this_val
         && let Some(sid_v) = prop_by_name(oid, "__ws", heap)
     {
@@ -277,7 +277,7 @@ pub(super) fn handle_ws_method(
             heap.set_prop(oid, rk, Value::Int(3));
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (id, this_val, args, state, heap);
     Value::Undefined
 }

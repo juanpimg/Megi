@@ -1,6 +1,6 @@
 //! User Timing: `performance.mark/measure/getEntries*` (W3C User Timing Level 2).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

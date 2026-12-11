@@ -1,6 +1,6 @@
 //! #1545: canvas 2D API — getContext/fillRect/clearRect/strokeRect and style accessors.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

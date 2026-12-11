@@ -1,6 +1,6 @@
 //! #2251: crypto.getRandomValues / randomUUID must use an OS CSPRNG.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

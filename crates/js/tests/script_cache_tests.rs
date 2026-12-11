@@ -25,13 +25,15 @@ fn evaluating_the_same_source_twice_reuses_the_parsed_script() {
 }
 
 #[test]
-fn a_different_source_name_does_not_share_the_entry() {
+fn the_same_source_shares_the_entry_regardless_of_name() {
+    // The native compiled-script cache keys on source text (chunks do
+    // not embed the realm name), unlike the former Boa (name, source) key.
     let mut runtime = JsRuntime::new().expect("runtime");
     let source = "globalThis.cache_runs = (globalThis.cache_runs || 0) + 1;";
     runtime.eval(source, "one.js").expect("first name");
     runtime.eval(source, "two.js").expect("second name");
-    assert_eq!(runtime.script_parses(), 2);
-    assert_eq!(runtime.script_cache_hits(), 0);
+    assert_eq!(runtime.script_parses(), 1);
+    assert_eq!(runtime.script_cache_hits(), 1);
 }
 
 #[test]

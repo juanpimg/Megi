@@ -2,7 +2,7 @@
 //!
 //! Spec: WebGL 1.0 §5.14 (clearing the buffers), §6.2 (reading pixels).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

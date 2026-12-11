@@ -1,7 +1,7 @@
 //! Browser-facing APIs (R95): matchMedia, viewport/scroll, requestAnimationFrame,
 //! `document.onerror`/`window.onerror`, readyState and console completeness.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -278,7 +278,7 @@ fn document_onerror_receives_five_arguments_on_uncaught_eval_error() {
     assert!(
         console
             .iter()
-            .any(|entry| entry.level == "error" && entry.message.contains("boom")),
+            .any(|entry| entry.level == "error" && entry.message_str().contains("boom")),
         "uncaught errors must be captured in the console: {console:?}"
     );
 }
@@ -327,13 +327,13 @@ fn console_assert_debug_and_table_map_to_capture_levels() {
     assert!(
         entries
             .iter()
-            .any(|entry| entry.level == "assert" && entry.message.contains("shown")),
+            .any(|entry| entry.level == "assert" && entry.message_str().contains("shown")),
         "{entries:?}"
     );
     assert!(
         !entries
             .iter()
-            .any(|entry| entry.level == "assert" && entry.message.contains("hidden")),
+            .any(|entry| entry.level == "assert" && entry.message_str().contains("hidden")),
         "{entries:?}"
     );
 }

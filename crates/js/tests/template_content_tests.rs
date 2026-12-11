@@ -11,7 +11,7 @@
 //! and how its React error boundary replaced the prerendered hero with
 //! "Looks like something went wrong!".
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

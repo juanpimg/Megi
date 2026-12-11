@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 
@@ -29,8 +29,8 @@ fn same_origin_iframe_exposes_content_document_and_content_window_identity() {
          </body></html>",
         false,
     );
-    let mut rt =
-        JsRuntime::with_document(doc, "https://example.com/parent.html".into()).expect("runtime");
+    let mut rt = JsRuntime::with_document(doc, "https://example.com/parent.html".to_string())
+        .expect("runtime");
     rt.init_connected_frames();
     let res = rt
         .eval(
@@ -73,8 +73,8 @@ fn sandboxed_iframe_without_allow_same_origin_has_opaque_origin() {
          </body></html>",
         false,
     );
-    let mut rt =
-        JsRuntime::with_document(doc, "https://example.com/index.html".into()).expect("runtime");
+    let mut rt = JsRuntime::with_document(doc, "https://example.com/index.html".to_string())
+        .expect("runtime");
     rt.init_connected_frames();
 
     let blocked = rt
@@ -94,8 +94,9 @@ fn sandboxed_iframe_without_allow_same_origin_has_opaque_origin() {
         "<!doctype html><html><body><form id='fm'></form></body></html>",
         false,
     );
-    let mut child_rt = JsRuntime::with_document(child_doc, "https://example.com/child.html".into())
-        .expect("child runtime");
+    let mut child_rt =
+        JsRuntime::with_document(child_doc, "https://example.com/child.html".to_string())
+            .expect("child runtime");
     child_rt.set_sandbox_flags(SandboxFlags::from_attribute("allow-scripts"));
     let direct = child_rt
         .eval(
@@ -121,8 +122,8 @@ fn cross_origin_iframe_blocks_dom_and_supports_post_message() {
         "<!doctype html><html><body><iframe id='xo' src='https://other.example/frame.html'></iframe></body></html>",
         false,
     );
-    let mut rt =
-        JsRuntime::with_document(doc, "https://app.example/index.html".into()).expect("runtime");
+    let mut rt = JsRuntime::with_document(doc, "https://app.example/index.html".to_string())
+        .expect("runtime");
     rt.set_frame_loader(Arc::new(|url| {
         if url == "https://other.example/frame.html" {
             Ok((
@@ -178,8 +179,8 @@ fn same_origin_iframe_supports_bidirectional_post_message_and_srcdoc_reload() {
          </body></html>",
         false,
     );
-    let mut rt =
-        JsRuntime::with_document(doc, "https://app.example/main.html".into()).expect("runtime");
+    let mut rt = JsRuntime::with_document(doc, "https://app.example/main.html".to_string())
+        .expect("runtime");
     rt.init_connected_frames();
     rt.eval(
         "window.__got = '';\

@@ -28,7 +28,7 @@ fn decode_with_provider(
     bytes: &[u8],
     mime: &str,
 ) -> Option<Result<DecodedView, String>> {
-    #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let provider = {
             let st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -55,7 +55,7 @@ fn decode_with_provider(
             }
         }))
     }
-    #[cfg(not(all(not(feature = "js"), feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         let _ = (state, bytes, mime);
         None

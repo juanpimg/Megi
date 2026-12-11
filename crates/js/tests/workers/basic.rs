@@ -129,7 +129,7 @@ fn worker_reply_handler_exception_is_reported_to_the_page() {
     assert!(
         console
             .iter()
-            .any(|entry| entry.level == "error" && entry.message.contains("reply boom")),
+            .any(|entry| entry.level == "error" && entry.message_str().contains("reply boom")),
         "the reply handler exception must be reported: {console:?}"
     );
     let _ = runtime.eval("__reported", "t").unwrap();

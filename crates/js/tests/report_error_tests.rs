@@ -35,9 +35,9 @@ fn report_error_reports_and_returns_undefined() {
     assert_eq!(entries.len(), 1, "one entry: {entries:?}");
     assert_eq!(entries[0].level, "error");
     assert!(
-        entries[0].message.contains("boom"),
+        entries[0].message_str().contains("boom"),
         "message keeps the reported exception: {}",
-        entries[0].message
+        entries[0].message_str()
     );
 }
 

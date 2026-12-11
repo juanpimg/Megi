@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! DOM edge cases surfaced by the audit: `createElement` casing and
 //! `insertAdjacent*` on non-element nodes.

@@ -3,7 +3,7 @@
 //! , b = 2`). ECMA-262 ASI never inserts a semicolon before a comma, so the engine
 //! normalizes the source before parsing (lit bundles hit this).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

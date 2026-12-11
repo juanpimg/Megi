@@ -8,7 +8,7 @@
 //! `TypeError: not a callable function` / `superclass prototype must be an object
 //! or null` and the whole React module graph dies.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

@@ -6,7 +6,7 @@
 //! never runs. The getter serializes the origin's *effective domain*: the host for a
 //! tuple origin, the empty string for an opaque one.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

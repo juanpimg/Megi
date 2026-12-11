@@ -33,7 +33,7 @@ fn io_rect_obj(vm: &mut Vm, rect: (f64, f64, f64, f64)) -> Value {
     Value::Obj(obj)
 }
 
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 fn io_target_rect(
     provider: &Option<crate::providers::LayoutProvider>,
     doc: &Document,
@@ -51,7 +51,7 @@ fn io_target_rect(
 
 /// Computes the delivery entry for one registration, updating its delivery
 /// state. `None` means nothing changed since the last delivery.
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 fn io_poll_one(
     vm: &mut Vm,
     doc: &Document,
@@ -246,7 +246,7 @@ pub(super) fn handle_io_api(
             };
             vm.heap.set_prop(obj, rk, root_val);
 
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -282,7 +282,7 @@ pub(super) fn handle_io_api(
                 Some(Value::Func(f)) => f,
                 _ => return Value::Undefined,
             };
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             {
                 let config = {
                     let st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -313,7 +313,7 @@ pub(super) fn handle_io_api(
                 return Value::Undefined;
             };
             if let Some(target) = args.first().and_then(|v| node_from(*v, &vm.heap)) {
-                #[cfg(any(feature = "js", feature = "native-vm"))]
+                #[cfg(feature = "native-vm")]
                 state
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
@@ -326,7 +326,7 @@ pub(super) fn handle_io_api(
             let Value::Obj(observer) = this_val else {
                 return Value::Undefined;
             };
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -349,7 +349,7 @@ pub(super) fn handle_io_api(
 /// Polls registrations (all, or one observer) and returns entry values per
 /// observer, marking them delivered. Used by both checkpoint delivery and
 /// takeRecords().
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 fn poll_intersection_observer(
     vm: &mut Vm,
     doc: &Arc<Mutex<Document>>,
@@ -399,7 +399,7 @@ pub(super) fn poll_and_queue_intersection(
     doc: &Arc<Mutex<Document>>,
     state: &Arc<Mutex<NativeHostState>>,
 ) -> usize {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let (layout, viewport, node_proto, now_ms) = {
             let st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -449,7 +449,7 @@ pub(super) fn poll_and_queue_intersection(
         }
         queued
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         let _ = (vm, doc, state);
         0

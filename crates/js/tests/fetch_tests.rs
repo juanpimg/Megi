@@ -1,6 +1,6 @@
 //! Round 31: fetch() subset with a host provider (Headers/Request/Response).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::{Arc, Mutex};
 

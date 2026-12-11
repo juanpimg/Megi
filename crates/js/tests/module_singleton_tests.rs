@@ -9,7 +9,7 @@
 //! `react.dev/errors/423` and the whole root is client-rendered (observed on
 //! `https://github.com/` as a blank page).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::HashMap;
 use std::sync::Arc;

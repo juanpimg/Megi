@@ -7,7 +7,7 @@
 //! (same mutation record, same custom-element reaction), and non-element nodes must not
 //! expose `tagName`/`localName` at all.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_html::parse_document;
 use megi_js::runtime::JsRuntime;

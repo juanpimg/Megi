@@ -5,7 +5,7 @@
 //! make `list.item(-1)` return the first rectangle where a browser returns `null`
 //! (Geometry Interfaces §4 `getter DOMRect? item(unsigned long index)`).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 

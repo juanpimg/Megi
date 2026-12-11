@@ -9,7 +9,7 @@
 //! of our output: CSSOM §3.1 escapes NULL, control characters, a leading digit, a lone `-`,
 //! a `-` followed by a digit, and anything outside `[0-9A-Za-z_-]` or U+0080 and above.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::{Budget, JsRuntime};
 

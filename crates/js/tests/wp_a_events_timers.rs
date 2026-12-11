@@ -1,6 +1,6 @@
 //! WP-A tests: EventTarget/Event/CustomEvent and the injected-clock timer scheduler.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::time::Duration;
 

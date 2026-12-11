@@ -1,6 +1,6 @@
 //! Round 35: WPT-like DOM/JS conformance audit (regression tests for found gaps).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 

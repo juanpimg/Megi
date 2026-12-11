@@ -17,10 +17,10 @@ use super::{Vm, VmError};
 
 /// Gap APIs prelude halves (URL, streams, fetch, Intl subsets), shared
 /// verbatim with the former Boa realm install path.
-const GAP_PRELUDE_A: &str = include_str!("../runtime/gap_apis/prelude_a.js");
-const GAP_PRELUDE_B: &str = include_str!("../runtime/gap_apis/prelude_b.js");
-const MEDIA_PRELUDE: &str = include_str!("../runtime/media/media_prelude.js");
-const MSE_PRELUDE: &str = include_str!("../runtime/media/mse_prelude.js");
+const GAP_PRELUDE_A: &str = include_str!("preludes/prelude_a.js");
+const GAP_PRELUDE_B: &str = include_str!("preludes/prelude_b.js");
+const MEDIA_PRELUDE: &str = include_str!("preludes/media_prelude.js");
+const MSE_PRELUDE: &str = include_str!("preludes/mse_prelude.js");
 
 /// Self-contained, `boa_engine`-free JS runtime bound to a `megi_core::Document`.
 pub struct DomRuntime {
@@ -206,6 +206,12 @@ impl DomRuntime {
                 vm.heap.set_proto(tag_proto, proto);
             }
         }
+        // Prelude installation parses above must not pollute the embedder-
+        // visible script-cache accounting (parses/hits/len start at the
+        // first user script).
+        vm.stats.script_parses = 0;
+        vm.stats.script_cache_hits = 0;
+        vm.clear_script_cache();
         Self {
             vm,
             doc,

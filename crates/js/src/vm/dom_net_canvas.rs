@@ -188,7 +188,7 @@ pub(super) fn handle_net_canvas_api(
                 .map_or_else(String::new, |v| v.format(&vm.heap));
             let base_url = args.get(1).map_or_else(String::new, |v| v.format(&vm.heap));
             let base_url = if base_url.is_empty() {
-                #[cfg(any(feature = "js", feature = "native-vm"))]
+                #[cfg(feature = "native-vm")]
                 {
                     state
                         .lock()
@@ -196,7 +196,7 @@ pub(super) fn handle_net_canvas_api(
                         .url
                         .clone()
                 }
-                #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                #[cfg(not(feature = "native-vm"))]
                 {
                     base_url
                 }
@@ -204,7 +204,7 @@ pub(super) fn handle_net_canvas_api(
                 base_url
             };
             let promise = vm.new_pending_promise();
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -239,7 +239,7 @@ fn handle_webgl_op(
     state: &Arc<Mutex<NativeHostState>>,
     heap: &mut Heap,
 ) -> Value {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let Some(nid) = node_from(this_val, heap) else {
             return Value::Undefined;
@@ -315,7 +315,7 @@ fn handle_webgl_op(
             _ => {}
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (id, this_val, args, state, heap);
     Value::Undefined
 }
@@ -335,7 +335,7 @@ fn handle_get_context(
         let Some(nid) = node_from(this_val, heap) else {
             return Value::Null;
         };
-        #[cfg(any(feature = "js", feature = "native-vm"))]
+        #[cfg(feature = "native-vm")]
         {
             let (w, h) = {
                 let d = doc.lock().unwrap_or_else(PoisonError::into_inner);
@@ -405,7 +405,7 @@ fn handle_get_context(
             let key = heap.intern(name);
             heap.set_prop(context, key, Value::Int(value));
         }
-        #[cfg(any(feature = "js", feature = "native-vm"))]
+        #[cfg(feature = "native-vm")]
         {
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             if let Some(surface) = st.canvas_store.surface_for(nid, 1, 1) {
@@ -420,7 +420,7 @@ fn handle_get_context(
     let Some(nid) = node_from(this_val, heap) else {
         return Value::Null;
     };
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let (w, h) = {
             let d = doc.lock().unwrap_or_else(PoisonError::into_inner);
@@ -479,7 +479,7 @@ fn handle_get_context(
         }
         Value::Obj(obj)
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         let _ = (state, doc, nid);
         Value::Null

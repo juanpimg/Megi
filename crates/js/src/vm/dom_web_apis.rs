@@ -28,7 +28,7 @@ pub(super) fn install_web_apis(
     node_proto: ObjId,
     url: &str,
 ) -> (WebApiState, ObjId) {
-    for (name, id) in [("atob", 350_u16), ("btoa", 351)] {
+    for (name, id) in [("atob", 350_u16), ("btoa", 351), ("reportError", 1072)] {
         let k = heap.intern(name);
         heap.set_prop(global_obj, k, Value::NativeFunc(id));
     }

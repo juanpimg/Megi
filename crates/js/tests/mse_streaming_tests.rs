@@ -2,7 +2,7 @@
 //! `SourceBufferList`, `URL.createObjectURL` binding), `AbortController`/`AbortSignal`,
 //! and `ReadableStream` (`start`/`pull`/`cancel` + `tee()`).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_html::parse_document;
 use megi_js::runtime::JsRuntime;

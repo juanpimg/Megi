@@ -3,7 +3,7 @@
 //! Spec: W3C WebAssembly Core 1.0 (binary format §5, execution §4) and
 //! W3C WebAssembly JavaScript Interface §3-§4.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

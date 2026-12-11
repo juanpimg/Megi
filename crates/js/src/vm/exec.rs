@@ -55,6 +55,10 @@ pub struct VmStats {
     pub ic_misses: u64,
     pub gc_collections: u64,
     pub gc_reclaimed: u64,
+    /// Top-level parses (compiled-script cache misses).
+    pub script_parses: u64,
+    /// Compiled-script cache hits.
+    pub script_cache_hits: u64,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -168,8 +172,10 @@ impl Vm {
     /// Evaluates a top-level JS source string using lazy parsing for function bodies.
     pub fn eval(&mut self, source: &str) -> Result<Value, VmError> {
         let chunk_id = if let Some(&chunk_id) = self.compiled_scripts.get(source) {
+            self.stats.script_cache_hits += 1;
             chunk_id
         } else {
+            self.stats.script_parses += 1;
             let source_id = self.heap.push_source(source.to_owned());
             let program = parse_program(source, true)?;
             let (chunk_id, summary) = compile_program(&mut self.heap, source_id, &program)?;
@@ -208,6 +214,35 @@ impl Vm {
     /// Drains captured `console.log` lines (WTF-16 units).
     pub fn drain_console(&mut self) -> Vec<Vec<u16>> {
         std::mem::take(&mut self.console_log)
+    }
+
+    /// Drops every compiled-script cache entry (counters stay cumulative).
+    pub fn clear_script_cache(&mut self) {
+        self.compiled_scripts.clear();
+    }
+
+    /// Top-level parses so far (compiled-script cache misses).
+    #[must_use]
+    pub fn script_parses(&self) -> u64 {
+        self.stats.script_parses
+    }
+
+    /// Compiled-script cache hits so far.
+    #[must_use]
+    pub fn script_cache_hits(&self) -> u64 {
+        self.stats.script_cache_hits
+    }
+
+    /// Compiled-script cache entry count.
+    #[must_use]
+    pub fn script_cache_len(&self) -> usize {
+        self.compiled_scripts.len()
+    }
+
+    /// Compiled-script cache size estimate (cached source bytes).
+    #[must_use]
+    pub fn script_cache_bytes(&self) -> usize {
+        self.compiled_scripts.keys().map(String::len).sum()
     }
 
     /// Evaluates a dynamic script string inside the active VM frame (used by `eval()`).

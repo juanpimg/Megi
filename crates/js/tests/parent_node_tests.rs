@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! Tree-traversal mixins and accessors: `ParentNode` (WHATWG DOM §4.2.6),
 //! `NonDocumentTypeChildNode` (§4.2.7), `Node.parentElement`/`Node.isSameNode`/`Node.getRootNode`

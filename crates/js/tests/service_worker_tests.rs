@@ -4,7 +4,7 @@
 //! Registration» (scope matching), §4.5 (activation), §5.2 (fetch event) and
 //! §6.3 (origin restriction); W3C Cache API §5 (CacheStorage) / §5.4 (Cache).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::{Arc, Mutex};
 
@@ -95,7 +95,8 @@ self.addEventListener('fetch', function (event) {
 fn runtime_with_sw(source: &'static str, seen: Arc<Mutex<Vec<String>>>) -> JsRuntime {
     let calls = Arc::clone(&seen);
     let mut runtime =
-        JsRuntime::with_document(Document::new(), "https://example.test/".into()).expect("runtime");
+        JsRuntime::with_document(Document::new(), "https://example.test/".to_string())
+            .expect("runtime");
     runtime.set_fetch_provider(Arc::new(move |request| {
         calls.lock().expect("lock").push(request.url.clone());
         Ok(FetchResult {

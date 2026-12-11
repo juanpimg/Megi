@@ -1042,6 +1042,36 @@ impl Vm {
                         .collect();
                     return Value::Str(self.heap.intern_units(&units));
                 }
+                if id == 1072 {
+                    // `reportError` (WHATWG HTML §8.1.3.7.6): report the
+                    // exception through the console capture without throwing.
+                    let mut units: Vec<u16> = match args.first() {
+                        Some(Value::Str(sid)) => self.heap.get_units(*sid).to_vec(),
+                        Some(Value::Obj(oid)) => match self.heap.find_prop_name(*oid, "message") {
+                            Some(Value::Str(sid)) => self.heap.get_units(sid).to_vec(),
+                            Some(other) => other.format_units(&self.heap),
+                            None => Value::Obj(*oid).format_units(&self.heap),
+                        },
+                        Some(other) => other.format_units(&self.heap),
+                        None => Vec::new(),
+                    };
+                    let decoded = String::from_utf16_lossy(&units);
+                    if decoded.len() > 8192 {
+                        let mut end = 8192;
+                        while end > 0 && !decoded.is_char_boundary(end) {
+                            end -= 1;
+                        }
+                        units.truncate(decoded[..end].encode_utf16().count());
+                    }
+                    let mut entry: Vec<u16> = Vec::with_capacity(8 + units.len());
+                    entry.extend_from_slice(&[91, 101, 114, 114, 111, 114, 93, 32]);
+                    entry.extend_from_slice(&units);
+                    if self.console_log.len() >= 4096 {
+                        self.console_log.remove(0);
+                    }
+                    self.console_log.push(entry);
+                    return Value::Undefined;
+                }
                 if id == 350 || id == 351 {
                     // WebIDL DOMString conversion: ToString (invokes custom
                     // `toString` hooks, ECMA-262 §7.1.17).

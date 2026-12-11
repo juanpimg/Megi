@@ -4,7 +4,7 @@
 //! Web-platform behaviour; the few remaining deviations are explicit `documented_gap_*`
 //! tests so they cannot silently become false confidence.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

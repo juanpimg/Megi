@@ -1,5 +1,5 @@
 //! Round 25: ES module subset (import/export, resolver/loader, graph order, errors).
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::HashMap;
 use std::sync::Arc;

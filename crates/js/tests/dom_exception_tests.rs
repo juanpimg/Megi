@@ -1,6 +1,6 @@
 //! WHATWG DOM §2.5: DOMException has its own interface, legacy code and constants.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

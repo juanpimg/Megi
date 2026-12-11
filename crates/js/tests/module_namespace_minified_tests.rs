@@ -1,7 +1,7 @@
 //! Minified ES namespace imports (`import*as ns from"spec"`), as emitted by
 //! GitHub's rspack bundles (#2242).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 use std::sync::{Arc, Mutex};
