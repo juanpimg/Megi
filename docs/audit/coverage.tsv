@@ -4883,8 +4883,8 @@ crates/js/src/vm/dom_frame_bridge.rs	440	src	F2	opencode-agent	2026-12-10	covere
 crates/js/src/vm/dom_frame_proxies.rs	174	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_history.rs	143	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_host_state.rs	497	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_interface_api.rs	497	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_interfaces.rs	496	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_interface_api.rs	491	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_interfaces.rs	500	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_intersection.rs	84	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_intersection_poll.rs	457	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_media.rs	464	src	F2	opencode-agent	2026-12-10	covered		
@@ -4894,7 +4894,7 @@ crates/js/src/vm/dom_mse_api.rs	272	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_mse_store.rs	203	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_net_canvas.rs	487	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_node_extras.rs	108	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_node_ops.rs	429	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_node_ops.rs	479	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_observers.rs	464	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_providers.rs	432	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_runtime.rs	491	src	F2	opencode-agent	2026-12-10	covered		
@@ -5064,7 +5064,7 @@ crates/js/tests/native_vm_control_flow_tests.rs	141	test	F1	opencode-agent	2026-
 crates/js/tests/native_vm_dom_runtime_tests.rs	128	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_es6_tests.rs	119	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_full_parity_tests.rs	265	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_replace_boa_tests.rs	246	test	F1	opencode-agent	2026-12-10	covered		
+crates/js/tests/native_vm_replace_boa_tests.rs	248	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
