@@ -17,6 +17,7 @@ use std::time::Duration;
 use megi_render::{RenderOptions, Viewport, render_url};
 
 /// How long the stylesheet endpoint stalls, so the acquisition window is observable.
+#[cfg_attr(not(feature = "js"), allow(dead_code))] // stall tests are js-gated
 const STALL: Duration = Duration::from_millis(250);
 
 /// 1x1 transparent PNG (the same literal the background-prefetch test serves).

@@ -14,7 +14,11 @@ use super::styles::document_csp;
 use crate::{RenderError, ScriptingMode};
 use crate::{frames, scripts, stylesheets};
 
-#[allow(unused_variables)] // input fields are threaded unchanged to the next stage
+#[allow(unused_variables)]
+// input fields are threaded unchanged to the next stage
+// Without `js` the execution block is cfg'd out, so `document`/`loader` and the
+// phase timers are never mutated.
+#[cfg_attr(not(feature = "js"), allow(unused_mut))]
 /// Pre-script styles, bounded JS evaluation and event-loop stage.
 pub(crate) fn run_script_stage<'a>(
     input: ParsedDocumentInput<'a>,
@@ -135,7 +139,8 @@ pub(crate) fn run_script_stage<'a>(
                 .to_owned(),
         );
     }
-    if script_requested && cfg!(feature = "js") {
+    #[cfg(feature = "js")]
+    if script_requested {
         let image_limits = crate::images::ImageLimits {
             max_images: options.max_images,
             max_inline_svgs: options.max_inline_svgs,

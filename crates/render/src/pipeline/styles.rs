@@ -209,6 +209,7 @@ pub(crate) fn layout_snapshot_with_sizes(
 
 /// Resolves base cascaded styles without applying `::backdrop`, `<img>` hints,
 /// transitions, or `@keyframes` animations.
+#[cfg_attr(not(feature = "js"), allow(dead_code))] // only called from js-gated providers
 pub(crate) fn resolve_base_styles_with_state(
     doc: &Document,
     collection: &megi_css::StyleCollection,
