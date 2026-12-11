@@ -156,7 +156,7 @@ impl VmHost for WebDomHost {
                     &mut vm.heap,
                 )
             }
-            id @ (380..=400 | 421..=426) => super::dom_providers::handle_provider_api(
+            id @ (380..=400 | 421..=426 | 470) => super::dom_providers::handle_provider_api(
                 id,
                 this_val,
                 args,
@@ -189,6 +189,7 @@ impl VmHost for WebDomHost {
                     .allow_eval,
             ),
             1076 => super::dom_event_ctor::init_event(vm, this_val, args),
+            1082 => super::dom_abort::handle_abort_api(id, this_val, args, &self.host_state, vm),
             1075 => {
                 // Prelude AbortSignal._abort hook: drop listeners tagged
                 // with this prelude signal id (DOM 4.1 removal).

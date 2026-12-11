@@ -413,6 +413,10 @@ pub(super) fn throw_named(vm: &mut Vm, name: &str, message: &str) -> Value {
         let ctor_key = vm.heap.intern("constructor");
         vm.heap.set_prop(obj, ctor_key, Value::NativeFunc(id));
     }
+    // Error.prototype.toString (native 93) formats `Name: message`, which
+    // wrappers/tests observe through String(error).
+    let to_string_key = vm.heap.intern("toString");
+    vm.heap.set_prop(obj, to_string_key, Value::NativeFunc(93));
     vm.last_error = Some(VmError::Thrown(Value::Obj(obj)));
     Value::Undefined
 }

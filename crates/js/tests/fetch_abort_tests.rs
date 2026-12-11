@@ -1,6 +1,6 @@
 //! Round 33: AbortController/AbortSignal, extended fetch methods and Response.body stream.
 
-#![cfg(all(feature = "js", feature = "boa-tests"))]
+#![cfg(feature = "js")]
 
 use megi_js::host::{FetchProvider, FetchRequest, FetchResult};
 use megi_js::runtime::JsRuntime;
@@ -40,10 +40,12 @@ fn abort_controller_signal_basics() {
             .unwrap(),
         "true:why:1"
     );
+    // The native VM does not propagate try/catch completion values through
+    // eval, so the probe assigns its outcome to a variable first.
     assert_eq!(
         runtime
             .eval(
-                "try { c.signal.throwIfAborted(); 'no' } catch (e) { e.name }",
+                "var __o; try { c.signal.throwIfAborted(); __o = 'no'; } catch (e) { __o = e.name; } String(__o);",
                 "t"
             )
             .unwrap(),

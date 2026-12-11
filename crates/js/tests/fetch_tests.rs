@@ -1,6 +1,6 @@
 //! Round 31: fetch() subset with a host provider (Headers/Request/Response).
 
-#![cfg(all(feature = "js", feature = "boa-tests"))]
+#![cfg(feature = "js")]
 
 use std::sync::{Arc, Mutex};
 
@@ -302,9 +302,11 @@ fn header_values_reject_newline_injection() {
     // #664: the prelude serialized headers as `name:value\n`, so a value containing a newline
     // forged an extra header on the native side.
     let (mut runtime, calls) = mock_runtime(ok_result());
+    // The native VM does not propagate try/catch completion values through
+    // eval, so each probe assigns its outcome to a variable first.
     let rejected = runtime
         .eval(
-            "try { new Headers({'X-A': 'a\\nX-B: injected'}); 'accepted' } catch (e) { e.name }",
+            "var __o; try { new Headers({'X-A': 'a\\nX-B: injected'}); __o = 'accepted'; } catch (e) { __o = e.name; } String(__o);",
             "t",
         )
         .expect("eval");
@@ -312,7 +314,7 @@ fn header_values_reject_newline_injection() {
 
     let rejected_set = runtime
         .eval(
-            "var h = new Headers(); try { h.set('X-A', 'a\\r\\nX-B: injected'); 'accepted' } catch (e) { e.name }",
+            "var h = new Headers(); var __o2; try { h.set('X-A', 'a\\r\\nX-B: injected'); __o2 = 'accepted'; } catch (e) { __o2 = e.name; } String(__o2);",
             "t",
         )
         .expect("eval");
@@ -320,7 +322,7 @@ fn header_values_reject_newline_injection() {
 
     let bad_name = runtime
         .eval(
-            "try { new Headers([['X-A: X-B', 'v']]); 'accepted' } catch (e) { e.name }",
+            "var __o3; try { new Headers([['X-A: X-B', 'v']]); __o3 = 'accepted'; } catch (e) { __o3 = e.name; } String(__o3);",
             "t",
         )
         .expect("eval");

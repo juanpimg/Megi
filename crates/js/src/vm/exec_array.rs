@@ -276,18 +276,29 @@ pub(super) fn array_callback_builtin(
     let Some(&Value::Func(func)) = args.first() else {
         return Value::Undefined;
     };
+    // ECMA-262 §22.1.3: map/filter/forEach bind the callback's `this` to
+    // the optional thisArg (second argument); absent, it stays undefined.
+    let callback_this = args.get(1).copied().unwrap_or(Value::Undefined);
     match id {
         48 => {
             let mut out = Vec::with_capacity(elements.len());
             for (index, value) in elements.into_iter().enumerate() {
-                out.push(vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]));
+                out.push(vm.call_callback_with_this(
+                    func,
+                    callback_this,
+                    vec![value, Value::Int(index as i32), this_val],
+                ));
             }
             Value::Obj(vm.heap.alloc_array(out))
         }
         49 => {
             let mut out = Vec::new();
             for (index, value) in elements.into_iter().enumerate() {
-                let keep = vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]);
+                let keep = vm.call_callback_with_this(
+                    func,
+                    callback_this,
+                    vec![value, Value::Int(index as i32), this_val],
+                );
                 if keep.to_bool(&vm.heap) {
                     out.push(value);
                 }
@@ -296,7 +307,11 @@ pub(super) fn array_callback_builtin(
         }
         50 => {
             for (index, value) in elements.into_iter().enumerate() {
-                vm.call_callback(func, vec![value, Value::Int(index as i32), this_val]);
+                vm.call_callback_with_this(
+                    func,
+                    callback_this,
+                    vec![value, Value::Int(index as i32), this_val],
+                );
             }
             Value::Undefined
         }

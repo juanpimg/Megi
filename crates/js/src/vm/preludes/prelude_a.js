@@ -144,7 +144,7 @@
         var index = pair.indexOf("=");
         var key = index < 0 ? pair : pair.substring(0, index);
         var value = index < 0 ? "" : pair.substring(index + 1);
-        this._list.push([decodeURIComponent(key.replace(/\+/g, " ")), decodeURIComponent(value.replace(/\+/g, " "))]);
+        this._list.push([decodeURIComponent(key.split("+").join(" ")), decodeURIComponent(value.split("+").join(" "))]);
       }, this);
     } else if (init && init._list) {
       this._list = init._list.map(function (pair) { return [pair[0], pair[1]]; });
@@ -304,12 +304,25 @@
   // grammar (#664).
   function headerName(value) {
     var name = String(value);
-    if (/[\r\n\0:]/.test(name)) { throw new TypeError("invalid header name"); }
+    // RFC 9110 token characters only (checked by code unit, not regex:
+    // the VM's class-range parsing mishandles escape endpoints).
+    var tokenExtra = "!#$%&'*+-.^_`|~";
+    if (name === "") { throw new TypeError("invalid header name"); }
+    for (var i = 0; i < name.length; i++) {
+      var c = name.charAt(i);
+      var ok = (c >= "0" && c <= "9") || (c >= "A" && c <= "Z") || (c >= "a" && c <= "z") || tokenExtra.indexOf(c) >= 0;
+      if (!ok) { throw new TypeError("invalid header name"); }
+    }
     return name;
   }
   function headerValue(value) {
-    var text = String(value);
-    if (/[\r\n\0]/.test(text)) { throw new TypeError("invalid header value"); }
+    // Fetch forbidden header value bytes (NUL/CR/LF, other C0 controls
+    // except HTAB, and DEL); leading/trailing HTTP whitespace is trimmed.
+    var text = String(value).replace(/^[ \t]+|[ \t]+$/g, "");
+    for (var i = 0; i < text.length; i++) {
+      var code = text.charCodeAt(i);
+      if ((code < 0x20 && code !== 0x09) || code === 0x7f) { throw new TypeError("invalid header value"); }
+    }
     return text;
   }
   Headers.prototype._find = function (name) { var lower = String(name).toLowerCase(); for (var i = 0; i < this._h.length; i++) { if (this._h[i][0].toLowerCase() === lower) { return i; } } return -1; };
@@ -571,6 +584,7 @@
   Response.prototype.clone = function () {
     return new Response({ status: this.status, statusText: this.statusText, url: this.url, redirected: this.redirected, headers: this.headers.entries(), bodyText: this._body, bodyBytes: this._bytes.slice() });
   };
+  Object.defineProperty(Response.prototype, "bodyUsed", { get: function () { return !!this._bodyUsed; }, configurable: true, enumerable: true });
   define("Response", Response);
   function normalizeCredentials(value) {
     if (value === undefined) { return "same-origin"; }

@@ -128,6 +128,7 @@ impl Vm {
                 "charAt" => Value::NativeFunc(20),
                 "slice" => Value::NativeFunc(21),
                 "indexOf" => Value::NativeFunc(22),
+                "lastIndexOf" => Value::NativeFunc(1083),
                 "toUpperCase" => Value::NativeFunc(23),
                 "toLowerCase" => Value::NativeFunc(24),
                 "trim" => Value::NativeFunc(25),
