@@ -1,43 +1,28 @@
 //! Small regular-expression subset for the native VM (M-JS3).
 //!
-//! Supports literals, `.`, character classes (including ranges), `\\d`, `\\w`,
-//! `\\s`, the `^`/`$` anchors and `*`, `+`, `?` quantifiers. This covers the
-//! patterns used by common web scripts without pulling in a regex crate; the
-//! DAG keeps `js` dependency-free apart from `megi-core`.
+//! Supports literals, `.`, character classes (including ranges and
+//! negation), `\\d`, `\\w`, `\\s`, `\\b`, the `^`/`$` anchors, capturing
+//! and non-capturing groups, alternation, backreferences, and the
+//! `*`, `+`, `?`, `{n}`, `{n,}`, `{n,m}` quantifiers (greedy or lazy),
+//! plus the `i`, `m` and `u` flags. This covers the patterns used by
+//! common web scripts without pulling in a regex crate; the DAG keeps
+//! `js` dependency-free apart from `megi-core`.
 //!
 //! Matching follows ECMA-262 §22.2 unit semantics: without the `u` flag the
 //! pattern and subject are UTF-16 code-unit sequences (`.` consumes one
 //! unit, a quantifier binds to the preceding unit); with `u` they are
-//! code-point sequences. Results are always reported as code-unit indices.
+//! code-point sequences. `find` always reports code-unit indices.
+//! Lookahead/lookbehind assertions are supported; captures from
+//! quantified groups inside a lookbehind may differ from ECMA-262's
+//! reversed evaluation (subset simplification, see `exec_regexp_match`).
 
 use super::heap::Heap;
 use super::value::Value;
 
-#[derive(Clone)]
-enum Kind {
-    Literal(u32),
-    Any,
-    Class(Vec<(u32, u32)>),
-    Digit,
-    Word,
-    Space,
-    Start,
-    End,
-}
+#[path = "exec_regexp_match.rs"]
+mod matching;
 
-#[derive(Clone, Copy)]
-enum Quant {
-    One,
-    Star,
-    Plus,
-    Quest,
-}
-
-#[derive(Clone)]
-struct Atom {
-    kind: Kind,
-    quant: Quant,
-}
+use matching::{Caps, Flags, Kind, Node, Quant, Term, fold};
 
 /// Match-domain scalars of a text: UTF-16 code units without `u`, code
 /// points with `u`, both carried as `u32`.
@@ -49,141 +34,345 @@ fn domain_units(text: &str, unicode: bool) -> Vec<u32> {
     }
 }
 
-fn parse(pattern: &str, unicode: bool) -> Option<Vec<Atom>> {
-    let units = domain_units(pattern, unicode);
-    let mut atoms = Vec::new();
-    let mut i = 0;
-    while i < units.len() {
-        let (kind, consumed) = match char::from_u32(units[i]) {
-            Some('^') => (Kind::Start, 1),
-            Some('$') => (Kind::End, 1),
-            Some('.') => (Kind::Any, 1),
-            Some('\\') => {
-                let next = *units.get(i + 1)?;
-                match next {
-                    x if x == u32::from('d') => (Kind::Digit, 2),
-                    x if x == u32::from('w') => (Kind::Word, 2),
-                    x if x == u32::from('s') => (Kind::Space, 2),
-                    other => (Kind::Literal(other), 2),
+struct Parser {
+    units: Vec<u32>,
+    pos: usize,
+    groups: usize,
+    /// Capture names by capture index (slot 0 unused); raw domain units
+    /// converted to strings in `find`, which knows the unicode mode.
+    names: Vec<Option<Vec<u32>>>,
+    ignore_case: bool,
+}
+
+impl Parser {
+    fn peek(&self) -> Option<u32> {
+        self.units.get(self.pos).copied()
+    }
+
+    fn bump(&mut self) -> Option<u32> {
+        let unit = self.peek()?;
+        self.pos += 1;
+        Some(unit)
+    }
+
+    fn parse_alt(&mut self, in_group: bool) -> Option<Vec<Vec<Term>>> {
+        let mut branches = vec![self.parse_seq(in_group)?];
+        while self.peek() == Some(u32::from('|')) {
+            self.bump();
+            branches.push(self.parse_seq(in_group)?);
+        }
+        Some(branches)
+    }
+
+    fn parse_seq(&mut self, in_group: bool) -> Option<Vec<Term>> {
+        let mut terms = Vec::new();
+        loop {
+            match self.peek() {
+                None => break,
+                Some(c) if c == u32::from('|') => break,
+                Some(c) if c == u32::from(')') => {
+                    if in_group {
+                        break;
+                    }
+                    return None;
                 }
+                _ => terms.push(self.parse_term()?),
             }
-            Some('[') => {
-                let end = units[i + 1..].iter().position(|&c| c == u32::from(']'))? + i + 1;
-                let mut ranges = Vec::new();
-                let mut j = i + 1;
-                while j < end {
-                    if j + 2 < end && units[j + 1] == u32::from('-') {
-                        ranges.push((units[j], units[j + 2]));
-                        j += 3;
-                    } else {
-                        ranges.push((units[j], units[j]));
-                        j += 1;
+        }
+        Some(terms)
+    }
+
+    fn parse_term(&mut self) -> Option<Term> {
+        let node = self.parse_atom()?;
+        let quant = self.parse_quantifier();
+        Some(Term { node, quant })
+    }
+
+    fn parse_atom(&mut self) -> Option<Node> {
+        let unit = self.bump()?;
+        match char::from_u32(unit) {
+            Some('^') => Some(Node::AnchorStart),
+            Some('$') => Some(Node::AnchorEnd),
+            Some('.') => Some(Node::Atom(Kind::Any)),
+            Some('(') => self.parse_group(),
+            Some('[') => self.parse_class(),
+            Some('\\') => self.parse_escape(),
+            _ => Some(Node::Atom(Kind::Literal(unit))),
+        }
+    }
+
+    fn parse_group(&mut self) -> Option<Node> {
+        // Lookahead / lookbehind assertions: zero-width, no own capture
+        // (captures inside persist when the assertion is positive).
+        if self.peek() == Some(u32::from('?')) {
+            let inquiry = self.units.get(self.pos + 1).copied();
+            let behind = inquiry == Some(u32::from('<'));
+            let sign = if behind {
+                self.units.get(self.pos + 2).copied()
+            } else {
+                inquiry
+            };
+            if let Some(c) = sign.filter(|c| *c == u32::from('=') || *c == u32::from('!')) {
+                self.pos += if behind { 3 } else { 2 };
+                let branches = self.parse_alt(true)?;
+                if self.bump() != Some(u32::from(')')) {
+                    return None;
+                }
+                return Some(Node::Lookahead {
+                    branches,
+                    negated: c == u32::from('!'),
+                    behind,
+                });
+            }
+        }
+        let mut capture = None;
+        if self.peek() == Some(u32::from('?')) {
+            self.bump();
+            match self.peek() {
+                Some(c) if c == u32::from(':') => {
+                    self.bump();
+                }
+                Some(c) if c == u32::from('<') => {
+                    self.bump();
+                    match self.peek() {
+                        Some(c) if c == u32::from('=') || c == u32::from('!') => return None,
+                        _ => {
+                            let mut name_units = Vec::new();
+                            while let Some(c) = self.peek() {
+                                if c == u32::from('>') {
+                                    break;
+                                }
+                                if c == u32::from(')') || c == u32::from('|') {
+                                    return None;
+                                }
+                                name_units.push(c);
+                                self.bump();
+                            }
+                            if self.bump() != Some(u32::from('>')) || name_units.is_empty() {
+                                return None;
+                            }
+                            self.groups += 1;
+                            capture = Some(self.groups);
+                            self.names.push(Some(name_units));
+                        }
                     }
                 }
-                (Kind::Class(ranges), end - i + 1)
+                _ => return None,
             }
-            _ => (Kind::Literal(units[i]), 1),
-        };
-        i += consumed;
-        let quant = match units.get(i).copied() {
-            Some(x) if x == u32::from('*') => Quant::Star,
-            Some(x) if x == u32::from('+') => Quant::Plus,
-            Some(x) if x == u32::from('?') => Quant::Quest,
-            _ => Quant::One,
-        };
-        if !matches!(quant, Quant::One) {
-            i += 1;
+        } else {
+            self.groups += 1;
+            capture = Some(self.groups);
+            self.names.push(None);
         }
-        atoms.push(Atom { kind, quant });
+        let branches = self.parse_alt(true)?;
+        if self.bump() != Some(u32::from(')')) {
+            return None;
+        }
+        Some(Node::Group { capture, branches })
     }
-    Some(atoms)
-}
 
-fn accepts(kind: &Kind, value: u32) -> bool {
-    match kind {
-        Kind::Literal(c) => *c == value,
-        Kind::Any => true,
-        Kind::Class(ranges) => ranges.iter().any(|&(lo, hi)| (lo..=hi).contains(&value)),
-        Kind::Digit => matches!(value, 48..=57),
-        Kind::Word => matches!(value, 48..=57 | 65..=90 | 97..=122 | 95),
-        Kind::Space => char::from_u32(value).is_some_and(|c| c.is_whitespace()),
-        Kind::Start | Kind::End => false,
-    }
-}
-
-fn match_at(atoms: &[Atom], ai: usize, text: &[u32], ti: usize) -> Option<usize> {
-    if ai == atoms.len() {
-        return Some(ti);
-    }
-    let atom = &atoms[ai];
-    match atom.kind {
-        Kind::Start => {
-            if ti == 0 {
-                match_at(atoms, ai + 1, text, ti)
+    fn parse_class(&mut self) -> Option<Node> {
+        let negated = if self.peek() == Some(u32::from('^')) {
+            self.bump();
+            true
+        } else {
+            false
+        };
+        let mut ranges = Vec::new();
+        let mut first = true;
+        loop {
+            let c = self.bump()?;
+            if c == u32::from(']') && !first {
+                break;
+            }
+            first = false;
+            if self.peek() == Some(u32::from('-'))
+                && self
+                    .units
+                    .get(self.pos + 1)
+                    .is_some_and(|&n| n != u32::from(']'))
+            {
+                self.bump();
+                let hi = self.bump()?;
+                ranges.push((c, hi));
+                if self.ignore_case {
+                    ranges.push((fold(c), fold(hi)));
+                }
             } else {
-                None
-            }
-        }
-        Kind::End => {
-            if ti == text.len() {
-                match_at(atoms, ai + 1, text, ti)
-            } else {
-                None
-            }
-        }
-        _ => {
-            let mut count = 0usize;
-            while ti + count < text.len() && accepts(&atom.kind, text[ti + count]) {
-                count += 1;
-            }
-            let min = if matches!(atom.quant, Quant::One | Quant::Plus) {
-                1
-            } else {
-                0
-            };
-            if count < min {
-                return None;
-            }
-            let max = match atom.quant {
-                Quant::One => 1usize.min(count),
-                Quant::Quest => 1usize.min(count),
-                _ => count,
-            };
-            for used in (min..=max).rev() {
-                if let Some(end) = match_at(atoms, ai + 1, text, ti + used) {
-                    return Some(end);
+                ranges.push((c, c));
+                if self.ignore_case {
+                    let folded = fold(c);
+                    if folded != c {
+                        ranges.push((folded, folded));
+                    }
                 }
             }
+        }
+        Some(Node::Atom(Kind::Class(ranges, negated)))
+    }
+
+    fn parse_escape(&mut self) -> Option<Node> {
+        let escaped = self.bump()?;
+        Some(match escaped {
+            x if x == u32::from('d') => Node::Atom(Kind::Digit),
+            x if x == u32::from('w') => Node::Atom(Kind::Word),
+            x if x == u32::from('s') => Node::Atom(Kind::Space),
+            x if x == u32::from('b') => Node::WordBoundary(true),
+            x if x == u32::from('B') => Node::WordBoundary(false),
+            x if x == u32::from('n') => Node::Atom(Kind::Literal(10)),
+            x if x == u32::from('r') => Node::Atom(Kind::Literal(13)),
+            x if x == u32::from('t') => Node::Atom(Kind::Literal(9)),
+            x if x == u32::from('0') => Node::Atom(Kind::Literal(0)),
+            x if (49..=57).contains(&x) => Node::Backref((x - 48) as usize),
+            other => Node::Atom(Kind::Literal(other)),
+        })
+    }
+
+    fn parse_quantifier(&mut self) -> Quant {
+        let (min, max) = match self.peek() {
+            Some(c) if c == u32::from('*') => {
+                self.bump();
+                (0, None)
+            }
+            Some(c) if c == u32::from('+') => {
+                self.bump();
+                (1, None)
+            }
+            Some(c) if c == u32::from('?') => {
+                self.bump();
+                (0, Some(1))
+            }
+            Some(c) if c == u32::from('{') => match self.parse_bounds() {
+                Some(bounds) => bounds,
+                None => return Quant::ONE,
+            },
+            _ => return Quant::ONE,
+        };
+        let greedy = if self.peek() == Some(u32::from('?')) {
+            self.bump();
+            false
+        } else {
+            true
+        };
+        Quant { min, max, greedy }
+    }
+
+    fn parse_bounds(&mut self) -> Option<(u32, Option<u32>)> {
+        let save = self.pos;
+        self.bump(); // '{'
+        let take_digits = |parser: &mut Self| -> Option<u32> {
+            let mut value: u32 = 0;
+            let mut any = false;
+            while let Some(c) = parser.peek() {
+                if !(48..=57).contains(&c) {
+                    break;
+                }
+                value = value
+                    .saturating_mul(10)
+                    .saturating_add(c - 48)
+                    .min(1_000_000);
+                any = true;
+                parser.bump();
+            }
+            any.then_some(value)
+        };
+        let fail = |parser: &mut Self| {
+            parser.pos = save;
             None
+        };
+        let min = take_digits(self);
+        match self.peek() {
+            Some(c) if c == u32::from('}') => {
+                let min = min?;
+                self.bump();
+                Some((min, Some(min)))
+            }
+            Some(c) if c == u32::from(',') => {
+                let min = min.unwrap_or(0);
+                self.bump();
+                let max = take_digits(self);
+                if self.peek() == Some(u32::from('}')) && max.is_none_or(|m| m >= min) {
+                    self.bump();
+                    Some((min, max))
+                } else {
+                    fail(self)
+                }
+            }
+            _ => fail(self),
         }
     }
 }
 
-/// Finds the first match of `pattern` in `subject` under `flags`, returning
-/// code-unit indices `(start, end)` into the subject's UTF-16 encoding
+/// One match: code-unit range plus capture groups (1-based slots, index 0
+/// unused), all as code-unit indices into the subject.
+pub(super) struct RegexMatch {
+    pub start: usize,
+    pub end: usize,
+    pub groups: Vec<Option<(usize, usize)>>,
+    /// Capture names by capture index (slot 0 unused).
+    pub names: Vec<Option<String>>,
+}
+
+/// Finds the first match of `pattern` in `subject` under `flags`
 /// (ECMA-262 §22.2: match ranges are code-unit based in both modes).
-pub(super) fn find(pattern: &str, flags: &str, subject: &str) -> Option<(usize, usize)> {
-    let unicode = flags.contains('u');
-    let atoms = parse(pattern, unicode)?;
-    let text = domain_units(subject, unicode);
-    let anchored = matches!(atoms.first(), Some(atom) if matches!(atom.kind, Kind::Start));
-    let starts: Box<dyn Iterator<Item = usize>> = if anchored {
-        Box::new(std::iter::once(0))
-    } else {
-        Box::new(0..=text.len())
+pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<RegexMatch> {
+    let flags = Flags::parse(flags_text);
+    let units = domain_units(pattern, flags.unicode);
+    let mut parser = Parser {
+        units,
+        pos: 0,
+        groups: 0,
+        names: vec![None],
+        ignore_case: flags.ignore_case,
     };
-    for start in starts {
-        if let Some(end) = match_at(&atoms, 0, &text, start) {
-            if unicode {
-                let to_units = |idx: usize| -> usize {
-                    text[..idx]
-                        .iter()
-                        .map(|&point| if point > 0xFFFF { 2 } else { 1 })
-                        .sum()
-                };
-                return Some((to_units(start), to_units(end)));
-            }
-            return Some((start, end));
+    let branches = parser.parse_alt(false)?;
+    if parser.pos != parser.units.len() {
+        return None;
+    }
+    let text = domain_units(subject, flags.unicode);
+    let to_units = |idx: usize, text: &[u32]| -> usize {
+        if flags.unicode {
+            text[..idx]
+                .iter()
+                .map(|&point| if point > 0xFFFF { 2 } else { 1 })
+                .sum()
+        } else {
+            idx
+        }
+    };
+    let mut budget = matching::STEP_BUDGET;
+    for start in 0..=text.len() {
+        let mut caps: Caps = vec![None; parser.groups + 1];
+        if let Some(end) =
+            matching::match_alt(&branches, &text, start, &mut caps, flags, &mut budget)
+        {
+            let groups = caps
+                .iter()
+                .map(|group| group.map(|(s, e)| (to_units(s, &text), to_units(e, &text))))
+                .collect();
+            let names: Vec<Option<String>> = parser
+                .names
+                .iter()
+                .map(|name| {
+                    name.as_ref().map(|units| {
+                        if flags.unicode {
+                            units.iter().filter_map(|&u| char::from_u32(u)).collect()
+                        } else {
+                            let wide: Vec<u16> = units.iter().map(|&u| u as u16).collect();
+                            String::from_utf16_lossy(&wide)
+                        }
+                    })
+                })
+                .collect();
+            return Some(RegexMatch {
+                start: to_units(start, &text),
+                end: to_units(end, &text),
+                groups,
+                names,
+            });
+        }
+        if budget == 0 {
+            return None;
         }
     }
     None
@@ -194,6 +383,49 @@ pub(super) fn find(pattern: &str, flags: &str, subject: &str) -> Option<(usize, 
 pub(super) fn unit_slice(subject: &str, start: usize, end: usize) -> String {
     let units: Vec<u16> = subject.encode_utf16().collect();
     String::from_utf16_lossy(units.get(start..end).unwrap_or(&[]))
+}
+
+/// Builds the match result array `[full, group1, ...]` with `index`/`input`
+/// properties (ECMA-262 §22.2.7.1 RegExpBuiltinExec / §22.1.3.13).
+pub(super) fn match_array(heap: &mut Heap, subject: &str, matched: &RegexMatch) -> Value {
+    let mut elements = vec![Value::Str(heap.intern(&unit_slice(
+        subject,
+        matched.start,
+        matched.end,
+    )))];
+    for group in matched.groups.iter().skip(1) {
+        elements.push(match group {
+            Some((start, end)) => Value::Str(heap.intern(&unit_slice(subject, *start, *end))),
+            None => Value::Undefined,
+        });
+    }
+    let array = heap.alloc_array(elements);
+    let index_key = heap.intern("index");
+    heap.set_prop(array, index_key, Value::Int(matched.start as i32));
+    let input_key = heap.intern("input");
+    let input_id = heap.intern(subject);
+    heap.set_prop(array, input_key, Value::Str(input_id));
+    // ECMA-262 §22.2.7.1: `groups` is a null-prototype object of named
+    // captures, or undefined when the pattern names no groups.
+    let groups_value = if matched.names.iter().skip(1).any(Option::is_some) {
+        let groups_obj = heap.alloc_object(None);
+        for (index, name) in matched.names.iter().enumerate().skip(1) {
+            if let Some(name) = name {
+                let value = match matched.groups[index] {
+                    Some((start, end)) => Value::Str(heap.intern(&unit_slice(subject, start, end))),
+                    None => Value::Undefined,
+                };
+                let key = heap.intern(name);
+                heap.set_prop(groups_obj, key, value);
+            }
+        }
+        Value::Obj(groups_obj)
+    } else {
+        Value::Undefined
+    };
+    let groups_key = heap.intern("groups");
+    heap.set_prop(array, groups_key, groups_value);
+    Value::Obj(array)
 }
 
 fn property(this_val: Value, name: &str, heap: &Heap) -> Option<Value> {
@@ -236,7 +468,7 @@ pub(super) fn regexp_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
             let flags =
                 property(this_val, "__flags", heap).map_or_else(String::new, |v| v.format(heap));
             let subject = args.first().map_or_else(String::new, |v| v.format(heap));
-            let Some((start, end)) = find(&pattern, &flags, &subject) else {
+            let Some(matched) = find(&pattern, &flags, &subject) else {
                 return if id == 109 {
                     Value::Bool(false)
                 } else {
@@ -246,15 +478,7 @@ pub(super) fn regexp_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
             if id == 109 {
                 return Value::Bool(true);
             }
-            let matched = unit_slice(&subject, start, end);
-            let matched_id = heap.intern(&matched);
-            let array = heap.alloc_array(vec![Value::Str(matched_id)]);
-            let index_key = heap.intern("index");
-            heap.set_prop(array, index_key, Value::Int(start as i32));
-            let input_key = heap.intern("input");
-            let input_id = heap.intern(&subject);
-            heap.set_prop(array, input_key, Value::Str(input_id));
-            Value::Obj(array)
+            match_array(heap, &subject, &matched)
         }
         _ => Value::Undefined,
     }

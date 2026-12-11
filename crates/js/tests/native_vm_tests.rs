@@ -1714,6 +1714,102 @@ fn regexp_matches_code_units_without_u_flag() {
 }
 
 #[test]
+fn regexp_groups_backrefs_alternation_and_bounds() {
+    // ECMA-262 §22.2: capturing groups, backreferences, alternation,
+    // bounded quantifiers, lazy quantifiers and the `i`/`m` flags.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /^(a+)(b*)$/.exec("aabb")[1],
+                /^(a+)(b*)$/.exec("aabb")[2],
+                /(foo|bar)+/.exec("foobarbar")[0],
+                /(a|b)*abb/.test("ababb"),
+                /(ab)\1/.test("abab"),
+                /(ab)\1/.test("abac"),
+                /a{2,3}/.exec("aaaa")[0],
+                /a{2,}/.exec("aaaa")[0],
+                /a{2}/.exec("aaaa")[0],
+                /a+?/.exec("aaa")[0],
+                /a*?/.exec("aaa")[0],
+                /HELLO/i.test("hello"),
+                /^b/m.test("a\nb"),
+                /^b/.test("a\nb"),
+                /(?:xy)+z/.test("xyxyz"),
+                "abc123def".match(/([a-z]+)(\d+)/)[2],
+                /(a)|(b)/.exec("b")[1] === undefined,
+                /\bword\b/.test("a word here"),
+                RegExp("^b$", "m").test("a\nb"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp groups");
+    assert_eq!(
+        result.format(&vm.heap),
+        "aa,bb,foobarbar,true,true,false,aaa,aaaa,aa,a,,true,true,false,true,123,true,true,true"
+    );
+}
+
+#[test]
+fn regexp_lookahead_and_lookbehind() {
+    // ECMA-262 §22.2.2.6.3/§22.2.2.6.4: lookahead and lookbehind assertions
+    // are zero-width; captures inside a positive assertion persist.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /a(?=b)/.test("ab"),
+                /a(?=c)/.test("ab"),
+                /a(?!b)/.test("ac"),
+                /a(?!b)/.test("ab"),
+                /(?<=a)b/.test("ab"),
+                /(?<=a)b/.test("cb"),
+                /(?<!a)b/.test("cb"),
+                /(?<!a)b/.test("ab"),
+                /(?=(a+))\1/.test("aaaa"),
+                /(?=(a+))\1/.exec("aaaa")[1],
+                /(?<=a+)b/.exec("aaab")[0],
+                /x(?<=x)/.test("x"),
+                /(?=a)a/.test("a"),
+                /(?<=ab)c/.test("abc"),
+                /(?<name>\d+)-(?<name2>\d+)/.test("12-34"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp lookaround");
+    assert_eq!(
+        result.format(&vm.heap),
+        "true,false,true,false,true,false,true,false,true,aaaa,b,true,true,true,true"
+    );
+}
+
+#[test]
+fn regexp_named_groups_expose_groups_object() {
+    // ECMA-262 §22.2.7.1: exec/String.match results carry a `groups`
+    // object (null-prototyped) with named captures, or `undefined` when
+    // the pattern has no named groups.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /(?<y>\d{4})-(?<m>\d{2})/.exec("2026-12").groups.y,
+                /(?<y>\d{4})-(?<m>\d{2})/.exec("2026-12").groups.m,
+                /(\d+)/.exec("42").groups === undefined,
+                "2026-12".match(/(?<y>\d{4})-(?<m>\d{2})/).groups.m,
+                /(?<x>a)|(?<x>b)/.exec("b").groups.x,
+                /(?<word>\w+)/.exec("hello").groups.word,
+                Object.getPrototypeOf(/(?<y>\d{4})/.exec("2026").groups) === null,
+            ].join(",");
+            "#,
+        )
+        .expect("regexp named groups");
+    assert_eq!(result.format(&vm.heap), "2026,12,true,12,b,hello,true");
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm
