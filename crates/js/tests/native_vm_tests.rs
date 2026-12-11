@@ -1715,6 +1715,42 @@ fn lone_surrogate_strings_round_trip() {
 }
 
 #[test]
+fn lone_surrogate_text_ops_round_trip() {
+    // The format()/get_str text-op family operates on WTF-16 units, so
+    // lone surrogate halves survive indexOf/includes/startsWith/
+    // endsWith/replace/case/trim/pad/repeat/split.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            var s = "\uD834x\uDD1E";
+            [
+                s.indexOf("x"),
+                s.indexOf("\uDD1E"),
+                s.indexOf("x", 2),
+                s.includes("\uD834"),
+                s.startsWith("\uD834"),
+                s.endsWith("\uDD1E"),
+                s.replace("x", "y").charCodeAt(0),
+                s.replace("\uD834", "z").length,
+                "\uD834".toUpperCase().charCodeAt(0),
+                "a\uD834 ".trim().length,
+                "\uD834".padStart(3, "ab").charCodeAt(2),
+                "\uD834".repeat(2).length,
+                s.split("x").length,
+                s.split("x")[0].charCodeAt(0),
+                s.split("")[1],
+            ].join(",");
+            "#,
+        )
+        .expect("lone surrogate text ops");
+    assert_eq!(
+        result.format(&vm.heap),
+        "1,2,-1,true,true,true,55348,3,55348,2,55348,2,2,55348,x"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm

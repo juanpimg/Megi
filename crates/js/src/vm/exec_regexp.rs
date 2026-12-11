@@ -19,7 +19,7 @@ use super::heap::Heap;
 use super::value::Value;
 
 #[path = "exec_regexp_match.rs"]
-mod matching;
+pub(super) mod matching;
 
 use matching::{Caps, Flags, Kind, Node, Quant, Term, fold};
 
