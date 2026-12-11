@@ -397,3 +397,89 @@ fn match_node_once(
         _ => None,
     }
 }
+
+/// ECMA-262 §22.2.2.2.2 `\s` set (White_Space + line terminators), sorted.
+fn space_ranges() -> Vec<(u32, u32)> {
+    vec![
+        (9, 13),
+        (32, 32),
+        (0xA0, 0xA0),
+        (0x1680, 0x1680),
+        (0x2000, 0x200A),
+        (0x2028, 0x2029),
+        (0x202F, 0x202F),
+        (0x205F, 0x205F),
+        (0x3000, 0x3000),
+        (0xFEFF, 0xFEFF),
+    ]
+}
+
+/// Complement of sorted disjoint `ranges` within `0..=max`.
+fn complement_ranges(ranges: &[(u32, u32)], max: u32) -> Vec<(u32, u32)> {
+    let mut out = Vec::new();
+    let mut cursor = 0u32;
+    for &(lo, hi) in ranges {
+        if lo > cursor {
+            out.push((cursor, lo - 1));
+        }
+        cursor = cursor.max(hi.saturating_add(1));
+    }
+    if cursor <= max {
+        out.push((cursor, max));
+    }
+    out
+}
+
+const WORD_RANGES: [(u32, u32); 4] = [(48, 57), (65, 90), (95, 95), (97, 122)];
+
+/// One item inside a `[...]` class: a single scalar or an escape set
+/// (`\d`, `\w`, `\s` and negations expand to range lists).
+pub(super) enum ClassAtom {
+    Single(u32),
+    Ranges(Vec<(u32, u32)>),
+}
+
+/// One class atom from `units` at `pos` (escape-aware): a single scalar,
+/// or the range list of a `\d`/`\w`/`\s` escape (negations complement
+/// within `0..=max_unit`).
+pub(super) fn class_atom(units: &[u32], pos: &mut usize, max_unit: u32) -> Option<ClassAtom> {
+    let unit = *units.get(*pos)?;
+    *pos += 1;
+    if unit != u32::from('\\') {
+        return Some(ClassAtom::Single(unit));
+    }
+    let escaped = *units.get(*pos)?;
+    *pos += 1;
+    Some(match escaped {
+        x if x == u32::from('d') => ClassAtom::Ranges(vec![(48, 57)]),
+        x if x == u32::from('D') => ClassAtom::Ranges(complement_ranges(&[(48, 57)], max_unit)),
+        x if x == u32::from('w') => ClassAtom::Ranges(WORD_RANGES.to_vec()),
+        x if x == u32::from('W') => ClassAtom::Ranges(complement_ranges(&WORD_RANGES, max_unit)),
+        x if x == u32::from('s') => ClassAtom::Ranges(space_ranges()),
+        x if x == u32::from('S') => ClassAtom::Ranges(complement_ranges(&space_ranges(), max_unit)),
+        x if x == u32::from('n') => ClassAtom::Single(10),
+        x if x == u32::from('r') => ClassAtom::Single(13),
+        x if x == u32::from('t') => ClassAtom::Single(9),
+        x if x == u32::from('b') => ClassAtom::Single(8),
+        x if x == u32::from('0') => ClassAtom::Single(0),
+        other => ClassAtom::Single(other),
+    })
+}
+
+/// Capture names by capture index decoded from raw domain units
+/// (code points with `unicode`, UTF-16 units without).
+pub(super) fn group_names(names: &[Option<Vec<u32>>], unicode: bool) -> Vec<Option<String>> {
+    names
+        .iter()
+        .map(|name| {
+            name.as_ref().map(|units| {
+                if unicode {
+                    units.iter().filter_map(|&u| char::from_u32(u)).collect()
+                } else {
+                    let wide: Vec<u16> = units.iter().map(|&u| u as u16).collect();
+                    String::from_utf16_lossy(&wide)
+                }
+            })
+        })
+        .collect()
+}

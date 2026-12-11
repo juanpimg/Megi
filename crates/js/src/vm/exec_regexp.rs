@@ -42,6 +42,9 @@ struct Parser {
     /// converted to strings in `find`, which knows the unicode mode.
     names: Vec<Option<Vec<u32>>>,
     ignore_case: bool,
+    /// Largest domain scalar (0xFFFF units / 0x10FFFF points); bound for
+    /// complement escapes (`\D`, `\W`, `\S`) inside classes.
+    max_unit: u32,
 }
 
 impl Parser {
@@ -181,29 +184,44 @@ impl Parser {
         let mut ranges = Vec::new();
         let mut first = true;
         loop {
-            let c = self.bump()?;
-            if c == u32::from(']') && !first {
+            let unit = *self.units.get(self.pos)?;
+            if unit == u32::from(']') && !first {
+                self.pos += 1;
                 break;
             }
             first = false;
-            if self.peek() == Some(u32::from('-'))
-                && self
-                    .units
-                    .get(self.pos + 1)
-                    .is_some_and(|&n| n != u32::from(']'))
-            {
-                self.bump();
-                let hi = self.bump()?;
-                ranges.push((c, hi));
-                if self.ignore_case {
-                    ranges.push((fold(c), fold(hi)));
-                }
-            } else {
-                ranges.push((c, c));
-                if self.ignore_case {
-                    let folded = fold(c);
-                    if folded != c {
-                        ranges.push((folded, folded));
+            match matching::class_atom(&self.units, &mut self.pos, self.max_unit)? {
+                matching::ClassAtom::Ranges(set) => ranges.extend(set),
+                matching::ClassAtom::Single(lo) => {
+                    let range_ahead = self.peek() == Some(u32::from('-'))
+                        && self
+                            .units
+                            .get(self.pos + 1)
+                            .is_some_and(|&n| n != u32::from(']'));
+                    if range_ahead {
+                        self.bump();
+                        match matching::class_atom(&self.units, &mut self.pos, self.max_unit)? {
+                            matching::ClassAtom::Single(hi) => {
+                                ranges.push((lo, hi));
+                                if self.ignore_case {
+                                    ranges.push((fold(lo), fold(hi)));
+                                }
+                            }
+                            matching::ClassAtom::Ranges(set) => {
+                                // Annex B style: `a-\d` reads as `a`, `-`, digit set.
+                                ranges.push((lo, lo));
+                                ranges.push((u32::from('-'), u32::from('-')));
+                                ranges.extend(set);
+                            }
+                        }
+                    } else {
+                        ranges.push((lo, lo));
+                        if self.ignore_case {
+                            let folded = fold(lo);
+                            if folded != lo {
+                                ranges.push((folded, folded));
+                            }
+                        }
                     }
                 }
             }
@@ -324,6 +342,7 @@ pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<Reg
         groups: 0,
         names: vec![None],
         ignore_case: flags.ignore_case,
+        max_unit: if flags.unicode { 0x10_FFFF } else { 0xFFFF },
     };
     let branches = parser.parse_alt(false)?;
     if parser.pos != parser.units.len() {
@@ -350,20 +369,7 @@ pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<Reg
                 .iter()
                 .map(|group| group.map(|(s, e)| (to_units(s, &text), to_units(e, &text))))
                 .collect();
-            let names: Vec<Option<String>> = parser
-                .names
-                .iter()
-                .map(|name| {
-                    name.as_ref().map(|units| {
-                        if flags.unicode {
-                            units.iter().filter_map(|&u| char::from_u32(u)).collect()
-                        } else {
-                            let wide: Vec<u16> = units.iter().map(|&u| u as u16).collect();
-                            String::from_utf16_lossy(&wide)
-                        }
-                    })
-                })
-                .collect();
+            let names = matching::group_names(&parser.names, flags.unicode);
             return Some(RegexMatch {
                 start: to_units(start, &text),
                 end: to_units(end, &text),

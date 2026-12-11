@@ -1810,6 +1810,36 @@ fn regexp_named_groups_expose_groups_object() {
 }
 
 #[test]
+fn regexp_class_escapes_expand() {
+    // ECMA-262 §22.2.2.5.2.1 (ClassRanges): \d \w \s and negations expand
+    // inside [...] as set unions; \n etc. are literal escapes there too.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /[\d]+/.exec("ab12cd")[0],
+                /[\D]+/.exec("12ab34")[0],
+                /[\w-]+/.exec("!!a-b_1!!")[0],
+                /[\W]+/.exec("ab!!cd")[0],
+                /[\s]+/.test("a b"),
+                /[\S]+/.exec("  ab ")[0],
+                /[^\d]+/.exec("12ab")[0],
+                /[a\d]+/.exec("xa1b")[0],
+                /[\n]/.test("\n"),
+                /[\]]/.test("]"),
+                /[\b]/.test("\b"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp class escapes");
+    assert_eq!(
+        result.format(&vm.heap),
+        "12,ab,a-b_1,!!,true,ab,ab,a1,true,true,true"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm
