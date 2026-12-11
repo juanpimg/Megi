@@ -21,6 +21,8 @@ pub(crate) struct StyleResolutionScratch {
     pub(crate) position_keys: HashMap<NodeId, Option<u128>, FastBuildHasher>,
     /// Sibling candidates whose computed record may be reused (style sharing).
     pub(crate) sharing: SharingCache,
+    /// Ancestor Bloom mask per node, reused across siblings and identical rows.
+    pub(crate) ancestor_masks: HashMap<NodeId, u64, FastBuildHasher>,
     pub(crate) candidates: Vec<Candidate>,
     /// Candidates that may style `::before`/`::after` on the element being resolved.
     pub(crate) pseudo_candidates: Vec<Candidate>,
@@ -39,6 +41,7 @@ impl StyleResolutionScratch {
             ancestor_position_keys: HashMap::with_hasher(FastBuildHasher),
             position_keys: HashMap::with_hasher(FastBuildHasher),
             sharing: SharingCache::new(),
+            ancestor_masks: HashMap::with_hasher(FastBuildHasher),
             candidates: Vec::new(),
             pseudo_candidates: Vec::new(),
         }
@@ -89,7 +92,12 @@ pub(crate) fn resolve_single_element(
     }
 
     let index_started = trace.then(std::time::Instant::now);
-    collection.candidate_selectors(doc, node_id, &mut scratch.candidates);
+    collection.candidate_selectors_cached(
+        doc,
+        node_id,
+        &mut scratch.candidates,
+        &mut scratch.ancestor_masks,
+    );
     if let Some(started) = index_started {
         crate::cascade::profile::add(&crate::cascade::profile::INDEX_NS, started.elapsed());
         crate::cascade::profile::count_candidates(scratch.candidates.len());
@@ -284,7 +292,12 @@ pub(crate) fn resolve_single_element(
                 .get(&element)
                 .or_else(|| shared_styles.and_then(|s| s.get(&element)))
         });
-        collection.pseudo_candidate_selectors(doc, node_id, &mut scratch.pseudo_candidates);
+        collection.pseudo_candidate_selectors_cached(
+            doc,
+            node_id,
+            &mut scratch.pseudo_candidates,
+            &mut scratch.ancestor_masks,
+        );
         for pseudo in [PseudoElement::Before, PseudoElement::After] {
             let pseudo_cascaded = resolve_pseudo_cascaded_with_candidates(
                 doc,

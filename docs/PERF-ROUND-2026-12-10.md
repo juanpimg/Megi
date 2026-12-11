@@ -637,6 +637,80 @@ compartidas con solo 2 vCPU, así que se revirtió.
 
 **100 snapshots: 0/100 md5**; `layout` suma 1,47× frente al baseline.
 
+### Ronda 23: medición de texto — caché de glifos y reutilización de la cadena
+
+El layout de la tabla de IANA ejecuta 11.068 contextos inline (11.244 líneas).
+Con `MEGI_TRACE_PHASES` se aisló la medición de texto: 5.111 fallos de la caché
+de avances (41 KB de texto) costaban **168 ms**, porque cada palabra única
+reparseaba el TTF dos veces (`ttf_parser::Face::parse`) para resolver glifo y
+avance. Además, cada medición rehacía la consulta de la fuente primaria antes
+de aprovechar la cadena de fallback ya cacheada.
+
+Cambios:
+
+- `FontDatabase::glyph_cache`: `(bytes de la cara, índice, carácter)` →
+  `(glyph id, avance)`, con `None` para caracteres ausentes. Los caracteres sin
+  glifo conservan el avance de `.notdef` de la cara primaria, que es lo que
+  sumaba el camino anterior (imprescindible para no mover banderas/emoji).
+- `cached_fallback_chain`: reutiliza la cadena cacheada (su primera entrada es
+  la primaria) en lugar de resolver la familia en cada palabra.
+
+| IANA (A/B alterna, sin traza) | Antes | Ahora |
+|---|---:|---:|
+| layout | 888–971 ms | **617 ms** |
+| render total | 3,79–4,49 s | **3,43–3,65 s** |
+| PNG md5 | `455245…` | `455245a1c68a183787fe5f8040a0a4e7` |
+
+| Corpus (100 snapshots) | Antes | Ahora |
+|---|---:|---:|
+| total (mediana) | 349,0 ms | **203 ms** (1,72×; suma 1,79×) |
+| fase `fonts` (mediana) | 41,1 ms | **18,6 ms** (2,21×; suma 2,75×) |
+| suma `layout` | — | 1,76× |
+| md5 | — | **0/100** |
+
+Una primera versión ponía a 0 los caracteres sin glifo: cambió **5/100 PNG**
+(banderas regionales 🇨🇦). El corpus lo detectó y se restauró el avance
+`.notdef`; el test `measure_text_glyph_cache_preserves_widths_across_calls_and_databases`
+fija esa igualdad bit a bit. Tokio conserva `ab8c68e22a29a615ceeaaff299433e0f`.
+
+### Ronda 24: batching de texto en tablas y caché de máscaras de ancestros
+
+Dos perfiles nuevos:
+
+- **Parser HTML**: en IANA, `decode_parse` (349 ms) era casi todo tree building.
+  Las celdas se construyen en modo `InCell`, que delega los caracteres en las
+  reglas de `in body`, pero el *fast path* que agrupa texto solo se activaba en
+  `InBody`. Cada carácter de cada celda se procesaba como token independiente
+  (~140k tokens) con una asignación UTF-16 por carácter. El batching se extiende
+  a `InCell` e `InCaption` (los únicos modos que delegan literalmente en
+  `in body`): tokens 192.924 → 65.664 y bytes agrupados 896 → 128.156.
+- **Índice de selectores**: `ancestor_element_mask` recorría y hasheaba la
+  cadena completa de ancestros para cada elemento (110 ms por pasada y otra
+  vez en pseudo-elementos). Ahora el scratch de la pasada guarda la máscara por
+  nodo: `mask(child) = mask(parent) | claves(parent)`, así hermanos y filas
+  repetidas reutilizan el prefijo. `index` 110 → 83 ms y `pseudo` 110 → 59 ms
+  por pasada.
+
+| Corpus (100 snapshots) | Antes | Ahora |
+|---|---:|---:|
+| total (mediana) | 349,0 ms | **194 ms** (1,80×; suma 1,73×) |
+| `decode_parse` (mediana) | 9,3 ms | **7,6 ms** (1,23×) |
+| `styles` (mediana) | 23,0 ms | **12,2 ms** (1,89×) |
+| md5 | — | **0/100** |
+
+IANA, A/B intercalado bajo carga alta (4 ejecuciones por binario):
+
+| IANA | Antes | Ahora |
+|---|---:|---:|
+| `decode_parse` (mediana) | 474 ms | **264 ms** |
+| `styles` (mediana) | 1.456 ms | **1.284 ms** |
+| total (mediana) | 5.314 ms | **4.954 ms** |
+| PNG md5 | `455245…` | `455245a1c68a183787fe5f8040a0a4e7` |
+
+Tokio conserva `ab8c68e22a29a615ceeaaff299433e0f` (su HTML es pequeño: el
+cambio es neutro). `cargo test -p megi-html`, `-p megi-css` y las suites de
+render pasan completas.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

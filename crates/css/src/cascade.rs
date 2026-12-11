@@ -98,6 +98,7 @@ pub(crate) use index::RuleIndex;
 #[allow(unused_imports)]
 pub(crate) use index::RuleKey;
 #[allow(unused_imports)]
+#[cfg(test)]
 pub(crate) use index::ancestor_element_mask;
 #[allow(unused_imports)]
 pub(crate) use index::ancestor_required_mask;
