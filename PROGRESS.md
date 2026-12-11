@@ -4,7 +4,7 @@
 
 ![Tests](docs/status/badge-tests.svg) ![Conformance](docs/status/badge-conformance.svg) ![Crates](docs/status/badge-crates.svg) ![unsafe](docs/status/badge-unsafe.svg) ![WPT](docs/status/badge-wpt.svg) ![Test262](docs/status/badge-test262.svg)
 
-**Snapshot** — commit `b6b2d9a7` (2026-12-11) · hitos cerrados **13/13** · criterios verificados **64/64** (**100%**) · **4,557** tests · conformance **PASS** · **20** crates · **441,295** lines of Rust
+**Snapshot** — commit `26420b25` (2026-12-11) · hitos cerrados **13/13** · criterios verificados **64/64** (**100%**) · **4,558** tests · conformance **PASS** · **20** crates · **441,323** lines of Rust
 
 > Generated from `docs/status/progress.toml` plus measured repository data (git HEAD/date, `cargo test --workspace -- --list`, `test_harness --summary`, crate list and `#![forbid(unsafe_code)]` scan). Each bar counts acceptance criteria with cited evidence; no phase estimate is involved.
 
@@ -166,10 +166,10 @@
 
 | Metric | Value |
 |---|---|
-| Commit | `b6b2d9a7` (2026-12-11) |
+| Commit | `26420b25` (2026-12-11) |
 | Crates in the workspace | 20 |
-| Lines of Rust (tracked `.rs`) | 441295 |
-| Tests (`cargo test --workspace -- --list`) | 4557 |
+| Lines of Rust (tracked `.rs`) | 441323 |
+| Tests (`cargo test --workspace -- --list`) | 4558 |
 | Crates with `#![forbid(unsafe_code)]` | 20 / 20 |
 | Conformance gate | **PASS** |
 
