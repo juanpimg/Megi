@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::{Document, NodeId};
 
 use super::dom_event_fields::{apply_extra_fields, set_bool, set_str};
-use super::dom_host_state::{ListenerTarget, NativeHostState, prop_by_name};
+use super::dom_host_state::{ListenerTarget, NativeHostState};
 use super::dom_interfaces::wrap_node_in;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -141,6 +141,10 @@ fn propagation_path(doc: &Arc<Mutex<Document>>, target: ListenerTarget) -> Vec<L
         // each node enters the path at most once.
         let mut seen: std::collections::HashSet<NodeId> = std::collections::HashSet::new();
         seen.insert(cur);
+        // DOM §2.9 (#1743): Document/Window join the path only when the
+        // ancestor chain actually reaches the document root; a detached
+        // subtree's path ends at its topmost ancestor.
+        let mut reached_document = false;
         loop {
             match guard.try_node(cur).and_then(|n| n.parent) {
                 Some(parent) => {
@@ -149,6 +153,8 @@ fn propagation_path(doc: &Arc<Mutex<Document>>, target: ListenerTarget) -> Vec<L
                     }
                     if parent != guard.root() {
                         path.push(ListenerTarget::Node(parent));
+                    } else {
+                        reached_document = true;
                     }
                     cur = parent;
                 }
@@ -164,8 +170,10 @@ fn propagation_path(doc: &Arc<Mutex<Document>>, target: ListenerTarget) -> Vec<L
                 },
             }
         }
-        path.push(ListenerTarget::Document);
-        path.push(ListenerTarget::Window);
+        if reached_document {
+            path.push(ListenerTarget::Document);
+            path.push(ListenerTarget::Window);
+        }
     } else if target == ListenerTarget::Document {
         path.push(ListenerTarget::Window);
     }
@@ -291,13 +299,51 @@ fn fire_phases(
         }
         vm.heap.set_prop(ev, cur_k, loc_val);
         vm.heap.set_prop(ev, phase_k, Value::Int(phase));
-        for (func, capture) in &batches[idx].1 {
-            if (phase == 1 && !capture) || (phase == 3 && *capture) {
+        for entry in &batches[idx].1 {
+            if (phase == 1 && !entry.capture) || (phase == 3 && entry.capture) {
                 continue;
             }
-            vm.call_callback_with_this(*func, loc_val, vec![ev_val]);
+            // DOM §2.9 inner invoke: a listener removed before its turn
+            // (by an earlier listener in this dispatch) must not fire.
+            let still_registered = {
+                let st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                st.listeners
+                    .get(&(loc, event_type.to_owned()))
+                    .is_some_and(|list| list.contains(entry))
+            };
+            if !still_registered {
+                continue;
+            }
+            // DOM §2.7: a `once` listener is removed before invocation, so
+            // listeners it registers during its callback survive independently.
+            if entry.once {
+                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+                if let Some(list) = st.listeners.get_mut(&(loc, event_type.to_owned()))
+                    && let Some(pos) = list.iter().position(|e| e == entry)
+                {
+                    list.remove(pos);
+                }
+            }
+            let passive_k = vm.heap.intern("__megiPassive");
+            vm.heap.set_prop(ev, passive_k, Value::Bool(entry.passive));
+            let this_val = entry.this_obj.map_or(loc_val, Value::Obj);
+            let (depth_before, regs_before, try_before) =
+                (vm.frames.len(), vm.regs.len(), vm.try_stack.len());
+            vm.call_callback_with_this(entry.func, this_val, vec![ev_val]);
+            vm.heap.set_prop(ev, passive_k, Value::Bool(false));
+            // Listener exceptions are reported, never propagated (DOM §2.9
+            // report-an-exception): remaining listeners still run. A budget
+            // exhaustion also restores a fresh step quota for what follows
+            // (each listener invocation is its own task), and frames left
+            // behind by the aborted callback are unwound.
             if let Some(err) = vm.last_error.take() {
-                return Err(err);
+                vm.frames.truncate(depth_before);
+                vm.regs.truncate(regs_before);
+                vm.try_stack.truncate(try_before);
+                if matches!(err, VmError::BudgetExceeded(_)) {
+                    vm.stats.steps = 0;
+                }
+                report_listener_error(vm, state, &err);
             }
             if vm
                 .heap
@@ -308,15 +354,28 @@ fn fire_phases(
             }
         }
         // IDL event handler attributes (onclick, ...) are bubble-phase
-        // listeners; they never fire during capture.
+        // listeners; they never fire during capture, and never after
+        // stopImmediatePropagation() from an earlier listener (#2297).
         if phase != 1
+            && !vm
+                .heap
+                .get_prop(ev, stop_imm_k)
+                .is_some_and(|(v, _)| v.to_bool(&vm.heap))
             && let Value::Obj(object) = loc_val
             && let Some(Value::Func(handler)) =
                 super::dom_host_state::prop_by_name(object, &format!("on{event_type}"), &vm.heap)
         {
+            let (depth_before, regs_before, try_before) =
+                (vm.frames.len(), vm.regs.len(), vm.try_stack.len());
             vm.call_callback_with_this(handler, loc_val, vec![ev_val]);
             if let Some(err) = vm.last_error.take() {
-                return Err(err);
+                vm.frames.truncate(depth_before);
+                vm.regs.truncate(regs_before);
+                vm.try_stack.truncate(try_before);
+                if matches!(err, VmError::BudgetExceeded(_)) {
+                    vm.stats.steps = 0;
+                }
+                report_listener_error(vm, state, &err);
             }
         }
     }
@@ -328,6 +387,32 @@ fn fire_phases(
         .get_prop(ev, dpk)
         .is_some_and(|(v, _)| v.to_bool(&vm.heap));
     Ok(!prevented)
+}
+
+/// Reports a listener exception (DOM "report an exception"): appends an
+/// `[error]` console-capture entry and records `last_listener_error` for
+/// `JsRuntime::last_event_error()` instead of propagating to the dispatcher.
+fn report_listener_error(vm: &mut Vm, state: &Arc<Mutex<NativeHostState>>, err: &VmError) {
+    let units: Vec<u16> = match err {
+        VmError::Thrown(Value::Obj(id)) => {
+            match super::dom_host_state::prop_by_name(*id, "message", &vm.heap) {
+                Some(Value::Str(sid)) => vm.heap.get_units(sid).to_vec(),
+                Some(other) => other.format_units(&vm.heap),
+                None => err.to_string().encode_utf16().collect(),
+            }
+        }
+        VmError::Thrown(value) => value.format_units(&vm.heap),
+        other => other.to_string().encode_utf16().collect(),
+    };
+    let text = String::from_utf16_lossy(&units);
+    let mut entry: Vec<u16> = vec![91, 101, 114, 114, 111, 114, 93, 32];
+    entry.extend_from_slice(&units);
+    if vm.console_log.len() >= 4096 {
+        vm.console_log.remove(0);
+    }
+    vm.console_log.push(entry);
+    let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
+    st.last_listener_error = Some(text);
 }
 
 pub(super) fn drain_dialog_events(
@@ -364,7 +449,7 @@ pub(super) fn drain_dialog_events(
             && let Some(Value::Func(handler)) =
                 super::dom_host_state::prop_by_name(object, &format!("on{ty}"), &vm.heap)
         {
-            funcs.push((handler, false));
+            funcs.push(super::dom_host_state::ListenerEntry::new(handler, false));
         }
         if funcs.is_empty() {
             continue;
@@ -373,70 +458,13 @@ pub(super) fn drain_dialog_events(
         let type_key = vm.heap.intern("type");
         let type_id = vm.heap.intern(ty);
         vm.heap.set_prop(ev, type_key, Value::Str(type_id));
-        for (func, _) in funcs {
-            vm.queue_callback(func, wrapper, vec![Value::Obj(ev)]);
+        for entry in funcs {
+            let this_val = entry.this_obj.map_or(wrapper, Value::Obj);
+            vm.queue_callback(entry.func, this_val, vec![Value::Obj(ev)]);
             queued += 1;
         }
     }
     queued
-}
-
-pub(super) fn event_constructor(vm: &mut Vm, this_val: Value, args: &[Value]) -> Value {
-    let Value::Obj(obj) = this_val else {
-        return Value::Undefined;
-    };
-    let event_type = args
-        .first()
-        .map_or_else(String::new, |value| value.format(&vm.heap));
-    let init = match args.get(1).copied() {
-        Some(Value::Obj(init)) => Some(init),
-        _ => None,
-    };
-    let field = |heap: &mut Heap, name: &str| {
-        init.and_then(|init| prop_by_name(init, name, heap))
-            .unwrap_or(Value::Undefined)
-    };
-    let bubbles = field(&mut vm.heap, "bubbles").to_bool(&vm.heap);
-    let cancelable = field(&mut vm.heap, "cancelable").to_bool(&vm.heap);
-    let composed = field(&mut vm.heap, "composed").to_bool(&vm.heap);
-    let type_id = vm.heap.intern(&event_type);
-    for (name, value) in [
-        ("type", Value::Str(type_id)),
-        ("bubbles", Value::Bool(bubbles)),
-        ("cancelable", Value::Bool(cancelable)),
-        ("composed", Value::Bool(composed)),
-        ("defaultPrevented", Value::Bool(false)),
-        ("eventPhase", Value::Int(0)),
-    ] {
-        let key = vm.heap.intern(name);
-        vm.heap.set_prop(obj, key, value);
-    }
-    // Subclass init fields (KeyboardEvent.key, InputEvent.data, ...):
-    // copy any recognised dictionary members present on the init object.
-    if let Some(init_obj) = init {
-        for name in [
-            "key",
-            "code",
-            "ctrlKey",
-            "shiftKey",
-            "altKey",
-            "metaKey",
-            "repeat",
-            "data",
-            "inputType",
-            "relatedTarget",
-            "animationName",
-            "elapsedTime",
-            "propertyName",
-            "pseudoElement",
-        ] {
-            if let Some(value) = prop_by_name(init_obj, name, &vm.heap) {
-                let key = vm.heap.intern(name);
-                vm.heap.set_prop(obj, key, value);
-            }
-        }
-    }
-    Value::Undefined
 }
 
 pub(super) fn register_wrapper(node: NodeId, wrapper: ObjId, node_proto: ObjId, heap: &mut Heap) {

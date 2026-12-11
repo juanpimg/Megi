@@ -1189,6 +1189,16 @@ impl Vm {
                     && let Some((state, document)) = self.dom_state.clone()
                 {
                     let owned = args.to_vec();
+                    if let Some(Value::Obj(ev_oid)) = owned.first().copied()
+                        && !super::dom_event_ctor::is_event_object(self, ev_oid)
+                    {
+                        super::dom_interfaces::throw_named(
+                            self,
+                            "TypeError",
+                            "Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.",
+                        );
+                        return Value::Undefined;
+                    }
                     let data = {
                         let st = state
                             .lock()
@@ -1239,6 +1249,18 @@ impl Vm {
                 // Event control natives run inside listeners dispatched
                 // from a host call (dispatchEvent), when `self.host` is
                 // taken: handle them here like custom elements above.
+                if id == 1076 {
+                    let owned = args.to_vec();
+                    return super::dom_event_ctor::init_event(self, this_val, &owned);
+                }
+                if (1077..=1080).contains(&id)
+                    && let Some((state, document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    return super::dom_validity::handle_validity(
+                        id, this_val, &owned, &state, &document, self,
+                    );
+                }
                 if matches!(id, 431 | 432 | 1070) {
                     if let Value::Obj(ev_oid) = this_val {
                         let cancelable = {
@@ -1247,7 +1269,13 @@ impl Vm {
                                 .get_prop(ev_oid, k)
                                 .is_none_or(|(v, _)| v.to_bool(&self.heap))
                         };
-                        let allow = id != 431 || cancelable;
+                        let passive = super::dom_host_state::prop_by_name(
+                            ev_oid,
+                            "__megiPassive",
+                            &self.heap,
+                        )
+                        .is_some_and(|v| v.to_bool(&self.heap));
+                        let allow = id != 431 || (cancelable && !passive);
                         if allow {
                             let key_name = match id {
                                 431 => "defaultPrevented",

@@ -59,10 +59,8 @@ pub struct JsFunction {
 /// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
 #[derive(Debug, Default)]
 pub struct Heap {
-    // WTF-16 storage: interned JS strings are UTF-16 unit sequences, so
-    // lone surrogates round-trip (ECMA-262 strings are unit sequences).
-    // Rust-side consumers read via `get_str` (lossy decode: lone halves
-    // become U+FFFD); unit-semantics consumers use `get_units`.
+    // WTF-16 storage (ECMA-262 unit sequences; lone surrogates round-trip).
+    // Rust consumers use `get_str` (lossy); unit consumers use `get_units`.
     pub(super) strings: Vec<Vec<u16>>,
     pub(super) string_map: HashMap<Vec<u16>, StrId>,
     pub(super) shapes: Vec<Shape>,
@@ -74,9 +72,12 @@ pub struct Heap {
     pub(super) accessors: Vec<Accessor>,
     /// Own properties explicitly marked non-enumerable by defineProperty.
     pub(super) non_enumerable: HashSet<(ObjId, StrId)>,
-    /// Typed-array views over ArrayBuffers: (view, buffer, byte offset,
-    /// byte length). Views copy bytes at construction (no shared storage),
-    /// so this registry lets owners (e.g. WebGPU unmap) sync writes back.
+    /// Non-writable/non-configurable own props (WebIDL read-only attrs).
+    pub(super) immutable_props: HashSet<(ObjId, StrId)>,
+    /// Interface constructors with sealed `prototype` descriptors.
+    pub(super) sealed_prototypes: HashSet<FuncId>,
+    /// Typed-array views over ArrayBuffers: (view, buffer, offset, length);
+    /// owners (e.g. WebGPU unmap) sync writes through this registry.
     pub(super) views: Vec<(ObjId, ObjId, usize, usize)>,
 }
 

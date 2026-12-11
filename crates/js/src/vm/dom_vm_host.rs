@@ -44,6 +44,16 @@ impl VmHost for WebDomHost {
             333 => {
                 // dispatchEvent(event): phased dispatch with capture, at
                 // target, and bubble listeners (DOM §2.9).
+                if let Some(Value::Obj(ev_oid)) = args.first().copied()
+                    && !super::dom_event_ctor::is_event_object(vm, ev_oid)
+                {
+                    super::dom_interfaces::throw_named(
+                        vm,
+                        "TypeError",
+                        "Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.",
+                    );
+                    return Value::Undefined;
+                }
                 let data = {
                     let st = self
                         .host_state
@@ -178,11 +188,37 @@ impl VmHost for WebDomHost {
                     .unwrap_or_else(PoisonError::into_inner)
                     .allow_eval,
             ),
+            1076 => super::dom_event_ctor::init_event(vm, this_val, args),
+            1075 => {
+                // Prelude AbortSignal._abort hook: drop listeners tagged
+                // with this prelude signal id (DOM 4.1 removal).
+                let signal_id = args.first().map_or(0, |v| v.to_i32(&vm.heap)) as u32;
+                let mut st = self
+                    .host_state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                for list in st.listeners.values_mut() {
+                    list.retain(|entry| entry.signal_id != Some(signal_id));
+                }
+                Value::Undefined
+            }
+            1077..=1080 => super::dom_validity::handle_validity(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                vm,
+            ),
             431 | 432 | 1070 => {
                 if let Value::Obj(ev_oid) = this_val {
+                    let passive =
+                        super::dom_host_state::prop_by_name(ev_oid, "__megiPassive", &vm.heap)
+                            .is_some_and(|v| v.to_bool(&vm.heap));
                     let allow = id != 431
-                        || super::dom_host_state::prop_by_name(ev_oid, "cancelable", &vm.heap)
-                            .is_none_or(|v| v.to_bool(&vm.heap));
+                        || (!passive
+                            && super::dom_host_state::prop_by_name(ev_oid, "cancelable", &vm.heap)
+                                .is_none_or(|v| v.to_bool(&vm.heap)));
                     if allow {
                         let key_name = match id {
                             431 => "defaultPrevented",

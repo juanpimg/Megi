@@ -171,6 +171,23 @@ impl Vm {
             self.regs[base + dst as usize] = Value::Bool(matches);
             return;
         }
+        // XMLHttpRequest (NativeFunc 404): instances chain to the shared
+        // prototype stashed on the global by `create_xhr`.
+        if let (Value::Obj(object), Value::NativeFunc(404)) = (lhs_value, rhs_value) {
+            let key = self.heap.intern("__megi_xhr_prototype");
+            if let Some((Value::Obj(proto), _)) = self.heap.get_prop(self.global_obj, key) {
+                let mut cur = self.heap.object(object).and_then(|o| o.proto);
+                while let Some(id) = cur {
+                    if id == proto {
+                        result = true;
+                        break;
+                    }
+                    cur = self.heap.object(id).and_then(|o| o.proto);
+                }
+            }
+            self.regs[base + dst as usize] = Value::Bool(result);
+            return;
+        }
         let target_proto = match rhs_value {
             Value::Func(func_id) => self.heap.function(func_id).and_then(|f| f.prototype),
             Value::Obj(ctor) => self

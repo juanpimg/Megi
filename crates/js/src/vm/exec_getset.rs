@@ -182,6 +182,11 @@ impl Vm {
             return;
         }
         if let Value::Obj(obj_id) = self.regs[base + obj as usize] {
+            // WebIDL read-only attributes: JS assignment is silently ignored
+            // (Rust-side internal updates use `heap.set_prop` directly).
+            if self.heap.is_immutable(obj_id, key) {
+                return;
+            }
             let ic = self.heap.chunk(frame.chunk).expect("chunk").ic_slots[ic_idx as usize];
             if ic.shape != UNINIT_SHAPE
                 && let Some(o) = self.heap.object_mut(obj_id)

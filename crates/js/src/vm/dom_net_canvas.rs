@@ -22,8 +22,8 @@ pub(super) fn handle_net_canvas_api(
     match id {
         401 => super::dom_fetch::handle_fetch(args, state, vm),
         402 | 403 => super::dom_fetch::handle_fetch_response_method(id, this_val, &mut vm.heap),
-        404 => super::dom_xhr_ws::create_xhr(state, &mut vm.heap),
-        405..=409 => super::dom_xhr_ws::handle_xhr_method(id, this_val, args, state, vm),
+        404 => super::dom_xhr_ws::create_xhr(state, &mut vm.heap, vm.global_obj),
+        405..=409 | 1081 => super::dom_xhr_ws::handle_xhr_method(id, this_val, args, state, vm),
         410 => super::dom_xhr_ws::create_websocket(args, state, vm),
         411 | 412 => super::dom_xhr_ws::handle_ws_method(id, this_val, args, state, &mut vm.heap),
         413 => handle_get_context(this_val, args, state, doc, &mut vm.heap),
@@ -46,78 +46,7 @@ pub(super) fn handle_net_canvas_api(
             st.raf_timers.retain(|(id, _)| *id as i32 != rid);
             Value::Undefined
         }
-        621 => {
-            // AbortController constructor (DOM §4.1): { signal, abort() }.
-            let signal = vm.heap.alloc_object(None);
-            let aborted_key = vm.heap.intern("aborted");
-            vm.heap.set_prop(signal, aborted_key, Value::Bool(false));
-            for (name, mid) in [("addEventListener", 663_u16), ("removeEventListener", 665)] {
-                let key = vm.heap.intern(name);
-                vm.heap.set_prop(signal, key, Value::NativeFunc(mid));
-            }
-            let controller = vm.heap.alloc_object(None);
-            let signal_key = vm.heap.intern("signal");
-            vm.heap.set_prop(controller, signal_key, Value::Obj(signal));
-            let abort_key = vm.heap.intern("abort");
-            vm.heap
-                .set_prop(controller, abort_key, Value::NativeFunc(622));
-            Value::Obj(controller)
-        }
-        622 => {
-            if let Value::Obj(controller) = this_val
-                && let Some(Value::Obj(signal)) = prop_by_name(controller, "signal", &vm.heap)
-            {
-                let aborted_key = vm.heap.intern("aborted");
-                vm.heap.set_prop(signal, aborted_key, Value::Bool(true));
-                let listeners = state
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .signal_listeners
-                    .get(&signal)
-                    .cloned()
-                    .unwrap_or_default();
-                if !listeners.is_empty() {
-                    let ev = vm.heap.alloc_object(None);
-                    let type_key = vm.heap.intern("type");
-                    let type_id = vm.heap.intern("abort");
-                    vm.heap.set_prop(ev, type_key, Value::Str(type_id));
-                    for func in listeners {
-                        vm.queue_callback(func, Value::Obj(signal), vec![Value::Obj(ev)]);
-                    }
-                }
-            }
-            Value::Undefined
-        }
-        663 => {
-            // AbortSignal.addEventListener("abort", fn) (native fallback;
-            // the prelude AbortSignal normally replaces this).
-            if let (Value::Obj(signal), Some(Value::Func(func))) = (this_val, args.get(1).copied())
-            {
-                let ty = args
-                    .first()
-                    .map_or_else(String::new, |v| v.format(&vm.heap));
-                if ty == "abort" {
-                    state
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .signal_listeners
-                        .entry(signal)
-                        .or_default()
-                        .push(func);
-                }
-            }
-            Value::Undefined
-        }
-        665 => {
-            if let (Value::Obj(signal), Some(Value::Func(func))) = (this_val, args.get(1).copied())
-            {
-                let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
-                if let Some(list) = st.signal_listeners.get_mut(&signal) {
-                    list.retain(|f| *f != func);
-                }
-            }
-            Value::Undefined
-        }
+        621 | 622 | 663 | 665 => super::dom_xhr_ws::handle_abort_api(id, this_val, args, state, vm),
         664 => super::dom_fetch::handle_fetch_native_bridge(args, state, vm),
         623 => {
             // ReadableStream.getReader(): reader over the buffered bytes.

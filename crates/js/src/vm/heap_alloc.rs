@@ -131,6 +131,10 @@ impl Heap {
                 reclaimed += 1;
             }
         }
+        // Drop per-property registries for reclaimed objects (ids get reused).
+        let alive = |id: ObjId| self.objects.get(id.0 as usize).is_some_and(Option::is_some);
+        self.non_enumerable.retain(|(id, _)| alive(*id));
+        self.immutable_props.retain(|(id, _)| alive(*id));
         // Drop view links whose objects were reclaimed (ids get reused).
         self.views.retain(|&(view, buffer, _, _)| {
             self.objects
@@ -220,5 +224,24 @@ impl Heap {
         }
         let key = self.index_key(idx);
         self.set_prop(id, key, val);
+    }
+    /// Marks an own property non-writable and non-configurable.
+    pub(crate) fn mark_immutable(&mut self, id: ObjId, key: StrId) {
+        self.immutable_props.insert((id, key));
+    }
+
+    #[must_use]
+    pub(crate) fn is_immutable(&self, id: ObjId, key: StrId) -> bool {
+        self.immutable_props.contains(&(id, key))
+    }
+
+    /// Marks a constructor's `prototype` property sealed (WebIDL).
+    pub(crate) fn mark_sealed_prototype(&mut self, fid: FuncId) {
+        self.sealed_prototypes.insert(fid);
+    }
+
+    #[must_use]
+    pub(crate) fn is_sealed_prototype(&self, fid: FuncId) -> bool {
+        self.sealed_prototypes.contains(&fid)
     }
 }

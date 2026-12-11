@@ -1,6 +1,6 @@
 //! Regression tests for JS event/document specs (#1619, #1620, #1621).
 
-#![cfg(all(feature = "js", feature = "boa-tests"))]
+#![cfg(feature = "js")]
 
 use megi_js::runtime::JsRuntime;
 
@@ -367,7 +367,7 @@ fn derived_event_constructors_require_type_argument() {
     let mut runtime = JsRuntime::new().expect("runtime");
     for ctor in ["CustomEvent", "MessageEvent", "CompositionEvent"] {
         let code = format!(
-            "try {{ new {ctor}(); 'no-error'; }} catch (e) {{ e.name + ':' + e.message; }}"
+            "var __out; try {{ new {ctor}(); __out = 'no-error'; }} catch (e) {{ __out = e.name + ':' + e.message; }} String(__out);"
         );
         let out = runtime.eval(&code, "ctor-type.js").expect("eval");
         assert!(
@@ -421,6 +421,7 @@ fn resolve_url_handles_scheme_relative_urls() {
     runtime
         .eval("new Worker('//evil.test/x');", "scheme-rel.js")
         .expect("eval");
+    runtime.run_worker_tasks(10).expect("pump workers");
     let urls = seen.lock().unwrap().clone();
     assert_eq!(urls, vec!["https://evil.test/x".to_string()]);
 }
