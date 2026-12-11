@@ -1,4 +1,4 @@
-//! Global URI codec functions (ECMA-262 \u00a719.2.5) for the native VM:
+//! Global URI codec functions (ECMA-262 §19.2.5) for the native VM:
 //! encodeURI/encodeURIComponent/decodeURI/decodeURIComponent
 //! (split from `exec_string` for the per-file size cap).
 
