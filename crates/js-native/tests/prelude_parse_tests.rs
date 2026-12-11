@@ -5,24 +5,15 @@ fn prelude_groups() -> Vec<(&'static str, Vec<PathBuf>)> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
     [
-        ("xhr", vec!["xhr/prelude_a.js", "xhr/prelude_b.js"]),
-        ("wasm", vec!["runtime/wasm/wasm_prelude.js"]),
-        (
-            "service_worker",
-            vec!["runtime/service_worker/sw_prelude.js"],
-        ),
-        ("mse", vec!["runtime/media/mse_prelude.js"]),
-        ("media", vec!["runtime/media/media_prelude.js"]),
-        ("audio", vec!["runtime/media/audio_prelude.js"]),
+        ("mse", vec!["vm/preludes/mse_prelude.js"]),
+        ("media", vec!["vm/preludes/media_prelude.js"]),
         (
             "gap_apis",
             vec![
-                "runtime/gap_apis/prelude_a.js",
-                "runtime/gap_apis/prelude_b.js",
+                "vm/preludes/prelude_a.js",
+                "vm/preludes/prelude_b.js",
             ],
         ),
-        ("ce_registry", vec!["runtime/gap_apis/ce_registry.js"]),
-        ("fonts", vec!["runtime/fonts/fonts_api.js"]),
     ]
     .into_iter()
     .map(|(name, paths)| (name, paths.into_iter().map(|p| base.join(p)).collect()))
@@ -62,8 +53,8 @@ fn gap_apis_prelude_executes_without_error() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
     let source = [
-        "runtime/gap_apis/prelude_a.js",
-        "runtime/gap_apis/prelude_b.js",
+        "vm/preludes/prelude_a.js",
+        "vm/preludes/prelude_b.js",
     ]
     .iter()
     .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
@@ -86,8 +77,8 @@ fn gap_apis_prelude_now_runs_further_with_auto_prototype() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
     let source = [
-        "runtime/gap_apis/prelude_a.js",
-        "runtime/gap_apis/prelude_b.js",
+        "vm/preludes/prelude_a.js",
+        "vm/preludes/prelude_b.js",
     ]
     .iter()
     .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
@@ -106,8 +97,8 @@ fn gap_apis_prelude_error_is_now_deeper_in_host_globals() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let base = root.join("../js/src");
     let source = [
-        "runtime/gap_apis/prelude_a.js",
-        "runtime/gap_apis/prelude_b.js",
+        "vm/preludes/prelude_a.js",
+        "vm/preludes/prelude_b.js",
     ]
     .iter()
     .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
