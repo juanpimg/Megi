@@ -850,6 +850,35 @@ IANA conserva `455245a1c68a183787fe5f8040a0a4e7` y tokio
 solo las páginas con mucho texto único pagan los fallos de shaping; en IANA el
 coste de shaping de las celdas baja un 29%.
 
+### Ronda 29: fast-path de familia y métricas en el medidor de texto
+
+El perfil de las celdas de IANA mostró ~50k mediciones de palabras y ~31k
+consultas de métricas. Cada una hasheaba la cadena de `font-family` (a menudo una
+lista larga tipo `-apple-system, BlinkMacSystemFont, "Segoe UI", …`) para las
+cachés de familias/métricas.
+
+`MeasurerCache` guarda ahora:
+
+- `last_family`: comparación exacta de la cadena antes de hashear; una sola
+  asignación al cambiar de familia (no por medición) y se invalida si la caché de
+  familias se vacía por capacidad.
+- `last_metrics`: memo del último `MetricsEntry` comparando familia + tamaño +
+  `line-height` + peso + estilo; el valor es intrínseco a esas entradas y no
+  queda obsoleto al limpiar los mapas.
+
+| Corpus 100 páginas (A/B pareado) | Antes | Ahora |
+|---|---:|---:|
+| delta pareado (mediana) | — | **−6,8 ms por página** |
+| delta pareado (media) | — | **−8,9 ms por página** |
+| md5 | — | **0/100** |
+
+Las medianas absolutas de los dos sweeps (179,0 vs 179,7 ms) quedan dentro del
+ruido de carga del sistema; el estadístico fiable es el delta pareado por página,
+que es negativo (el binario nuevo es más rápido en la mayoría de páginas).
+IANA conserva `455245a1c68a183787fe5f8040a0a4e7` y tokio
+`ab8c68e22a29a615ceeaaff299433e0f`; layout de IANA 578,7 ms en la ejecución de
+validación.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

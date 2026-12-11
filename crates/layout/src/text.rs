@@ -85,22 +85,35 @@ struct MeasurerCache {
     advances: HashMap<String, Vec<AdvanceEntry>>,
     /// Total `String` bytes currently stored as advance-cache keys.
     advance_bytes: usize,
+    /// Last family lookup, compared by `==` before hashing the (often long) stack.
+    last_family: Option<(String, u64)>,
+    /// Last metrics result for the hotter one-style-per-page path.
+    last_metrics: Option<(String, MetricsEntry)>,
 }
 
 impl MeasurerCache {
     fn ensure_family(&mut self, font_family: &str) -> u64 {
+        if let Some((last, id)) = &self.last_family
+            && last == font_family
+        {
+            return *id;
+        }
         if let Some(&(id, _)) = self.families.get(font_family) {
+            // One allocation per family switch, not per measurement.
+            self.last_family = Some((font_family.to_owned(), id));
             return id;
         }
         if self.families.len() >= MAX_FAMILY_CACHE_ENTRIES {
             self.families.clear();
             self.advances.clear();
             self.advance_bytes = 0;
+            self.last_family = None;
         }
         let id = self.next_family_id;
         self.next_family_id = self.next_family_id.wrapping_add(1);
         let parsed = FontTextMeasurer::families(font_family);
         self.families.insert(font_family.to_owned(), (id, parsed));
+        self.last_family = Some((font_family.to_owned(), id));
         id
     }
 }
@@ -221,6 +234,15 @@ fn font_metrics_with_db(
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let size_bits = font_size.to_bits();
     let line_height_bits = computed_line_height.map(f32::to_bits);
+    if let Some((last, entry)) = &cache.last_metrics
+        && last == font_family
+        && entry.font_size == size_bits
+        && entry.line_height == line_height_bits
+        && entry.weight == font_weight
+        && entry.italic == font_italic
+    {
+        return entry.metrics;
+    }
     if let Some(entries) = cache.metrics.get(font_family)
         && let Some(entry) = entries.iter().find(|entry| {
             entry.font_size == size_bits
@@ -229,7 +251,10 @@ fn font_metrics_with_db(
                 && entry.italic == font_italic
         })
     {
-        return entry.metrics;
+        let entry = *entry;
+        let metrics = entry.metrics;
+        cache.last_metrics = Some((font_family.to_owned(), entry));
+        return metrics;
     }
     cache.ensure_family(font_family);
     let families = &cache.families[font_family].1;
@@ -267,6 +292,7 @@ fn font_metrics_with_db(
         bucket.clear();
     }
     bucket.push(entry);
+    cache.last_metrics = Some((font_family.to_owned(), entry));
     metrics
 }
 
