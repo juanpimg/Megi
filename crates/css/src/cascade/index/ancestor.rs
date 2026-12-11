@@ -59,7 +59,52 @@ pub(crate) fn ancestor_required_mask(selector: &ComplexSelector) -> u64 {
     mask
 }
 
+/// Own Bloom keys of one element (id, classes and tag name).
+fn element_keys(element: &megi_core::ElementData) -> u64 {
+    let mut mask = 0u64;
+    if let Some(id) = element.get_attribute("id") {
+        mask |= id_hash_bit(&id);
+    }
+    if let Some(classes) = element.get_attribute("class") {
+        for class in classes.split_ascii_whitespace() {
+            mask |= class_hash_bit(class);
+        }
+    }
+    mask | tag_hash_bit(&element.local_name)
+}
+
+/// [`ancestor_element_mask`] with a per-pass prefix cache.
+///
+/// The mask of a node is its parent's own keys OR-ed onto the parent's ancestor
+/// mask, so siblings and rows of identical cells reuse the parent's entry instead
+/// of re-walking and re-hashing the whole chain for every element.
+pub(crate) fn ancestor_element_mask_cached(
+    doc: &Document,
+    node_id: NodeId,
+    cache: &mut HashMap<NodeId, u64, crate::cascade::FastBuildHasher>,
+) -> u64 {
+    let mut chain = Vec::new();
+    let mut current = node_id;
+    let mut mask = 0u64;
+    while let Some(parent) = doc.node(current).parent {
+        if let Some(&cached) = cache.get(&parent) {
+            mask = cached;
+            break;
+        }
+        chain.push(parent);
+        current = parent;
+    }
+    for &ancestor in chain.iter().rev() {
+        if let Some(element) = doc.node(ancestor).as_element() {
+            mask |= element_keys(element);
+        }
+        cache.insert(ancestor, mask);
+    }
+    mask
+}
+
 /// Bloom mask of every id, class and tag name on the ancestor chain of `node_id`.
+#[allow(dead_code)]
 pub(crate) fn ancestor_element_mask(doc: &Document, node_id: NodeId) -> u64 {
     let mut mask = 0u64;
     let mut current = doc.node(node_id).parent;

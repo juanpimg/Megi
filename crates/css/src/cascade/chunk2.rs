@@ -260,6 +260,18 @@ impl StyleCollection {
         node_id: NodeId,
         out: &mut Vec<Candidate>,
     ) {
+        let mut ancestor_masks = HashMap::default();
+        self.candidate_selectors_cached(doc, node_id, out, &mut ancestor_masks);
+    }
+
+    /// [`Self::candidate_selectors`] reusing the pass-wide ancestor mask cache.
+    pub(crate) fn candidate_selectors_cached(
+        &self,
+        doc: &Document,
+        node_id: NodeId,
+        out: &mut Vec<Candidate>,
+        ancestor_masks: &mut HashMap<NodeId, u64, crate::cascade::FastBuildHasher>,
+    ) {
         if self.index.indexed_rules != self.rules.len() {
             // `rules` was mutated outside the `add_*` API: brute-force to stay correct.
             out.clear();
@@ -275,7 +287,8 @@ impl StyleCollection {
             }
             return;
         }
-        self.index.collect_candidates(doc, node_id, out);
+        self.index
+            .collect_candidates_cached(doc, node_id, out, ancestor_masks);
     }
 
     /// Directions-of-effect map for DOM edits, or `None` when it cannot be trusted.
@@ -297,17 +310,31 @@ impl StyleCollection {
     /// Falls back to the element candidate list when the index is stale (the public `rules`
     /// vector was mutated directly): that list is a superset of the pseudo ones, so the result
     /// stays correct, just slower.
+    #[allow(dead_code)]
     pub(crate) fn pseudo_candidate_selectors(
         &self,
         doc: &Document,
         node_id: NodeId,
         out: &mut Vec<Candidate>,
     ) {
+        let mut ancestor_masks = HashMap::default();
+        self.pseudo_candidate_selectors_cached(doc, node_id, out, &mut ancestor_masks);
+    }
+
+    /// [`Self::pseudo_candidate_selectors`] with the pass-wide ancestor mask cache.
+    pub(crate) fn pseudo_candidate_selectors_cached(
+        &self,
+        doc: &Document,
+        node_id: NodeId,
+        out: &mut Vec<Candidate>,
+        ancestor_masks: &mut HashMap<NodeId, u64, crate::cascade::FastBuildHasher>,
+    ) {
         if self.index.indexed_rules != self.rules.len() || !self.has_pseudo_rules {
-            self.candidate_selectors(doc, node_id, out);
+            self.candidate_selectors_cached(doc, node_id, out, ancestor_masks);
             return;
         }
-        self.index.collect_pseudo_candidates(doc, node_id, out);
+        self.index
+            .collect_pseudo_candidates_cached(doc, node_id, out, ancestor_masks);
     }
 
     /// Parses and adds CSS text to the collection with the given origin.

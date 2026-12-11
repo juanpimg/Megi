@@ -16,8 +16,10 @@ use super::*;
 
 mod ancestor;
 
+#[allow(unused_imports)]
 pub(crate) use ancestor::{
-    ancestor_element_mask, ancestor_required_mask, class_hash_bit, id_hash_bit, tag_hash_bit,
+    ancestor_element_mask, ancestor_element_mask_cached, ancestor_required_mask, class_hash_bit,
+    id_hash_bit, tag_hash_bit,
 };
 
 /// Bucket key derived from the rightmost compound of a complex selector.
@@ -158,13 +160,17 @@ impl RuleIndex {
     }
 
     /// Selects the element candidates into `out`.
-    pub(crate) fn collect_candidates(
+    /// Selects the element candidates that may match `node_id`, reusing the
+    /// pass-wide ancestor mask cache.
+    pub(crate) fn collect_candidates_cached(
         &self,
         doc: &Document,
         node_id: NodeId,
         out: &mut Vec<Candidate>,
+        ancestor_masks: &mut HashMap<NodeId, u64, FastBuildHasher>,
     ) {
-        self.element.collect(doc, node_id, out);
+        self.element
+            .collect_cached(doc, node_id, out, ancestor_masks);
     }
 
     /// Selects the pseudo-element candidates that may apply to `node_id` into `out`.
@@ -172,19 +178,28 @@ impl RuleIndex {
     /// One list serves both `::before` and `::after`: `matches_for_pseudo` compares the
     /// pseudo-element before anything else, so the extra pseudo-elements are a cheap rejection
     /// and the cascade is keyed by (specificity, source order), not by candidate position.
-    pub(crate) fn collect_pseudo_candidates(
+    /// Selects the pseudo-element candidates, with the pass-wide ancestor mask cache.
+    pub(crate) fn collect_pseudo_candidates_cached(
         &self,
         doc: &Document,
         node_id: NodeId,
         out: &mut Vec<Candidate>,
+        ancestor_masks: &mut HashMap<NodeId, u64, FastBuildHasher>,
     ) {
-        self.pseudo.collect(doc, node_id, out);
+        self.pseudo
+            .collect_cached(doc, node_id, out, ancestor_masks);
     }
 }
 
 impl Buckets {
     /// Collects and sorts the candidate selectors that may match `node_id`.
-    pub(crate) fn collect(&self, doc: &Document, node_id: NodeId, out: &mut Vec<Candidate>) {
+    pub(crate) fn collect_cached(
+        &self,
+        doc: &Document,
+        node_id: NodeId,
+        out: &mut Vec<Candidate>,
+        ancestor_masks: &mut HashMap<NodeId, u64, FastBuildHasher>,
+    ) {
         out.clear();
         out.extend_from_slice(&self.slow);
         let trace = crate::cascade::profile::enabled();
@@ -198,7 +213,7 @@ impl Buckets {
             out.sort_unstable();
             return;
         };
-        let ancestor_mask = ancestor_element_mask(doc, node_id);
+        let ancestor_mask = ancestor_element_mask_cached(doc, node_id, ancestor_masks);
 
         if let Some(id) = element.get_attribute("id")
             && let Some(rules) = self.by_id.get(&id)
