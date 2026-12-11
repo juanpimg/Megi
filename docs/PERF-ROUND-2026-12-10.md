@@ -711,6 +711,43 @@ Tokio conserva `ab8c68e22a29a615ceeaaff299433e0f` (su HTML es pequeño: el
 cambio es neutro). `cargo test -p megi-html`, `-p megi-css` y las suites de
 render pasan completas.
 
+### Ronda 25: reutilizar la cascada pre-script tras reemplazar un SVG inline
+
+IANA ejecuta scripts pero el DOM queda **idéntico** (54.430 nodos, 0 cambios: se
+comparó un fingerprint por nodo antes/después). La única mutación era la
+sustitución de **un** `<svg>` inline (263 B) por un `<img>` sintético, y eso
+cambiaba `style_dom_signature` → se descartaba el mapa pre-script y se pagaba otra
+cascada completa (~870 ms).
+
+Ahora la caché se comprueba **antes** del pase de SVG inline. Si la firma coincide
+con el snapshot pre-script (los scripts no tocaron el DOM) y no hay shadow roots,
+se reutilizan los estilos y `restyle_document` resuelve solo lo afectado con
+`RestyleDamage::element_replaced`: direcciones del mapa de invalidación para los
+tags viejo/nuevo y sus atributos (self, descendientes, hermanos posteriores,
+ancestros `:has()`); `:has(+ …)` cae a la pasada completa. Los estilos de nodos
+desasociados se purgan antes de `finalize`.
+
+Además, `document_symbols` serializaba el HTML completo de **cualquier** elemento
+con `id` (la tabla de IANA: 100 ms) aunque `<use>` solo puede referenciar
+elementos SVG; ahora filtra por namespace. La firma pre-inline solo se calcula
+cuando existe snapshot (el corpus sin scripts no paga el escaneo).
+
+| IANA (A/B intercalado, 4 ejecuciones) | Antes | Ahora |
+|---|---:|---:|
+| `styles` (mediana) | 837 ms | **172 ms** |
+| total (mediana) | 3.702 s | **2.938 s** |
+| PNG md5 | `455245…` | `455245a1c68a183787fe5f8040a0a4e7` |
+
+| Corpus (100 snapshots) | Antes | Ahora |
+|---|---:|---:|
+| total (mediana) | 182,4 ms | **181,8 ms** |
+| md5 | — | **0/100** |
+
+Tokio: `styles` 41,8 → **9,6 ms**; total dentro del ruido; mismo
+`ab8c68e22a29a615ceeaaff299433e0f`. Nuevo test
+`element_replacement_matches_a_cold_pass` compara el restyle incremental contra
+una pasada fría con efectos de tag, combinador de hermanos y atributo.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
