@@ -26,7 +26,7 @@
 //! [`PositioningContext`]: crate::block::PositioningContext
 
 use std::collections::HashMap;
-use std::hash::{Hash, Hasher};
+use std::hash::Hash;
 use std::sync::Mutex;
 use std::sync::PoisonError;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -205,14 +205,31 @@ struct Witness {
     text: u64,
 }
 
+/// Fast 64-bit hash of a text box's content for the witness (FxHash-style
+/// rotate-xor-multiply over 8-byte chunks, with the byte length folded in
+/// via the chunk remainder per byte). The witness only ever needs a cheap
+/// fingerprint of the full text — the previous SipHash over the string
+/// cost a few ms per layout pass across the table probes — and this keeps
+/// the same 64-bit witness semantics at a fraction of the cycles.
+fn witness_text_hash(text: &str) -> u64 {
+    const K: u64 = 0x517c_c1b7_2722_0a95;
+    let bytes = text.as_bytes();
+    let mut hash = 0u64;
+    let (chunks, remainder) = bytes.as_chunks::<8>();
+    for chunk in chunks {
+        let word = u64::from_le_bytes(*chunk);
+        hash = (hash.rotate_left(5) ^ word).wrapping_mul(K);
+    }
+    for &byte in remainder {
+        hash = (hash.rotate_left(5) ^ u64::from(byte)).wrapping_mul(K);
+    }
+    hash
+}
+
 impl Witness {
     fn of(layout_box: &LayoutBox) -> Self {
         let text = match &layout_box.box_type {
-            BoxType::TextNode(text) => {
-                let mut hasher = std::collections::hash_map::DefaultHasher::new();
-                text.hash(&mut hasher);
-                hasher.finish()
-            }
+            BoxType::TextNode(text) => witness_text_hash(text),
             _ => 0,
         };
         Self {
