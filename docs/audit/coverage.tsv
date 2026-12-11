@@ -5509,7 +5509,7 @@ crates/render/src/pipeline/output.rs	268	src	F2	opencode-agent	2026-12-02	covere
 crates/render/src/pipeline/preload.rs	335	src	F2	opencode-agent	2026-12-10	covered		
 crates/render/src/pipeline/raster_stage.rs	62	src	F2	opencode	2026-12-03	covered	#2495,perf-round	
 crates/render/src/pipeline/resources.rs	494	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/resources_cascade.rs	157	src	F2	opencode-agent	2026-12-11	covered	read in full 2026-12-11 after clippy cleanup	
+crates/render/src/pipeline/resources_cascade.rs	160	src	F2	opencode-agent	2026-12-11	covered	re-read changed baseline region 2026-12-11	
 crates/render/src/pipeline/script.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/script_pre.rs	226	src	F2	opencode-agent	2026-12-11	covered		
 crates/render/src/pipeline/script_timeline.rs	83	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
