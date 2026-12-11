@@ -369,7 +369,9 @@ pub fn encode_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
 
 /// Wraps already-filtered image data into a complete PNG stream.
 pub(crate) fn finalize_png(width: u32, height: u32, filtered: &[u8]) -> Vec<u8> {
-    let compressed = deflate::zlib_compress(filtered);
+    // Run-length matches with the fixed Huffman tree: linear, no hash chains. The
+    // IDAT bytes differ from the LZ77 encoder; the decoded pixels do not.
+    let compressed = crate::deflate::zlib_compress_runs(filtered);
     let mut out = Vec::with_capacity(compressed.len() + 128);
     out.extend_from_slice(&PNG_SIGNATURE);
 

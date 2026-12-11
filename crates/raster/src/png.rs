@@ -9,17 +9,18 @@
 //!
 //! - **IHDR**: 8 bits per channel, color type 6 (truecolor + alpha), no
 //!   interlace, compression/filter methods 0.
-//! - **IDAT**: a zlib stream (RFC 1950) produced by the in-tree DEFLATE
-//!   encoder ([`crate::deflate`]): LZ77 with a 32 KiB window and fixed Huffman
-//!   codes. The previous *stored* DEFLATE writer produced a 1.92 MB PNG for
-//!   800×600 RGBA; real compression is required for versioned golden images.
+//! - **IDAT**: a zlib stream (RFC 1950) produced by the in-tree run encoder
+//!   ([`crate::deflate::zlib_compress_runs`]): run-length matches with the fixed
+//!   Huffman codes, which decode to exactly the filtered scanlines. The previous
+//!   *stored* DEFLATE writer produced a 1.92 MB PNG for 800×600 RGBA; real
+//!   compression is required for versioned golden images.
 //! - **IEND**: empty terminator chunk.
 //!
 //! Scanlines are filtered adaptively (the classic libpng heuristic): for every
 //! row the encoder tries `None`, `Sub`, `Up`, `Average` and `Paeth`, scores each
 //! candidate with the sum of absolute signed deviations and keeps the cheapest.
-//! Filtered data is dominated by long zero runs, which the LZ77 match finder
-//! turns into a handful of length/distance pairs.
+//! Filtered data is dominated by long runs of equal bytes, which the run encoder
+//! turns into one length/distance-1 pair per run.
 //!
 //! Every chunk carries a big-endian CRC-32 (IEEE 802.3 polynomial
 //! `0xEDB8_8320`) over its type and payload.
@@ -31,8 +32,6 @@ use std::cell::RefCell;
 
 use megi_display::Color;
 use megi_display::Rect;
-
-use crate::deflate;
 
 mod encode;
 mod region;
