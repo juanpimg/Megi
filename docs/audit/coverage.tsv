@@ -5406,7 +5406,7 @@ crates/paint/tests/transform.rs	136	test	F1	opencode-agent	2026-12-02	covered	or
 crates/paint/tests/writing_mode.rs	72	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/deflate.rs	45	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/deflate/lz77.rs	266	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/deflate/lz77.rs	264	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/deflate/tables.rs	184	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/deflate/tests.rs	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/inflate.rs	329	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5877,7 +5877,7 @@ docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and short
 docs/PERF-AUDIT-2026-12-02.md	462	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
 docs/PERF-INVESTIGATION-2026-12-09.md	134	docs	F3	opencode-agent	2026-12-10	covered		
-docs/PERF-ROUND-2026-12-10.md	805	docs	F3	opencode-agent	2026-12-11	covered		
+docs/PERF-ROUND-2026-12-10.md	836	docs	F3	opencode-agent	2026-12-11	covered		
 docs/PERFORMANCE-NATIVE-A-B.md	64	docs	F3	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
