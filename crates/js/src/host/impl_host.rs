@@ -1,7 +1,48 @@
 use super::*;
 
 fn console_entry_bytes(entry: &ConsoleEntry) -> usize {
-    entry.level.len() + entry.message.len()
+    entry.level.len() + utf8_len_units(&entry.message)
+}
+
+/// UTF-8 byte length of the lossy decode of WTF-16 `units` (a surrogate
+/// pair counts 4, a lone half 3 as U+FFFD) — the console cap metric.
+pub(crate) fn utf8_len_units(units: &[u16]) -> usize {
+    let mut total = 0usize;
+    let mut i = 0usize;
+    while i < units.len() {
+        let unit = u32::from(units[i]);
+        if (0xD800..0xDC00).contains(&unit)
+            && matches!(units.get(i + 1), Some(&low) if (0xDC00..0xE000).contains(&low))
+        {
+            total += 4;
+            i += 2;
+            continue;
+        }
+        total += match unit {
+            0..=0x7F => 1,
+            0x80..=0x7FF => 2,
+            _ => 3,
+        };
+        i += 1;
+    }
+    total
+}
+
+/// Cuts WTF-16 `units` to at most `limit` decoded UTF-8 bytes without
+/// splitting a scalar (mirror of `truncate_utf8` for unit storage).
+/// Returns the number of decoded bytes removed.
+pub(crate) fn truncate_units_utf8(units: &mut Vec<u16>, limit: usize) -> usize {
+    let decoded = String::from_utf16_lossy(units);
+    if decoded.len() <= limit {
+        return 0;
+    }
+    let mut end = limit;
+    while end > 0 && !decoded.is_char_boundary(end) {
+        end -= 1;
+    }
+    let removed = decoded.len() - end;
+    units.truncate(decoded[..end].encode_utf16().count());
+    removed
 }
 
 impl Host {
@@ -296,8 +337,8 @@ impl Host {
     /// entry count and the `console_entries` format are unchanged.
     pub fn push_console(&mut self, entry: ConsoleEntry) {
         let mut entry = entry;
-        let _ = truncate_utf8(&mut entry.message, MAX_CONSOLE_MESSAGE_BYTES);
-        let incoming = entry.level.len() + entry.message.len();
+        let _ = truncate_units_utf8(&mut entry.message, MAX_CONSOLE_MESSAGE_BYTES);
+        let incoming = console_entry_bytes(&entry);
         if self.console.len() >= MAX_CONSOLE_ENTRIES
             && let Some(dropped) = self.console.pop_front()
         {
@@ -317,8 +358,8 @@ impl Host {
                 if freed >= excess {
                     break;
                 }
-                let limit = oldest.message.len().saturating_sub(excess - freed);
-                freed += truncate_utf8(&mut oldest.message, limit);
+                let limit = utf8_len_units(&oldest.message).saturating_sub(excess - freed);
+                freed += truncate_units_utf8(&mut oldest.message, limit);
             }
             self.console_bytes = self.console_bytes.saturating_sub(freed);
         }

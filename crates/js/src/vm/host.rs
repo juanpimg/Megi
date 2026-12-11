@@ -273,7 +273,7 @@ impl DomHost {
                     .node(id)
                     .as_element()
                     .and_then(|element| element.get_attribute(&name))
-                    .map_or(Value::Null, |value| Value::Str(heap.intern(value)))
+                    .map_or(Value::Null, |value| Value::Str(heap.intern(&value)))
             }
             // Node.children
             61 => {

@@ -30,7 +30,7 @@ fn attribute_value(context: &mut Context, this: &JsValue, name: &str) -> JsResul
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(name))
     })
     .flatten()
     .unwrap_or_default())

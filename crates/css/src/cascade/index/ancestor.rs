@@ -66,7 +66,7 @@ pub(crate) fn ancestor_element_mask(doc: &Document, node_id: NodeId) -> u64 {
     while let Some(ancestor) = current {
         if let Some(element) = doc.node(ancestor).as_element() {
             if let Some(id) = element.get_attribute("id") {
-                mask |= id_hash_bit(id);
+                mask |= id_hash_bit(&id);
             }
             if let Some(classes) = element.get_attribute("class") {
                 for class in classes.split_ascii_whitespace() {

@@ -77,7 +77,7 @@ fn collect_style_text(doc: &Document) -> String {
         {
             for child in doc.children(id) {
                 if let Some(text) = doc.node(child).as_text() {
-                    css.push_str(text);
+                    css.push_str(&text);
                     css.push('\n');
                 }
             }

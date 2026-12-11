@@ -67,7 +67,7 @@ pub(crate) fn attributes_of(
                 element
                     .attributes
                     .iter()
-                    .map(|attribute| (attribute.local_name.clone(), attribute.value.clone()))
+                    .map(|attribute| (attribute.local_name.clone(), attribute.value_str()))
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default()
@@ -143,7 +143,7 @@ pub(crate) fn attributes_item(
             .try_node(node_id)
             .and_then(|node| node.as_element())
             .and_then(|element| element.attributes.get(index))
-            .map(|attribute| (attribute.local_name.clone(), attribute.value.clone()))
+            .map(|attribute| (attribute.local_name.clone(), attribute.value_str()))
     })
     .flatten();
     match attribute {
@@ -166,7 +166,7 @@ pub(crate) fn attributes_get_named(
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute(&name).map(str::to_owned))
+            .and_then(|element| element.get_attribute(&name))
     })
     .flatten();
     match value {

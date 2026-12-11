@@ -52,7 +52,7 @@ fn normalize_rejects_cycles_without_mutating_corrupted_siblings() {
     doc.append_child(container, t2);
     doc.nodes[t2.index()].next_sibling = Some(t1);
     assert_eq!(doc.normalize(container), 0);
-    assert_eq!(doc.node(t1).as_text(), Some("a"));
+    assert_eq!(doc.node(t1).as_text(), Some("a".to_owned()));
 
     // Parent-child cycle must also terminate cleanly.
     let mut cycle_doc = Document::new();
@@ -245,7 +245,7 @@ fn test_clone_node_into_another_document() {
             .as_element()
             .unwrap()
             .get_attribute("id"),
-        Some("cloned")
+        Some("cloned".to_owned())
     );
     target.append_child(target.root(), imported);
     // DOM tree traversal does not descend into inert <template> contents.

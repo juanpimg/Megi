@@ -39,30 +39,34 @@ pub fn resolve_element_image_source(
             if !source_el.local_name.eq_ignore_ascii_case("source") {
                 continue;
             }
-            if let Some(media_attr) = source_el.get_attribute("media").map(str::trim)
+            if let Some(media_attr) = source_el
+                .get_attribute("media")
+                .map(|v| v.trim().to_owned())
                 && !media_attr.is_empty()
             {
-                let list = megi_css::media::parse_media_query_list(media_attr);
+                let list = megi_css::media::parse_media_query_list(&media_attr);
                 if !megi_css::media::evaluate(&list, media) {
                     continue;
                 }
             }
-            if let Some(type_attr) = source_el.get_attribute("type").map(str::trim)
+            if let Some(type_attr) = source_el.get_attribute("type").map(|v| v.trim().to_owned())
                 && !type_attr.is_empty()
-                && !is_supported_image_mime(type_attr)
+                && !is_supported_image_mime(&type_attr)
             {
                 continue;
             }
             let Some(source_srcset) = source_el
                 .get_attribute("srcset")
-                .map(str::trim)
+                .map(|v| v.trim().to_owned())
                 .filter(|s| !s.is_empty())
             else {
                 continue;
             };
-            let sizes = source_el.get_attribute("sizes").or(img_sizes);
+            let sizes = source_el
+                .get_attribute("sizes")
+                .or_else(|| img_sizes.clone());
             if let Some(chosen) =
-                select_image_candidate(Some(source_srcset), None, sizes, media, dpr)
+                select_image_candidate(Some(&source_srcset), None, sizes.as_deref(), media, dpr)
             {
                 return Some(chosen);
             }
@@ -70,9 +74,9 @@ pub fn resolve_element_image_source(
     }
 
     select_image_candidate(
-        img_el.get_attribute("srcset"),
-        img_el.get_attribute("src"),
-        img_sizes,
+        img_el.get_attribute("srcset").as_deref(),
+        img_el.get_attribute("src").as_deref(),
+        img_sizes.as_deref(),
         media,
         dpr,
     )
@@ -202,7 +206,7 @@ pub fn image_reference_bound(document: &Document) -> ImageReferenceBound {
         {
             let synthetic = element
                 .get_attribute("src")
-                .is_some_and(|src| is_inline_svg_replacement(element, src));
+                .is_some_and(|src| is_inline_svg_replacement(element, &src));
             if synthetic {
                 bound.synthetic += 1;
             } else {

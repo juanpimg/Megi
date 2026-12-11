@@ -26,6 +26,7 @@ pub(super) const ID_EVENT_COMPOSED_PATH: u16 = 971;
 pub(super) const ID_LOCAL_NAME_GET: u16 = 972;
 pub(super) const ID_NAMESPACE_GET: u16 = 973;
 pub(super) const ID_SHADOW_ACTIVE_ELEMENT_GET: u16 = 974;
+pub(super) const ID_PI_TARGET_GET: u16 = 1071;
 pub(super) const ID_DATA_GET: u16 = 979;
 pub(super) const ID_DATA_SET: u16 = 980;
 pub(super) const ID_NODE_VALUE_GET: u16 = 981;
@@ -102,7 +103,6 @@ pub(super) fn handle_interface_api(
                         .try_node(nid)
                         .and_then(|node| node.as_element())
                         .and_then(|element| element.get_attribute("name"))
-                        .map(str::to_owned)
                 })
                 .unwrap_or_default();
             Value::Str(vm.heap.intern(&name))
@@ -224,15 +224,16 @@ pub(super) fn handle_interface_api(
         ID_SHADOW_GET_ELEMENT_BY_ID => {
             let wanted = args
                 .first()
-                .map_or_else(String::new, |value| value.format(&vm.heap));
+                .map_or_else(String::new, |v| v.format(&vm.heap));
             let found = node_from_value(this_val, &vm.heap).and_then(|nid| {
                 let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
                 guard.descendants(nid).find(|&candidate| {
                     guard
                         .try_node(candidate)
                         .and_then(|node| node.as_element())
-                        .and_then(|element| element.get_attribute("id"))
-                        == Some(wanted.as_str())
+                        .is_some_and(|element| {
+                            element.get_attribute("id").as_deref() == Some(wanted.as_str())
+                        })
                 })
             });
             found.map_or(Value::Null, |nid| {
@@ -275,30 +276,21 @@ pub(super) fn handle_interface_api(
                 .unwrap_or_default();
             Value::Str(vm.heap.intern(&name))
         }
+        ID_PI_TARGET_GET => super::dom_node_ops::pi_target(this_val, doc, vm),
         ID_DATA_GET | ID_NODE_VALUE_GET => {
-            let value = node_from_value(this_val, &vm.heap).and_then(|nid| {
-                let doc = doc.lock().unwrap_or_else(PoisonError::into_inner);
-                doc.try_node(nid).and_then(|node| match &node.kind {
-                    NodeKind::Text(text) | NodeKind::Comment(text) => Some(text.clone()),
-                    NodeKind::ProcessingInstruction { data, .. } => Some(data.clone()),
-                    _ => None,
-                })
-            });
-            match (id, value) {
-                (_, Some(text)) => Value::Str(vm.heap.intern(&text)),
-                (ID_NODE_VALUE_GET, None) => Value::Null,
-                _ => Value::Str(vm.heap.intern("")),
-            }
+            super::dom_node_ops::character_data_value(id, this_val, doc, vm)
         }
         ID_DATA_SET | ID_NODE_VALUE_SET => {
             if let Some(nid) = node_from_value(this_val, &vm.heap) {
-                let text = args
-                    .first()
-                    .map_or_else(String::new, |arg| arg.format(&vm.heap));
+                let units: Vec<u16> = match args.first() {
+                    Some(Value::Str(sid)) => vm.heap.get_units(*sid).to_vec(),
+                    Some(other) => other.format_units(&vm.heap),
+                    None => Vec::new(),
+                };
                 let _ = doc
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
-                    .set_text_content(nid, &text);
+                    .set_text_content_units(nid, &units);
             }
             Value::Undefined
         }
@@ -404,7 +396,7 @@ fn upgrade_incumbent(
         match guard.try_node(nid).and_then(|node| node.as_element()) {
             Some(element) => (
                 element.local_name.to_ascii_lowercase(),
-                element.get_attribute("is").map(str::to_owned),
+                element.get_attribute("is"),
             ),
             None => return throw_named(vm, "TypeError", "Illegal constructor"),
         }

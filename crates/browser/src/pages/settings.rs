@@ -70,7 +70,7 @@ pub(crate) fn setting_for_form_id(document: &Document, form_id: u32) -> Option<S
         }
         element
             .get_attribute("data-megi-setting")
-            .and_then(ShellSetting::from_attribute)
+            .and_then(|v| ShellSetting::from_attribute(&v))
     })
 }
 

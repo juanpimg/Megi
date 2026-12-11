@@ -301,8 +301,10 @@ impl TreeBuilder {
                 Namespace::MathMl if el.local_name == "annotation-xml" => {
                     el.attributes.iter().any(|attr| {
                         attr.local_name == "encoding"
-                            && (attr.value.eq_ignore_ascii_case("text/html")
-                                || attr.value.eq_ignore_ascii_case("application/xhtml+xml"))
+                            && (attr.value_str().eq_ignore_ascii_case("text/html")
+                                || attr
+                                    .value_str()
+                                    .eq_ignore_ascii_case("application/xhtml+xml"))
                     })
                 }
                 Namespace::Svg => {

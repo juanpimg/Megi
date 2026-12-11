@@ -43,8 +43,7 @@ fn element_with_id(document: &Document, id: &str) -> megi_core::NodeId {
             document
                 .node(*node_id)
                 .as_element()
-                .and_then(|element| element.get_attribute("id"))
-                == Some(id)
+                .is_some_and(|element| element.get_attribute("id").as_deref() == Some(id))
         })
         .unwrap_or_else(|| panic!("fixture element #{id} missing"))
 }
@@ -56,7 +55,6 @@ fn attribute(output: &megi_render::RenderOutput, id: &str, name: &str) -> Option
         .node(node_id)
         .as_element()
         .and_then(|element| element.get_attribute(name))
-        .map(str::to_owned)
 }
 
 fn count_where(pixmap: &megi_paint::Pixmap, predicate: impl Fn([u8; 4]) -> bool) -> usize {

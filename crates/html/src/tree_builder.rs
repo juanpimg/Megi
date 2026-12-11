@@ -291,7 +291,7 @@ mod invalid_codepoint_context_tests {
         while let Some(id) = stack.pop() {
             if let Some(node) = doc.try_node(id) {
                 if let Some(t) = node.as_text() {
-                    text.push_str(t);
+                    text.push_str(&t);
                 }
                 stack.extend(doc.children(id));
             }

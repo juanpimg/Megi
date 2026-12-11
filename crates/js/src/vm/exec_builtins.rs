@@ -729,24 +729,38 @@ impl Vm {
                 Value::Str(self.heap.intern(&body))
             }
             0 | 71 | 72 => {
-                let parts: Vec<String> = args.iter().map(|v| v.format(&self.heap)).collect();
-                let prefix = match id {
-                    71 => "[warn] ",
-                    72 => "[error] ",
-                    _ => "",
-                };
-                // Bound page-controlled console text at the source
-                // (host MAX_CONSOLE_MESSAGE_BYTES/ENTRIES parity): one huge
-                // message must not balloon entries, warnings, or stats.
-                let joined = parts.join(" ");
-                let mut end = joined.len().min(8192);
-                while end > 0 && !joined.is_char_boundary(end) {
-                    end -= 1;
+                // Space-joined argument stringification in WTF-16 units
+                // (lone surrogates preserved end-to-end in the capture).
+                let mut units: Vec<u16> = Vec::new();
+                for (i, value) in args.iter().enumerate() {
+                    if i > 0 {
+                        units.push(32);
+                    }
+                    units.extend(value.format_units(&self.heap));
                 }
+                // Bound page-controlled console text at the source
+                // (host MAX_CONSOLE_MESSAGE_BYTES/ENTRIES parity): cap the
+                // decoded byte length on a scalar boundary.
+                let decoded = String::from_utf16_lossy(&units);
+                if decoded.len() > 8192 {
+                    let mut end = 8192;
+                    while end > 0 && !decoded.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    units.truncate(decoded[..end].encode_utf16().count());
+                }
+                let prefix: &[u16] = match id {
+                    71 => &[91, 119, 97, 114, 110, 93, 32],
+                    72 => &[91, 101, 114, 114, 111, 114, 93, 32],
+                    _ => &[],
+                };
+                let mut entry: Vec<u16> = Vec::with_capacity(prefix.len() + units.len());
+                entry.extend_from_slice(prefix);
+                entry.extend_from_slice(&units);
                 if self.console_log.len() >= 4096 {
                     self.console_log.remove(0);
                 }
-                self.console_log.push(format!("{prefix}{}", &joined[..end]));
+                self.console_log.push(entry);
                 Value::Undefined
             }
             1 => Value::from_f64(
@@ -1032,8 +1046,8 @@ impl Vm {
                     // WebIDL DOMString conversion: ToString (invokes custom
                     // `toString` hooks, ECMA-262 §7.1.17).
                     let raw = args.first().copied().unwrap_or(Value::Undefined);
-                    let input = match self.string_of(raw) {
-                        Ok(text) => text,
+                    let input = match self.string_of_units(raw) {
+                        Ok(units) => units,
                         Err(error) => {
                             self.last_error = Some(error);
                             return Value::Undefined;
@@ -1043,13 +1057,12 @@ impl Vm {
                         // WindowOrWorkerGlobalScope.btoa: Latin-1 code units,
                         // not UTF-8 bytes (HTML §8.3.1).
                         let mut bytes = Vec::with_capacity(input.len());
-                        for ch in input.chars() {
-                            let code = u32::from(ch);
-                            if code > 255 {
+                        for unit in &input {
+                            if *unit > 255 {
                                 self.last_error = Some(self.invalid_character_error());
                                 return Value::Undefined;
                             }
-                            bytes.push(code as u8);
+                            bytes.push(*unit as u8);
                         }
                         const TABLE: &[u8; 64] =
                             b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -1078,10 +1091,21 @@ impl Vm {
                     // length is divisible by 4, reject length % 4 == 1 and
                     // any remaining non-alphabet byte, then decode 6-bit
                     // groups (map each byte to its Latin-1 code point).
-                    let mut text: Vec<u8> = input
-                        .bytes()
-                        .filter(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | 0x0c | b'\r'))
-                        .collect();
+                    // Forgiving-base64 operates on code units: ASCII
+                    // whitespace drops, any unit > 0x7F is invalid.
+                    let mut text: Vec<u8> = Vec::new();
+                    for &unit in &input {
+                        if matches!(unit, 32 | 9 | 10 | 12 | 13) {
+                            continue;
+                        }
+                        match u8::try_from(unit) {
+                            Ok(byte) => text.push(byte),
+                            Err(_) => {
+                                self.last_error = Some(self.invalid_character_error());
+                                return Value::Undefined;
+                            }
+                        }
+                    }
                     if text.len().is_multiple_of(4) {
                         for _ in 0..2 {
                             if text.last() == Some(&b'=') {
@@ -1105,7 +1129,7 @@ impl Vm {
                         self.last_error = Some(self.invalid_character_error());
                         return Value::Undefined;
                     }
-                    let mut decoded = String::new();
+                    let mut decoded: Vec<u16> = Vec::new();
                     let (mut buffer, mut bits) = (0_u32, 0_u32);
                     for byte in text {
                         buffer = (buffer << 6) | value(byte).expect("alphabet checked above");
@@ -1113,10 +1137,10 @@ impl Vm {
                         if bits >= 8 {
                             bits -= 8;
                             let code = (buffer >> bits) & 0xff;
-                            decoded.push(char::from_u32(code).unwrap_or('\u{fffd}'));
+                            decoded.push(code as u16);
                         }
                     }
-                    return Value::Str(self.heap.intern(&decoded));
+                    return Value::Str(self.heap.intern_units(&decoded));
                 }
                 if id == 550 {
                     let length = args

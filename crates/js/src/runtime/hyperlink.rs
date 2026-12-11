@@ -125,7 +125,7 @@ fn href_attribute(context: &mut Context, node_id: NodeId) -> Option<String> {
         host.document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute("href").map(str::to_owned))
+            .and_then(|element| element.get_attribute("href"))
     })
     .flatten()
 }
@@ -195,7 +195,7 @@ pub(crate) fn resolved_src_get(this: &JsValue, context: &mut Context) -> JsResul
             .document
             .try_node(node_id)
             .and_then(|node| node.as_element())
-            .and_then(|element| element.get_attribute("src").map(str::to_owned));
+            .and_then(|element| element.get_attribute("src"));
         (attr, host.url.clone())
     })
     .unwrap_or((None, String::new()));

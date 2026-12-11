@@ -32,7 +32,7 @@ pub(crate) fn meta_refresh_target(frame: &WebFrame) -> Option<String> {
             continue;
         }
         let content = element.get_attribute("content")?;
-        let (delay, target) = parse_refresh_content(content)?;
+        let (delay, target) = parse_refresh_content(&content)?;
         if delay > 2.0 {
             continue;
         }

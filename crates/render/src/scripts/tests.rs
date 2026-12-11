@@ -390,7 +390,7 @@ mod websocket_policy_tests {
             .try_node(body)
             .and_then(|node| node.as_element())
             .expect("element");
-        assert_eq!(elem.get_attribute("data-state"), Some("3"));
+        assert_eq!(elem.get_attribute("data-state"), Some("3".to_owned()));
         assert!(
             elem.get_attribute("data-msg")
                 .is_some_and(|msg| msg.contains("Mixed content")),
@@ -435,7 +435,7 @@ mod websocket_policy_tests {
             .try_node(body)
             .and_then(|node| node.as_element())
             .expect("element");
-        assert_eq!(elem.get_attribute("data-state"), Some("3"));
+        assert_eq!(elem.get_attribute("data-state"), Some("3".to_owned()));
         assert!(
             elem.get_attribute("data-msg")
                 .is_some_and(|msg| msg.contains("whitespace")),
@@ -489,7 +489,7 @@ mod current_script_tests {
                 .as_element()
                 .unwrap()
                 .get_attribute("data-current"),
-            Some("ok")
+            Some("ok".to_owned())
         );
     }
 }

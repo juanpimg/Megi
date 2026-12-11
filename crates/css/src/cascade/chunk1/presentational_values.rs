@@ -49,7 +49,7 @@ pub(super) fn cell_align_from_ancestor_row(
             "tr" | "thead" | "tbody" | "tfoot" => {
                 if let Some(align) = element
                     .get_attribute("align")
-                    .and_then(presentational_align)
+                    .and_then(|v| presentational_align(&v))
                 {
                     return Some(align);
                 }
@@ -113,7 +113,7 @@ pub(super) fn cellpadding_from_ancestor_table(doc: &Document, node_id: NodeId) -
         if element.namespace == megi_core::Namespace::Html && element.local_name == "table" {
             return element
                 .get_attribute("cellpadding")
-                .and_then(presentational_pixels);
+                .and_then(|v| presentational_pixels(&v));
         }
     }
     None

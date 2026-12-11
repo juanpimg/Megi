@@ -17,7 +17,6 @@ pub(crate) fn attribute(document: &Document, node: NodeId, name: &str) -> Option
         .try_node(node)
         .and_then(|node| node.as_element())
         .and_then(|element| element.get_attribute(name))
-        .map(str::to_owned)
 }
 
 /// Implicit ARIA role of a tag (subset relevant to the shell's controls and content).

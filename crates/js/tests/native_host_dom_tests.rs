@@ -90,10 +90,10 @@ fn realm_exposes_the_testharness_dom_surface_and_writes_it_back() {
         .try_node(added)
         .and_then(|node| node.as_element())
         .expect("element");
-    assert_eq!(element.get_attribute("class"), Some("marker"));
+    assert_eq!(element.get_attribute("class"), Some("marker".to_owned()));
     assert_eq!(
         element.get_attribute("style"),
-        Some("display: none; color: red;")
+        Some("display: none; color: red;".to_owned())
     );
 }
 

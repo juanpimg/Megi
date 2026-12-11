@@ -417,19 +417,21 @@ impl JsRuntime {
     }
 
     #[must_use]
-    pub fn console_output(&self) -> &[String] {
+    pub fn console_output(&self) -> &[Vec<u16>] {
         self.inner.console_output()
     }
 
     pub fn take_console(&mut self) -> Vec<ConsoleEntry> {
+        const WARN_PREFIX: &[u16] = &[91, 119, 97, 114, 110, 93, 32];
+        const ERROR_PREFIX: &[u16] = &[91, 101, 114, 114, 111, 114, 93, 32];
         self.inner
             .drain_console()
             .into_iter()
             .map(|message| {
-                let (level, message) = if let Some(text) = message.strip_prefix("[warn] ") {
-                    ("warn", text.to_owned())
-                } else if let Some(text) = message.strip_prefix("[error] ") {
-                    ("error", text.to_owned())
+                let (level, message) = if message.starts_with(WARN_PREFIX) {
+                    ("warn", message[WARN_PREFIX.len()..].to_vec())
+                } else if message.starts_with(ERROR_PREFIX) {
+                    ("error", message[ERROR_PREFIX.len()..].to_vec())
                 } else {
                     ("log", message)
                 };

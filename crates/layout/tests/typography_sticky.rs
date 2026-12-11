@@ -121,7 +121,7 @@ fn text_transform_uppercase_changes_rendered_text_not_the_dom() {
     let mut dom_text = String::new();
     for child in doc.children(p) {
         if let Some(text) = doc.node(child).as_text() {
-            dom_text.push_str(text);
+            dom_text.push_str(&text);
         }
     }
     assert_eq!(dom_text, "hello world");

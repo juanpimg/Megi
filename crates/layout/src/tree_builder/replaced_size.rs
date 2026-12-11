@@ -23,7 +23,7 @@ fn input_type(element: Option<&ElementData>) -> String {
     element
         .map(|el| {
             el.get_attribute("type")
-                .unwrap_or("")
+                .unwrap_or_default()
                 .trim()
                 .to_ascii_lowercase()
         })

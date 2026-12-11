@@ -298,13 +298,13 @@ pub(super) fn handle_media_api(
                     if !el.local_name.eq_ignore_ascii_case("source") {
                         continue;
                     }
-                    let src = el.get_attribute("src").unwrap_or("");
+                    let src = el.get_attribute("src").unwrap_or_default();
                     if src.is_empty() {
                         continue;
                     }
-                    let mime = el.get_attribute("type").unwrap_or("");
+                    let mime = el.get_attribute("type").unwrap_or_default();
                     if mime.is_empty()
-                        || !can_play_type_mime_with(mime, external_codecs(state)).is_empty()
+                        || !can_play_type_mime_with(&mime, external_codecs(state)).is_empty()
                     {
                         result = src.to_owned();
                         break;

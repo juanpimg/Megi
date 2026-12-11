@@ -414,7 +414,7 @@ pub(super) fn build_box_for_node(
                 let label_width = element
                     .map(|el| {
                         el.get_attribute("type")
-                            .unwrap_or("")
+                            .unwrap_or_default()
                             .trim()
                             .to_ascii_lowercase()
                     })
@@ -440,7 +440,7 @@ pub(super) fn build_box_for_node(
             // properties, never the parent's margins/borders/background (F-02). The
             // anonymous style is computed once per parent element and shared (`Arc`).
             Some(LayoutBox::with_shared_style(
-                BoxType::TextNode(txt.clone()),
+                BoxType::TextNode(String::from_utf16_lossy(txt)),
                 inherited_style.cloned(),
             ))
         }

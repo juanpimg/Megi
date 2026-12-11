@@ -76,8 +76,8 @@ pub fn discover_scripts(
             continue;
         };
         let type_attr = data.get_attribute("type");
-        let is_module = is_module_script(type_attr);
-        if !is_module && !is_classic_script_type(type_attr) {
+        let is_module = is_module_script(type_attr.as_deref());
+        if !is_module && !is_classic_script_type(type_attr.as_deref()) {
             // JSON data blocks, templates and other non-JS types are ignored silently.
             continue;
         }
@@ -87,9 +87,8 @@ pub fn discover_scripts(
         }
         let src = data
             .get_attribute("src")
-            .map(str::trim)
-            .filter(|src| !src.is_empty())
-            .map(str::to_owned);
+            .map(|v| v.trim().to_owned())
+            .filter(|src| !src.is_empty());
         // Skip third-party consent/CMP scripts that recurse beyond the budget
         // and are not essential to page content (wrapperMessagingWithoutDetection
         // and similar ad-tech bundles).
@@ -115,10 +114,10 @@ pub fn discover_scripts(
             deferred: data.has_attribute("defer"),
             is_async: data.has_attribute("async"),
             is_module,
-            integrity: data.get_attribute("integrity").map(str::to_owned),
-            nonce: data.get_attribute("nonce").map(str::to_owned),
+            integrity: data.get_attribute("integrity"),
+            nonce: data.get_attribute("nonce"),
             crossorigin: data.has_attribute("crossorigin"),
-            charset: data.get_attribute("charset").map(str::to_owned),
+            charset: data.get_attribute("charset"),
         });
     }
     candidates

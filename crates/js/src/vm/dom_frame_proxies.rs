@@ -63,7 +63,6 @@ pub(super) fn handle_child_proxy_op(
                     .try_node(node)
                     .and_then(|n| n.as_element())
                     .and_then(|e| e.get_attribute(&name))
-                    .map(str::to_owned)
             });
             value.map_or(Value::Null, |v| Value::Str(vm.heap.intern(&v)))
         }

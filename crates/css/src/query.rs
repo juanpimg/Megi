@@ -261,7 +261,7 @@ mod tests {
                 .as_element()
                 .expect("element")
                 .get_attribute("class"),
-            Some("first")
+            Some("first".to_owned())
         );
         // Nested descendant selector.
         assert_eq!(
@@ -285,7 +285,7 @@ mod tests {
         let doc = build_document();
         let paragraphs = query_selector_all(&doc, "p");
         assert_eq!(paragraphs.len(), 3);
-        let classes: Vec<Option<&str>> = paragraphs
+        let classes: Vec<Option<String>> = paragraphs
             .iter()
             .map(|&node| {
                 doc.node(node)
@@ -294,7 +294,10 @@ mod tests {
                     .get_attribute("class")
             })
             .collect();
-        assert_eq!(classes, vec![Some("first"), Some("second"), None]);
+        assert_eq!(
+            classes,
+            vec![Some("first".to_owned()), Some("second".to_owned()), None]
+        );
 
         // `div` appears before its descendants and document order is preserved.
         let divs = query_selector_all(&doc, "div");

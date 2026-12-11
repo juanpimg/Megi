@@ -21,10 +21,11 @@ pub(crate) fn build_form_submission(
     base_url: &str,
 ) -> Option<FormSubmission> {
     let form_el = doc.node(form_id).as_element()?;
-    let action = form_el.get_attribute("action").unwrap_or("").trim();
+    let action_owned = form_el.get_attribute("action").unwrap_or_default();
+    let action = action_owned.trim();
     let method = form_el
         .get_attribute("method")
-        .unwrap_or("get")
+        .unwrap_or_else(|| "get".to_owned())
         .trim()
         .to_ascii_lowercase();
 
@@ -66,14 +67,14 @@ pub(crate) fn build_form_submission(
                 {
                     continue;
                 }
-                let val = el.get_attribute("value").unwrap_or(
+                let val = el.get_attribute("value").unwrap_or_else(|| {
                     if matches!(ty.as_str(), "checkbox" | "radio") {
-                        "on"
+                        "on".to_owned()
                     } else {
-                        ""
-                    },
-                );
-                pairs.push((name.to_owned(), val.to_owned()));
+                        String::new()
+                    }
+                });
+                pairs.push((name.to_owned(), val));
             }
             "textarea" => {
                 pairs.push((name.to_owned(), doc.text_content(id)));
@@ -87,7 +88,6 @@ pub(crate) fn build_form_submission(
                     {
                         let v = opt
                             .get_attribute("value")
-                            .map(str::to_owned)
                             .unwrap_or_else(|| doc.text_content(child));
                         if first_val.is_none() {
                             first_val = Some(v.clone());

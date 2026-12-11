@@ -125,7 +125,7 @@ fn live_form_typing_avoids_dom_clones_and_renders_across_60_keystrokes() {
             .as_element()
             .expect("input element")
             .get_attribute("value"),
-        Some(typed.as_str())
+        Some(typed.clone())
     );
     assert_eq!(patcher.dirty_forms(), &[7]);
 }

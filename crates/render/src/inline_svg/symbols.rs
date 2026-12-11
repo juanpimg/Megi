@@ -106,12 +106,12 @@ pub(super) fn document_symbols(document: &Document) -> std::collections::HashMap
         let Some(id) = element.attributes.iter().find(|a| a.local_name == "id") else {
             continue;
         };
-        if symbols.contains_key(&id.value) {
+        if symbols.contains_key(&id.value_str()) {
             continue;
         }
         let markup = megi_html::serialize_outer_html(document, node_id);
         if markup.len() <= super::MAX_INLINE_SVG_BYTES {
-            symbols.insert(id.value.clone(), markup);
+            symbols.insert(id.value_str(), markup);
         }
     }
     symbols
@@ -134,9 +134,8 @@ mod tests {
             let Some(source) = element.attributes.iter().find(|a| a.local_name == "src") else {
                 continue;
             };
-            let encoded = source
-                .value
-                .trim_start_matches("data:image/svg+xml;base64,");
+            let value_str = source.value_str();
+            let encoded = value_str.trim_start_matches("data:image/svg+xml;base64,");
             if let Ok(bytes) = megi_net::base64_decode(encoded) {
                 let markup = String::from_utf8_lossy(&bytes).into_owned();
                 if markup.contains("<use") {

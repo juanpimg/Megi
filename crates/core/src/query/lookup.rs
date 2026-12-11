@@ -121,12 +121,22 @@ impl Document {
 
     /// Creates a detached [`NodeKind::Text`] node (DOM `createTextNode`).
     pub fn create_text_node(&mut self, data: &str) -> NodeId {
-        self.create_node(NodeKind::Text(data.to_owned()))
+        self.create_text_node_units(&data.encode_utf16().collect::<Vec<u16>>())
+    }
+
+    /// Creates a detached [`NodeKind::Text`] node from raw WTF-16 units.
+    pub fn create_text_node_units(&mut self, data: &[u16]) -> NodeId {
+        self.create_node(NodeKind::Text(data.to_vec()))
     }
 
     /// Creates a detached [`NodeKind::Comment`] node (DOM `createComment`).
     pub fn create_comment(&mut self, data: &str) -> NodeId {
-        self.create_node(NodeKind::Comment(data.to_owned()))
+        self.create_comment_units(&data.encode_utf16().collect::<Vec<u16>>())
+    }
+
+    /// Creates a detached [`NodeKind::Comment`] node from raw WTF-16 units.
+    pub fn create_comment_units(&mut self, data: &[u16]) -> NodeId {
+        self.create_node(NodeKind::Comment(data.to_vec()))
     }
 
     /// Creates a detached [`NodeKind::DocumentFragment`] node (DOM `createDocumentFragment`).
@@ -222,9 +232,7 @@ impl Document {
         let mut removed = 0;
         let mut previous_text: Option<NodeId> = None;
         for child in children {
-            let text = self
-                .try_node(child)
-                .and_then(|node| node.as_text().map(str::to_owned));
+            let text = self.try_node(child).and_then(|node| node.as_text());
             let Some(text) = text else {
                 previous_text = None;
                 continue;
@@ -240,7 +248,7 @@ impl Document {
                 if let Some(node) = self.try_node_mut(previous)
                     && let NodeKind::Text(existing) = &mut node.kind
                 {
-                    existing.push_str(&text);
+                    existing.extend(text.encode_utf16());
                 }
                 self.detach(child);
                 removed += 1;

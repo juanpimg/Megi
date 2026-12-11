@@ -57,7 +57,7 @@ pub(crate) fn dom_outline(frame: &WebFrame) -> Vec<DomNode> {
                 label = doc
                     .children(id)
                     .filter_map(|child| doc.node(child).as_text())
-                    .map(str::trim)
+                    .map(|v| v.trim().to_owned())
                     .find(|text| !text.is_empty())
                     .map(|text| text.chars().take(42).collect())
                     .unwrap_or_default();

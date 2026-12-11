@@ -123,13 +123,16 @@ fn file_picker_selects_multiple_cancels_and_uses_fakepath_in_dom() {
     let input_id = doc.get_element_by_id("up").expect("#up exists");
     apply_file_selection_to_dom(&mut doc, input_id, &selected);
     let el = doc.node(input_id).as_element().unwrap();
-    let dom_val = el.get_attribute("value").unwrap_or("");
+    let dom_val = el.get_attribute("value").unwrap_or_default();
     assert_eq!(dom_val, r"C:\fakepath\report.pdf");
     assert!(
         !dom_val.contains(&dir.to_string_lossy().to_string()),
         "DOM value must never leak host filesystem directory"
     );
-    assert_eq!(el.get_attribute("data-megi-file-count"), Some("2"));
+    assert_eq!(
+        el.get_attribute("data-megi-file-count"),
+        Some("2".to_owned())
+    );
 
     let cancel_script =
         write_fake_dialog_script(&dir, "fake-zenity-cancel.sh", "#!/bin/sh\nexit 1\n");

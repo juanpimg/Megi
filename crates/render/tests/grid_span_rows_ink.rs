@@ -21,7 +21,7 @@ fn find_element(doc: &megi_core::Document, id: &str) -> NodeId {
         .find(|node| {
             doc.try_node(*node)
                 .and_then(|n| n.as_element())
-                .is_some_and(|el| el.get_attribute("id") == Some(id))
+                .is_some_and(|el| el.get_attribute("id").as_deref() == Some(id))
         })
         .expect("element with id")
 }

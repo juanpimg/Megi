@@ -219,7 +219,7 @@ pub(crate) fn ensure_iframe_state(
                 .get_attribute("sandbox")
                 .map(SandboxFlags::from_attribute)
                 .unwrap_or_default();
-            let srcdoc = el.get_attribute("srcdoc").map(str::to_owned);
+            let srcdoc = el.get_attribute("srcdoc");
             let raw_src = el
                 .get_attribute("src")
                 .map(str::trim)

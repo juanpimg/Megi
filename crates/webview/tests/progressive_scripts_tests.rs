@@ -19,7 +19,7 @@ fn stage(document: &megi_core::Document) -> String {
                 .attributes
                 .iter()
                 .find(|attribute| attribute.local_name == "data-stage")
-                .map(|attribute| attribute.value.clone());
+                .map(|attribute| attribute.value_str());
         }
         let mut child = node.first_child;
         while let Some(next) = child {

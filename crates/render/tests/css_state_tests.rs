@@ -163,6 +163,7 @@ fn id_color(output: &megi_render::RenderOutput, wanted: &str) -> megi_css::Color
                 .node(*id)
                 .as_element()
                 .and_then(|element| element.get_attribute("id"))
+                .as_deref()
                 == Some(wanted)
         })
         .unwrap_or_else(|| panic!("missing #{wanted}"));

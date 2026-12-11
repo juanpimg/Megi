@@ -56,9 +56,10 @@ impl TreeBuilder {
                     None
                 }
                 Token::ProcessingInstruction { target, data } => {
-                    let pi_id = self
-                        .doc
-                        .create_node(NodeKind::ProcessingInstruction { target, data });
+                    let pi_id = self.doc.create_node(NodeKind::ProcessingInstruction {
+                        target,
+                        data: data.encode_utf16().collect(),
+                    });
                     self.doc.append_child(self.doc.root(), pi_id);
                     None
                 }
@@ -97,9 +98,10 @@ impl TreeBuilder {
                     None
                 }
                 Token::ProcessingInstruction { target, data } => {
-                    let pi_id = self
-                        .doc
-                        .create_node(NodeKind::ProcessingInstruction { target, data });
+                    let pi_id = self.doc.create_node(NodeKind::ProcessingInstruction {
+                        target,
+                        data: data.encode_utf16().collect(),
+                    });
                     self.doc.append_child(self.doc.root(), pi_id);
                     None
                 }

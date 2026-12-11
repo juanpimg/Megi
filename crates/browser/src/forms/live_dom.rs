@@ -65,7 +65,7 @@ pub fn patch_control_node(
         };
         let mut changed = false;
         if let Some(val) = value
-            && element.get_attribute("value") != Some(val)
+            && element.get_attribute("value").as_deref() != Some(val)
         {
             element.set_attribute(Attribute::new("value", val), true);
             changed = true;

@@ -86,7 +86,7 @@ impl Drop for StateGuard {
     }
 }
 
-fn attribute<'a>(doc: &'a Document, node: NodeId, name: &str) -> Option<&'a str> {
+fn attribute(doc: &Document, node: NodeId, name: &str) -> Option<String> {
     doc.node(node)
         .as_element()
         .and_then(|element| element.get_attribute(name))
@@ -151,7 +151,7 @@ fn placeholder_shown(doc: &Document, node: NodeId) -> bool {
     }
     attribute(doc, node, "value")
         .or_else(|| attribute(doc, node, "data-value"))
-        .is_none_or(str::is_empty)
+        .is_none_or(|v| v.is_empty())
 }
 
 /// `:focus`

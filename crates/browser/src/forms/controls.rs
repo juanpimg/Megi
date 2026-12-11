@@ -13,7 +13,7 @@ pub fn assign_form_ids(document: &mut Document) -> u32 {
             continue;
         };
         let tag = element.local_name.clone();
-        let type_attr = element.get_attribute("type").map(str::to_owned);
+        let type_attr = element.get_attribute("type");
         if FormControlKind::from_element(&tag, type_attr.as_deref()).is_none() {
             continue;
         }
@@ -83,7 +83,7 @@ pub(crate) fn text_content(document: &Document, node_id: NodeId) -> String {
     while let Some(id) = stack.pop() {
         let node = document.node(id);
         if let megi_webview::core::NodeKind::Text(text) = &node.kind {
-            out.push_str(text);
+            out.push_str(&String::from_utf16_lossy(text));
         }
         if let Some(sibling) = node.next_sibling {
             stack.push(sibling);
@@ -102,8 +102,10 @@ pub fn collect_controls(document: &Document, layout: &LayoutBox) -> Vec<FormCont
     while let Some(layout_box) = stack.pop() {
         if let Some(node_id) = layout_box.node_id()
             && let Some(element) = document.node(node_id).as_element()
-            && let Some(kind) =
-                FormControlKind::from_element(&element.local_name, element.get_attribute("type"))
+            && let Some(kind) = FormControlKind::from_element(
+                &element.local_name,
+                element.get_attribute("type").as_deref(),
+            )
         {
             let rect = layout_box.dimensions.border_box();
             if rect.width > 0.0 && rect.height > 0.0 {
@@ -124,13 +126,16 @@ pub fn collect_controls(document: &Document, layout: &LayoutBox) -> Vec<FormCont
                         (value, options)
                     }
                     _ => (
-                        element.get_attribute("value").unwrap_or("").to_owned(),
+                        element
+                            .get_attribute("value")
+                            .unwrap_or_default()
+                            .to_owned(),
                         Vec::new(),
                     ),
                 };
                 controls.push(FormControl {
                     form_id,
-                    name: element.get_attribute("name").unwrap_or("").to_owned(),
+                    name: element.get_attribute("name").unwrap_or_default().to_owned(),
                     node_id,
                     kind,
                     rect: CssRect::new(rect.x, rect.y, rect.width, rect.height),
@@ -165,7 +170,6 @@ pub(crate) fn option_group_label(document: &Document, option_id: NodeId) -> Opti
             if element.local_name == "optgroup" {
                 return element
                     .get_attribute("label")
-                    .map(str::to_owned)
                     .filter(|label| !label.trim().is_empty());
             }
             if element.local_name == "select" {
@@ -192,7 +196,9 @@ pub(crate) fn select_options(document: &Document, select_id: NodeId) -> Vec<Sele
             && element.local_name == "option"
         {
             let label = text_content(document, node_id);
-            let value = element.get_attribute("value").unwrap_or(&label).to_owned();
+            let value = element
+                .get_attribute("value")
+                .unwrap_or_else(|| label.clone());
             let group = option_group_label(document, node_id);
             options.push(
                 SelectOption::new(label, value, element.get_attribute("selected").is_some())

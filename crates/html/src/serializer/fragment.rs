@@ -2,7 +2,7 @@
 
 use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 
-use super::tree_dump::{MAX_SERIALIZED_BYTES, truncate_to_limit};
+use super::tree_dump::MAX_SERIALIZED_BYTES;
 
 // ============================================================================
 // WHATWG HTML §13.3 — Serializing HTML fragments (public API)
@@ -68,30 +68,34 @@ impl HtmlSerializeOptions {
     }
 }
 
+fn push_str_units(out: &mut Vec<u16>, s: &str) {
+    out.extend(s.encode_utf16());
+}
+
 /// Appends `text` to `out`, escaping the characters the HTML fragment serialization algorithm
 /// escapes in character data: `&` (as `&amp;`), U+00A0 (as `&nbsp;`), `<` (as `&lt;`) and `>`
 /// (as `&gt;`).
-fn escape_text(text: &str, out: &mut String) {
-    for ch in text.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '\u{00A0}' => out.push_str("&nbsp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            _ => out.push(ch),
+fn escape_text(text: &[u16], out: &mut Vec<u16>) {
+    for &unit in text {
+        match unit {
+            38 => push_str_units(out, "&amp;"),
+            0xA0 => push_str_units(out, "&nbsp;"),
+            60 => push_str_units(out, "&lt;"),
+            62 => push_str_units(out, "&gt;"),
+            _ => out.push(unit),
         }
     }
 }
 
 /// Appends an attribute value, escaping `&` (as `&amp;`), U+00A0 (as `&nbsp;`) and `"` (as
 /// `&quot;`), per WHATWG HTML §13.3 attribute serialization.
-fn escape_attribute(value: &str, out: &mut String) {
-    for ch in value.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '\u{00A0}' => out.push_str("&nbsp;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(ch),
+fn escape_attribute(value: &[u16], out: &mut Vec<u16>) {
+    for &unit in value {
+        match unit {
+            38 => push_str_units(out, "&amp;"),
+            0xA0 => push_str_units(out, "&nbsp;"),
+            34 => push_str_units(out, "&quot;"),
+            _ => out.push(unit),
         }
     }
 }
@@ -143,12 +147,26 @@ fn is_rawtext_element(el: &megi_core::ElementData, options: HtmlSerializeOptions
 }
 
 /// Appends a single text node, escaping unless the parent is a raw-text element.
-fn serialize_text_node(text: &str, rawtext_context: bool, out: &mut String) {
+fn serialize_text_node(units: &[u16], rawtext_context: bool, out: &mut Vec<u16>) {
     if rawtext_context {
-        out.push_str(text);
+        out.extend_from_slice(units);
     } else {
-        escape_text(text, out);
+        escape_text(units, out);
     }
+}
+
+/// Truncates unit output to the byte ceiling (decoded length), matching
+/// the `String` serializer's `truncate_to_limit` semantics.
+fn truncate_units_to_limit(out: &mut Vec<u16>, max_bytes: usize) {
+    let decoded = String::from_utf16_lossy(out);
+    if decoded.len() <= max_bytes {
+        return;
+    }
+    let mut end = max_bytes;
+    while end > 0 && !decoded.is_char_boundary(end) {
+        end -= 1;
+    }
+    out.truncate(decoded[..end].encode_utf16().count());
 }
 
 /// One unit of pending DOM serialization work.
@@ -173,7 +191,7 @@ fn serialize_children(
     doc: &Document,
     parent_id: NodeId,
     options: HtmlSerializeOptions,
-    out: &mut String,
+    out: &mut Vec<u16>,
 ) {
     let child_root = doc
         .node(parent_id)
@@ -207,10 +225,25 @@ pub fn serialize_fragment_with_options(
     root: NodeId,
     options: HtmlSerializeOptions,
 ) -> String {
+    String::from_utf16_lossy(&serialize_fragment_units_with_options(doc, root, options))
+}
+
+/// [`serialize_fragment`] in raw WTF-16 units (lone surrogates in
+/// JS-created text/attribute values survive serialization).
+pub fn serialize_fragment_units(doc: &Document, root: NodeId) -> Vec<u16> {
+    serialize_fragment_units_with_options(doc, root, HtmlSerializeOptions::scripting_disabled())
+}
+
+/// [`serialize_fragment_with_options`] in raw WTF-16 units.
+pub fn serialize_fragment_units_with_options(
+    doc: &Document,
+    root: NodeId,
+    options: HtmlSerializeOptions,
+) -> Vec<u16> {
     if !doc.owns(root) {
-        return String::new();
+        return Vec::new();
     }
-    let mut out = String::new();
+    let mut out = Vec::new();
     serialize_children(doc, root, options, &mut out);
     out
 }
@@ -228,7 +261,7 @@ fn run_serialization(
     doc: &Document,
     options: HtmlSerializeOptions,
     mut stack: Vec<HtmlSerializeWork>,
-    out: &mut String,
+    out: &mut Vec<u16>,
 ) {
     let max_steps = doc.len().saturating_mul(16).max(64);
     let mut steps = 0usize;
@@ -238,9 +271,9 @@ fn run_serialization(
             break;
         }
         steps += 1;
-        if out.len() >= options.max_output_bytes {
-            truncate_to_limit(out, options.max_output_bytes);
-            out.push_str("<!-- output truncated -->");
+        if out.len().saturating_mul(2) >= options.max_output_bytes {
+            truncate_units_to_limit(out, options.max_output_bytes);
+            push_str_units(out, "<!-- output truncated -->");
             return;
         }
         match work {
@@ -262,9 +295,9 @@ fn run_serialization(
                 if let Some(el) = doc.try_node(node_id).and_then(|node| node.as_element())
                     && !is_void_html_element(el)
                 {
-                    out.push_str("</");
-                    out.push_str(&element_tag_name(el));
-                    out.push('>');
+                    push_str_units(out, "</");
+                    push_str_units(out, &element_tag_name(el));
+                    out.push(62);
                 }
             }
             HtmlSerializeWork::Node {
@@ -273,9 +306,9 @@ fn run_serialization(
             } => serialize_node_into(doc, node_id, rawtext_context, options, out, &mut stack),
         }
     }
-    if out.len() >= options.max_output_bytes {
-        truncate_to_limit(out, options.max_output_bytes);
-        out.push_str("<!-- output truncated -->");
+    if out.len().saturating_mul(2) >= options.max_output_bytes {
+        truncate_units_to_limit(out, options.max_output_bytes);
+        push_str_units(out, "<!-- output truncated -->");
     }
 }
 
@@ -301,10 +334,30 @@ pub fn serialize_outer_html_with_options(
     node_id: NodeId,
     options: HtmlSerializeOptions,
 ) -> String {
+    String::from_utf16_lossy(&serialize_outer_html_units_with_options(
+        doc, node_id, options,
+    ))
+}
+
+/// [`serialize_outer_html`] in raw WTF-16 units.
+pub fn serialize_outer_html_units(doc: &Document, node_id: NodeId) -> Vec<u16> {
+    serialize_outer_html_units_with_options(
+        doc,
+        node_id,
+        HtmlSerializeOptions::scripting_disabled(),
+    )
+}
+
+/// [`serialize_outer_html_with_options`] in raw WTF-16 units.
+pub fn serialize_outer_html_units_with_options(
+    doc: &Document,
+    node_id: NodeId,
+    options: HtmlSerializeOptions,
+) -> Vec<u16> {
     if !doc.owns(node_id) {
-        return String::new();
+        return Vec::new();
     }
-    let mut out = String::new();
+    let mut out = Vec::new();
     run_serialization(
         doc,
         options,
@@ -323,7 +376,7 @@ fn serialize_node_into(
     node_id: NodeId,
     rawtext_context: bool,
     options: HtmlSerializeOptions,
-    out: &mut String,
+    out: &mut Vec<u16>,
     stack: &mut Vec<HtmlSerializeWork>,
 ) {
     let Some(node) = doc.try_node(node_id) else {
@@ -339,36 +392,36 @@ fn serialize_node_into(
         // WHATWG HTML §13.3: serialize only the doctype name; the public and
         // system identifiers are not part of the HTML serialization (#2318).
         NodeKind::Doctype { name, .. } => {
-            out.push_str("<!DOCTYPE ");
-            out.push_str(name);
-            out.push('>');
+            push_str_units(out, "<!DOCTYPE ");
+            push_str_units(out, name);
+            out.push(62);
         }
-        NodeKind::Text(text) => serialize_text_node(text, rawtext_context, out),
-        NodeKind::Comment(data) => {
-            out.push_str("<!--");
-            out.push_str(data);
-            out.push_str("-->");
+        NodeKind::Text(units) => serialize_text_node(units, rawtext_context, out),
+        NodeKind::Comment(units) => {
+            push_str_units(out, "<!--");
+            out.extend_from_slice(units);
+            push_str_units(out, "-->");
         }
         NodeKind::ProcessingInstruction { target, data } => {
-            out.push_str("<?");
-            out.push_str(target);
+            push_str_units(out, "<?");
+            push_str_units(out, target);
             if !data.is_empty() {
-                out.push(' ');
-                out.push_str(data);
+                out.push(32);
+                out.extend_from_slice(data);
             }
-            out.push('>');
+            out.push(62);
         }
         NodeKind::Element(el) => {
-            out.push('<');
-            out.push_str(&element_tag_name(el));
+            out.push(60);
+            push_str_units(out, &element_tag_name(el));
             for attr in &el.attributes {
-                out.push(' ');
-                out.push_str(&attribute_qualified_name(attr));
-                out.push_str("=\"");
+                out.push(32);
+                push_str_units(out, &attribute_qualified_name(attr));
+                push_str_units(out, "=\"");
                 escape_attribute(&attr.value, out);
-                out.push('"');
+                out.push(34);
             }
-            out.push('>');
+            out.push(62);
             if !is_void_html_element(el) {
                 stack.push(HtmlSerializeWork::CloseElement { node_id });
                 let child_root = if el.namespace == Namespace::Html && el.local_name == "template" {

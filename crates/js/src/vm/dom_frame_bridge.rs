@@ -119,14 +119,15 @@ pub(crate) fn ensure_child_frame(
     let Some(element) = parent_doc.try_node(iframe).and_then(|n| n.as_element()) else {
         return false;
     };
-    let sandbox = element.get_attribute("sandbox").map_or_else(
-        crate::host::SandboxFlags::default,
-        crate::host::SandboxFlags::from_attribute,
-    );
+    let sandbox = element
+        .get_attribute("sandbox")
+        .map_or_else(crate::host::SandboxFlags::default, |v| {
+            crate::host::SandboxFlags::from_attribute(&v)
+        });
     let (url, child_doc) = if let Some(srcdoc) = element.get_attribute("srcdoc") {
         (
             "about:srcdoc".to_owned(),
-            megi_html::parse_document(srcdoc, false),
+            megi_html::parse_document(&srcdoc, false),
         )
     } else if let Some(src) = element.get_attribute("src") {
         let loader = {
@@ -153,7 +154,7 @@ pub(crate) fn ensure_child_frame(
                     .unwrap_or_else(PoisonError::into_inner)
                     .url
                     .clone();
-                crate::host::resolve_url_against(&base, src)
+                crate::host::resolve_url_against(&base, &src)
             }
             #[cfg(not(any(feature = "js", feature = "native-vm")))]
             {

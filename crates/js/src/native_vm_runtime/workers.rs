@@ -189,7 +189,7 @@ pub(super) fn run_worker_tasks(
                 w.vm.call_callback_with_this(cb, Value::Obj(w.vm.global_obj), vec![Value::Obj(ev)]);
                 w.vm.drain_pending_callbacks();
                 if let Some(error) = w.vm.take_last_error() {
-                    let _ = deliver_worker_error_typed(main_rt, w.main_obj, &error);
+                    let _ = deliver_worker_error(main_rt, w.main_obj, &error, &w.vm);
                 }
                 delivered = delivered.saturating_add(1);
             }
@@ -277,46 +277,37 @@ fn parse_message(vm: &mut Vm, json: &str) -> Value {
 }
 
 /// Extracts a human-readable message from a thrown VM error.
-fn error_message(vm: &Vm, error: &crate::vm::VmError) -> String {
+fn error_message_units(vm: &Vm, error: &crate::vm::VmError) -> Vec<u16> {
     if let crate::vm::VmError::Thrown(Value::Obj(id)) = error
         && let Some(message) = crate::vm::prop_by_name(*id, "message", &vm.heap)
     {
-        let text = message.format(&vm.heap);
-        if !text.is_empty() {
-            return text;
+        let units = message.format_units(&vm.heap);
+        if !units.is_empty() {
+            return units;
         }
     }
-    error.to_string()
+    error.to_string().encode_utf16().collect()
 }
 
 /// Delivers an `error` event (`{ message }`) to the worker object's
 /// `onerror` handler on the main thread. Returns true if delivered.
-fn deliver_worker_error_typed(
-    main_rt: &mut DomRuntime,
-    main_obj: ObjId,
-    error: &crate::vm::VmError,
-) -> bool {
-    let message = error_message(&main_rt.vm, error);
-    deliver_error_message(main_rt, main_obj, &message)
-}
-
 fn deliver_worker_error(
     main_rt: &mut DomRuntime,
     main_obj: ObjId,
     error: &crate::vm::VmError,
     worker_vm: &Vm,
 ) -> bool {
-    let message = error_message(worker_vm, error);
+    let message = error_message_units(worker_vm, error);
     deliver_error_message(main_rt, main_obj, &message)
 }
 
-fn deliver_error_message(main_rt: &mut DomRuntime, main_obj: ObjId, message: &str) -> bool {
+fn deliver_error_message(main_rt: &mut DomRuntime, main_obj: ObjId, units: &[u16]) -> bool {
     let Some(Value::Func(cb)) = prop_by_name(main_obj, "onerror", &main_rt.vm.heap) else {
         return false;
     };
     let ev = main_rt.vm.heap.alloc_object(None);
     let mk = main_rt.vm.heap.intern("message");
-    let mv = main_rt.vm.heap.intern(message);
+    let mv = main_rt.vm.heap.intern_units(units);
     main_rt.vm.heap.set_prop(ev, mk, Value::Str(mv));
     main_rt
         .vm
@@ -427,6 +418,66 @@ mod listener_tests {
                 .expect("main got")
                 .format(&main_rt.vm.heap),
             "back:41"
+        );
+    }
+
+    #[test]
+    fn lone_surrogate_survives_worker_round_trip() {
+        // JSON transport escapes lone halves as \udXXX, so a lone
+        // surrogate string echoes back with its unit intact.
+        let doc = megi_html::parse_document("<html><body></body></html>", false);
+        let mut main_rt = DomRuntime::new(doc, "https://x.test/");
+        main_rt
+            .vm
+            .eval(
+                "globalThis.__code = -1; \
+                 var w = new Worker('w.js'); \
+                 w.addEventListener('message', function (e) { globalThis.__code = e.data.charCodeAt(0); }); \
+                 w.postMessage('\\uD834'); w;",
+            )
+            .expect("worker setup");
+        let loader: WorkerLoader = Arc::new(|_url| {
+            Ok("self.onmessage = function (e) { postMessage(e.data); };".to_owned())
+        });
+        let mut workers: HashMap<u32, WorkerInstance> = HashMap::new();
+        run_worker_tasks(&mut main_rt, Some(&loader), &mut workers, 10).expect("pump");
+        assert_eq!(
+            main_rt
+                .vm
+                .eval("globalThis.__code")
+                .expect("main got")
+                .format(&main_rt.vm.heap),
+            "55348"
+        );
+    }
+
+    #[test]
+    fn lone_surrogate_worker_error_message_round_trips() {
+        // The error event delivered to the main thread carries the
+        // thrown Error's message in WTF-16 units (no lossy decode).
+        let doc = megi_html::parse_document("<html><body></body></html>", false);
+        let mut main_rt = DomRuntime::new(doc, "https://x.test/");
+        main_rt
+            .vm
+            .eval(
+                "globalThis.__code = -1; \
+                 var w = new Worker('w.js'); \
+                 w.onerror = function (e) { globalThis.__code = e.message.charCodeAt(0); }; \
+                 w.postMessage('go'); w;",
+            )
+            .expect("worker setup");
+        let loader: WorkerLoader = Arc::new(|_url| {
+            Ok("self.onmessage = function (e) { throw new Error('\\uD834'); };".to_owned())
+        });
+        let mut workers: HashMap<u32, WorkerInstance> = HashMap::new();
+        run_worker_tasks(&mut main_rt, Some(&loader), &mut workers, 10).expect("pump");
+        assert_eq!(
+            main_rt
+                .vm
+                .eval("globalThis.__code")
+                .expect("main got")
+                .format(&main_rt.vm.heap),
+            "55348"
         );
     }
 }

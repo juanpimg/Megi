@@ -11,7 +11,7 @@ pub(super) fn html_element(doc: &Document, node_id: NodeId) -> Option<&megi_core
 }
 
 /// Case-insensitive attribute lookup by local name in the null namespace.
-pub(super) fn attr<'a>(element: &'a megi_core::ElementData, name: &str) -> Option<&'a str> {
+pub(super) fn attr(element: &megi_core::ElementData, name: &str) -> Option<String> {
     element
         .attributes
         .iter()
@@ -19,7 +19,7 @@ pub(super) fn attr<'a>(element: &'a megi_core::ElementData, name: &str) -> Optio
             attribute.namespace == Namespace::None
                 && attribute.local_name.eq_ignore_ascii_case(name)
         })
-        .map(|attribute| attribute.value.as_str())
+        .map(|attribute| attribute.value_str())
 }
 
 /// Returns every node in document order (iterative pre-order traversal).
@@ -64,7 +64,7 @@ pub(super) fn text_content(doc: &Document, node_id: NodeId) -> String {
     while let Some(current) = stack.pop() {
         let node = doc.node(current);
         if let NodeKind::Text(text) = &node.kind {
-            out.push_str(text);
+            out.push_str(&String::from_utf16_lossy(text));
         }
         let mut children = Vec::new();
         let mut child = node.first_child;

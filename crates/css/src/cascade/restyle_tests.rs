@@ -188,7 +188,6 @@ fn old_attribute(fixture: &Fixture, node: NodeId, name: &str) -> Option<String> 
         .node(node)
         .as_element()
         .and_then(|element| element.get_attribute(name))
-        .map(str::to_owned)
 }
 
 fn set_attr(doc: &mut Document, node: NodeId, name: &str, value: &str) {

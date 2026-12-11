@@ -26,9 +26,10 @@ pub use preload::{
 };
 pub use scripting::{ScriptExecution, ScriptExecutor};
 pub use serializer::{
-    HtmlSerializeOptions, serialize_dom_for_test, serialize_fragment,
-    serialize_fragment_with_options, serialize_html, serialize_html_with_options,
-    serialize_outer_html, serialize_outer_html_with_options,
+    HtmlSerializeOptions, serialize_dom_for_test, serialize_fragment, serialize_fragment_units,
+    serialize_fragment_units_with_options, serialize_fragment_with_options, serialize_html,
+    serialize_html_with_options, serialize_outer_html, serialize_outer_html_units,
+    serialize_outer_html_units_with_options, serialize_outer_html_with_options,
 };
 pub use tokenizer::{
     ParseError, ParseErrorCode, Token, Tokenizer, TokenizerConfig, TokenizerState,

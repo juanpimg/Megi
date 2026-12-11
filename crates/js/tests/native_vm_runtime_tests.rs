@@ -65,9 +65,26 @@ fn captures_console_output() {
     assert!(
         entries
             .iter()
-            .any(|entry| entry.level == "log" && entry.message.contains("hola")),
+            .any(|entry| entry.level == "log" && entry.message_str().contains("hola")),
         "{entries:?}"
     );
+}
+
+#[test]
+fn captures_console_output_in_units() {
+    // Console capture carries WTF-16 units end-to-end: a lone surrogate
+    // logged from JS arrives as its exact code unit, not U+FFFD.
+    let mut runtime = runtime();
+    runtime
+        .eval(r#"console.log("\uD834"); console.warn("x");"#, "c.js")
+        .unwrap();
+    let entries = runtime.take_console();
+    let has = |level: &str, units: &[u16]| {
+        entries
+            .iter()
+            .any(|e| e.level == level && e.message == units)
+    };
+    assert!(has("log", &[0xD834]) && has("warn", &[120]), "{entries:?}");
 }
 
 #[test]

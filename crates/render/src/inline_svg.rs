@@ -361,7 +361,7 @@ fn synthetic_img_attributes(
         for attribute in &element.attributes {
             let name = attribute.local_name.as_str();
             if name.starts_with("aria-") || name.starts_with("data-") {
-                attributes.push(Attribute::new(name.to_owned(), attribute.value.clone()));
+                attributes.push(Attribute::new(name.to_owned(), attribute.value_str()));
             }
         }
     }
@@ -381,7 +381,7 @@ fn style_attribute(
         .node(svg_id)
         .as_element()
         .and_then(|element| element.get_attribute("style"))
-        .unwrap_or("");
+        .unwrap_or_default();
     let declarations = box_declarations.unwrap_or("");
     match (author.is_empty(), declarations.is_empty()) {
         (true, true) => None,

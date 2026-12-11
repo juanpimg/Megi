@@ -100,42 +100,45 @@ impl Document {
     /// string. Cost: `O(subtree)` with an explicit heap stack (safe on deep trees),
     /// bounded against corrupted cyclic links (#1107) and capped at 16 MiB (`MAX_TEXT_CONTENT_BYTES`).
     pub fn text_content(&self, node_id: NodeId) -> String {
-        if self.try_node(node_id).is_none() {
-            return String::new();
+        let units = self.text_content_units(node_id);
+        let text = String::from_utf16_lossy(&units);
+        if text.len() <= Self::MAX_TEXT_CONTENT_BYTES {
+            return text;
         }
-        // #2320 / WHATWG DOM §4.4: textContent walks the node's own children. The inert
-        // contents fragment of an HTML <template> is not a child, so stay on `node_id`
-        // (unlike the setter, which deliberately targets the fragment).
+        let mut end = Self::MAX_TEXT_CONTENT_BYTES;
+        while end > 0 && !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text[..end].to_owned()
+    }
+
+    /// [`Self::text_content`] in raw WTF-16 units (lone surrogates
+    /// preserved). Bounded by unit count at the same budget.
+    pub fn text_content_units(&self, node_id: NodeId) -> Vec<u16> {
+        if self.try_node(node_id).is_none() {
+            return Vec::new();
+        }
         let Some(node) = self.try_node(node_id) else {
-            return String::new();
+            return Vec::new();
         };
-        // #2141: the 16 MiB cap promised by this API must also apply to a
-        // CharacterData root (Text/Comment/PI), not only to descendant walks.
-        let capped = |data: &str| -> String {
-            if data.len() <= Self::MAX_TEXT_CONTENT_BYTES {
-                return data.to_owned();
-            }
-            let mut end = Self::MAX_TEXT_CONTENT_BYTES;
-            while end > 0 && !data.is_char_boundary(end) {
-                end -= 1;
-            }
-            data[..end].to_owned()
-        };
-        if let Some(text) = node.as_text() {
-            return capped(text);
+        if let Some(units) = node.as_text_units() {
+            return units[..units.len().min(Self::MAX_TEXT_CONTENT_BYTES)].to_vec();
         }
         // #1729 / DOM §4.4: textContent is `data` for any CharacterData node, not just Text.
         match &node.kind {
-            NodeKind::Comment(data) => return capped(data),
-            NodeKind::ProcessingInstruction { data, .. } => return capped(data),
+            NodeKind::Comment(units) => {
+                return units[..units.len().min(Self::MAX_TEXT_CONTENT_BYTES)].to_vec();
+            }
+            NodeKind::ProcessingInstruction { data, .. } => {
+                return data[..data.len().min(Self::MAX_TEXT_CONTENT_BYTES)].to_vec();
+            }
             _ => {}
         }
         if matches!(node.kind, NodeKind::Document) {
-            return String::new();
+            return Vec::new();
         }
         let max_nodes = self.nodes.len();
-        let mut text = String::new();
-        // Bound sibling walks and total visited nodes against cyclic arenas (#1107).
+        let mut text: Vec<u16> = Vec::new();
         let (mut pending, _) = self.bounded_children_vec(node_id);
         pending.reverse();
         let mut visited = 0usize;
@@ -149,19 +152,10 @@ impl Document {
             };
             match &current_node.kind {
                 NodeKind::Text(data) => {
-                    if text.len() + data.len() > Self::MAX_TEXT_CONTENT_BYTES {
-                        // Truncate on a UTF-8 char boundary and stop collecting.
-                        let remaining = Self::MAX_TEXT_CONTENT_BYTES.saturating_sub(text.len());
-                        let mut end = remaining.min(data.len());
-                        while end > 0 && !data.is_char_boundary(end) {
-                            end -= 1;
-                        }
-                        if end > 0 {
-                            text.push_str(&data[..end]);
-                        }
+                    let remaining = Self::MAX_TEXT_CONTENT_BYTES.saturating_sub(text.len());
+                    text.extend_from_slice(&data[..remaining.min(data.len())]);
+                    if text.len() >= Self::MAX_TEXT_CONTENT_BYTES {
                         pending.clear();
-                    } else {
-                        text.push_str(data);
                     }
                 }
                 NodeKind::Element(_) | NodeKind::DocumentFragment => {
@@ -186,16 +180,32 @@ impl Document {
     ///
     /// For HTML `<template>` elements the operation applies to the inert contents fragment.
     pub fn set_text_content(&mut self, node_id: NodeId, text: &str) -> Result<(), DomError> {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        self.set_text_content_units(node_id, &units)
+    }
+
+    /// [`Self::set_text_content`] from raw WTF-16 units.
+    pub fn set_text_content_units(
+        &mut self,
+        node_id: NodeId,
+        units: &[u16],
+    ) -> Result<(), DomError> {
         let Some(node) = self.try_node(node_id) else {
             return Err(DomError::UnknownNode(node_id));
         };
         match &node.kind {
-            NodeKind::Text(_) | NodeKind::Comment(_) | NodeKind::ProcessingInstruction { .. } => {
-                // #1729 / DOM §4.4: CharacterData (Text/Comment/PI) updates its data in place.
+            NodeKind::Text(_) => {
                 match &mut self.node_mut(node_id).kind {
-                    NodeKind::Text(data)
-                    | NodeKind::Comment(data)
-                    | NodeKind::ProcessingInstruction { data, .. } => *data = text.to_owned(),
+                    NodeKind::Text(data) => *data = units.to_vec(),
+                    _ => unreachable!("kind checked above"),
+                }
+                Ok(())
+            }
+            NodeKind::Comment(_) | NodeKind::ProcessingInstruction { .. } => {
+                match &mut self.node_mut(node_id).kind {
+                    NodeKind::Comment(data) | NodeKind::ProcessingInstruction { data, .. } => {
+                        *data = units.to_vec()
+                    }
                     _ => unreachable!("kind checked above"),
                 }
                 Ok(())
@@ -206,8 +216,8 @@ impl Document {
                 for child in old_children {
                     self.detach(child);
                 }
-                if !text.is_empty() {
-                    let text_id = self.create_text_node(text);
+                if !units.is_empty() {
+                    let text_id = self.create_text_node_units(units);
                     self.append_child(target, text_id);
                 }
                 Ok(())

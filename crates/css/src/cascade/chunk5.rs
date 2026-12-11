@@ -39,7 +39,9 @@ pub(crate) mod tests {
 
     fn expanded_inline(doc: &Document, node_id: NodeId) -> Option<Vec<Declaration>> {
         let element = doc.node(node_id).as_element()?;
-        element.get_attribute("style").map(parse_inline_style)
+        element
+            .get_attribute("style")
+            .map(|v| parse_inline_style(&v))
     }
 
     /// Every `(rule, selector)` pair: the unindexed reference behaviour.

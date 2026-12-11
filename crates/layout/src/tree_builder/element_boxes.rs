@@ -35,14 +35,14 @@ pub(super) fn select_control_content(doc: &Document, select_id: NodeId) -> (Stri
             let mut child_id = option.first_child;
             while let Some(child) = child_id {
                 if let NodeKind::Text(text) = &doc.node(child).kind {
-                    label.push_str(text);
+                    label.push_str(&String::from_utf16_lossy(text));
                 }
                 child_id = doc.node(child).next_sibling;
             }
             if label.is_empty()
                 && let Some(value) = option.as_element().and_then(|el| el.get_attribute("label"))
             {
-                label.push_str(value);
+                label.push_str(&value);
             }
             longest = longest.max(label.chars().count());
             if first.is_none() {
@@ -79,7 +79,7 @@ pub(super) fn input_control_text(doc: &Document, input_id: NodeId) -> Option<Str
     }
     let type_attribute = element
         .get_attribute("type")
-        .unwrap_or("")
+        .unwrap_or_default()
         .trim()
         .to_ascii_lowercase();
     let type_ = if type_attribute.is_empty() {
@@ -92,8 +92,8 @@ pub(super) fn input_control_text(doc: &Document, input_id: NodeId) -> Option<Str
     if matches!(type_, "submit" | "reset" | "button") {
         let label = match element.get_attribute("value") {
             Some(value) => value,
-            None if type_ == "submit" => "Submit",
-            None if type_ == "reset" => "Reset",
+            None if type_ == "submit" => "Submit".to_owned(),
+            None if type_ == "reset" => "Reset".to_owned(),
             None => return None,
         };
         return (!label.is_empty()).then(|| format!("{VALUE_MARKER}{label}"));
@@ -101,7 +101,7 @@ pub(super) fn input_control_text(doc: &Document, input_id: NodeId) -> Option<Str
     if !matches!(type_, "text" | "search" | "email" | "password") {
         return None;
     }
-    let value = element.get_attribute("value").unwrap_or("");
+    let value = element.get_attribute("value").unwrap_or_default();
     if !value.is_empty() {
         let shown = if type_ == "password" {
             "•".repeat(value.chars().count())
@@ -110,7 +110,7 @@ pub(super) fn input_control_text(doc: &Document, input_id: NodeId) -> Option<Str
         };
         return Some(format!("{VALUE_MARKER}{shown}"));
     }
-    let placeholder = element.get_attribute("placeholder").unwrap_or("");
+    let placeholder = element.get_attribute("placeholder").unwrap_or_default();
     if placeholder.is_empty() {
         None
     } else {

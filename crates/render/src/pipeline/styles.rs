@@ -53,7 +53,7 @@ pub(crate) fn document_csp(
             continue;
         }
         if let Some(content) = element.get_attribute("content") {
-            let parsed = megi_net::csp::ContentSecurityPolicy::parse(content);
+            let parsed = megi_net::csp::ContentSecurityPolicy::parse(&content);
             if !parsed.is_empty() {
                 combined.merge(parsed);
             }

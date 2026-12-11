@@ -202,10 +202,10 @@ pub(crate) fn report_uncaught(
     }
     host_cell(context)
         .map_err(|error| CrateJsError::Runtime(error.to_string()))?
-        .push_console(crate::host::ConsoleEntry {
-            level: "error".to_string(),
-            message: format!("Uncaught {message}"),
-        });
+        .push_console(crate::host::ConsoleEntry::new(
+            "error",
+            format!("Uncaught {message}"),
+        ));
     Ok(())
 }
 

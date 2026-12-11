@@ -129,18 +129,18 @@ pub(crate) fn style_dom_signature(document: &Document) -> u128 {
                 mix_bytes(&mut h1, &mut h2, el.local_name.as_bytes());
                 for attr in &el.attributes {
                     mix_bytes(&mut h1, &mut h2, attr.local_name.as_bytes());
-                    mix_bytes(&mut h1, &mut h2, attr.value.as_bytes());
+                    mix_bytes(&mut h1, &mut h2, attr.value_str().as_bytes());
                 }
             }
             megi_core::NodeKind::Text(text) => {
                 mix_bytes(&mut h1, &mut h2, b"X");
-                mix_bytes(&mut h1, &mut h2, text.as_bytes());
+                mix_bytes(&mut h1, &mut h2, String::from_utf16_lossy(text).as_bytes());
             }
             megi_core::NodeKind::Comment(_) => mix_bytes(&mut h1, &mut h2, b"C"),
             megi_core::NodeKind::ProcessingInstruction { target, data } => {
                 mix_bytes(&mut h1, &mut h2, b"P");
                 mix_bytes(&mut h1, &mut h2, target.as_bytes());
-                mix_bytes(&mut h1, &mut h2, data.as_bytes());
+                mix_bytes(&mut h1, &mut h2, String::from_utf16_lossy(data).as_bytes());
             }
         }
         let mut child = node.last_child;

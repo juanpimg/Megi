@@ -251,7 +251,7 @@ fn websocket_is_blocked_when_no_network_is_enabled() {
         .try_node(body)
         .and_then(|n| n.as_element())
         .expect("element");
-    assert_eq!(elem.get_attribute("data-state"), Some("3"));
+    assert_eq!(elem.get_attribute("data-state"), Some("3".to_owned()));
     assert!(
         elem.get_attribute("data-error")
             .is_some_and(|msg| msg.contains("--no-network")),
@@ -286,7 +286,7 @@ fn websocket_enforces_csp_connect_src() {
         .try_node(body)
         .and_then(|n| n.as_element())
         .expect("element");
-    assert_eq!(elem.get_attribute("data-state"), Some("3"));
+    assert_eq!(elem.get_attribute("data-state"), Some("3".to_owned()));
     assert!(
         elem.get_attribute("data-error")
             .is_some_and(|msg| msg.contains("connect-src")),
@@ -313,7 +313,7 @@ fn websocket_enforces_csp_connect_src() {
         .try_node(body)
         .and_then(|n| n.as_element())
         .expect("element");
-    assert_eq!(elem.get_attribute("data-echo"), Some("csp-ok"));
+    assert_eq!(elem.get_attribute("data-echo"), Some("csp-ok".to_owned()));
     allowed_http.join().expect("allowed http");
     ws_server.join().expect("ws server");
 }
@@ -484,6 +484,6 @@ fn ws_bridge_ping_sends_single_pong_and_preserves_mixed_case_scheme_url() {
             .as_element()
             .unwrap()
             .get_attribute("data-msg"),
-        Some("hi")
+        Some("hi".to_owned())
     );
 }

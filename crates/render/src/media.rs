@@ -54,8 +54,8 @@ fn resolve_media_source(document: &Document, node: NodeId, el: &ElementData) -> 
         if src.trim().is_empty() {
             continue;
         }
-        let mime = c.get_attribute("type").unwrap_or("");
-        if mime.trim().is_empty() || !can_play_type(mime).is_empty() {
+        let mime = c.get_attribute("type").unwrap_or_default();
+        if mime.trim().is_empty() || !can_play_type(&mime).is_empty() {
             return src.trim().to_owned();
         }
     }

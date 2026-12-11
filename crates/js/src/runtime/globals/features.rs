@@ -667,10 +667,7 @@ pub(crate) fn console_assert(
     }
     let message = parts.join(" ");
     let _ = with_context_host(context, |host| {
-        host.push_console(ConsoleEntry {
-            level: "assert".to_string(),
-            message,
-        })
+        host.push_console(ConsoleEntry::new("assert", message))
     });
     Ok(JsValue::undefined())
 }
@@ -704,7 +701,7 @@ pub(crate) fn record_console(
     let message = parts.join(" ");
     let level = level.to_string();
     let _ = with_context_host(context, |host| {
-        host.push_console(ConsoleEntry { level, message })
+        host.push_console(ConsoleEntry::new(level, message))
     });
     Ok(JsValue::undefined())
 }

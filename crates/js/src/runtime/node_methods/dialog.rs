@@ -176,7 +176,7 @@ pub(crate) fn node_value_set(
                 .document
                 .try_node(node_id)
                 .and_then(|node| node.as_element())
-                .and_then(|el| el.get_attribute("value").map(str::to_owned));
+                .and_then(|el| el.get_attribute("value"));
             host.initial_control_values.insert(node_id, initial);
         }
         // Keep the content attribute untouched: `defaultValue` and form.reset() rely on it.

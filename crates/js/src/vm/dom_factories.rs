@@ -110,6 +110,7 @@ pub(super) fn call_factory(
                     doc.try_node(candidate)
                         .and_then(|node| node.as_element())
                         .and_then(|element| element.get_attribute("id"))
+                        .as_deref()
                         == Some(wanted.as_str())
                 })
             };
@@ -120,14 +121,25 @@ pub(super) fn call_factory(
         }
         // createComment / createDocumentFragment / createProcessingInstruction.
         462 | 463 | 985 => {
-            let text = args.first().map_or_else(String::new, |v| v.format(heap));
             let mut doc = doc_mutex.lock().unwrap_or_else(PoisonError::into_inner);
             let node = match id {
-                462 => doc.create_comment(&text),
+                462 => {
+                    let units: Vec<u16> = match args.first() {
+                        Some(Value::Str(sid)) => heap.get_units(*sid).to_vec(),
+                        Some(other) => other.format_units(heap),
+                        None => Vec::new(),
+                    };
+                    doc.create_comment_units(&units)
+                }
                 463 => doc.create_document_fragment(),
                 _ => {
-                    let data = args.get(1).map_or_else(String::new, |v| v.format(heap));
-                    doc.create_node(NodeKind::ProcessingInstruction { target: text, data })
+                    let target = args.first().map_or_else(String::new, |v| v.format(heap));
+                    let data: Vec<u16> = match args.get(1) {
+                        Some(Value::Str(sid)) => heap.get_units(*sid).to_vec(),
+                        Some(other) => other.format_units(heap),
+                        None => Vec::new(),
+                    };
+                    doc.create_node(NodeKind::ProcessingInstruction { target, data })
                 }
             };
             let value = wrap_node_in(&doc, node, node_proto, heap);

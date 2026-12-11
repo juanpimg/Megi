@@ -201,7 +201,7 @@ impl Buckets {
         let ancestor_mask = ancestor_element_mask(doc, node_id);
 
         if let Some(id) = element.get_attribute("id")
-            && let Some(rules) = self.by_id.get(id)
+            && let Some(rules) = self.by_id.get(&id)
         {
             if trace {
                 crate::cascade::profile::count_bucket(

@@ -317,7 +317,7 @@ impl JsRuntime {
         let console_bytes: usize = host
             .console
             .iter()
-            .map(|entry| entry.level.len() + entry.message.len())
+            .map(|entry| entry.level.len() + entry.message_str().len())
             .sum();
         let estimate = node_count * 192
             + host.nodes.len() * 16

@@ -68,7 +68,7 @@ pub fn icon_url(document: &Document, page: &crate::net::Url) -> Option<crate::ne
         let Some(href) = element.get_attribute("href") else {
             continue;
         };
-        if let Ok(url) = page.join(href) {
+        if let Ok(url) = page.join(&href) {
             return Some(url);
         }
     }

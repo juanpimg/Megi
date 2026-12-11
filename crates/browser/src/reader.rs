@@ -62,7 +62,7 @@ fn collect_text(document: &Document, node: NodeId, out: &mut String) {
             continue;
         }
         if let Some(text) = data.as_text() {
-            out.push_str(text);
+            out.push_str(&text);
             out.push(' ');
             continue;
         }

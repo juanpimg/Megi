@@ -47,7 +47,7 @@ pub(crate) fn stylesheet_signature(document: &Document) -> u64 {
             }
             for desc_id in document.descendants(node_id) {
                 if let megi_core::NodeKind::Text(text) = &document.node(desc_id).kind {
-                    mix(&mut hash, text.as_bytes());
+                    mix(&mut hash, String::from_utf16_lossy(text).as_bytes());
                 }
             }
         } else if local.eq_ignore_ascii_case("link") {

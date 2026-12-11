@@ -42,13 +42,13 @@ pub(crate) fn node_clone_node(
         if total > host.max_dom_nodes {
             if !host.dom_budget_warned {
                 host.dom_budget_warned = true;
-                host.push_console(ConsoleEntry {
-                    level: "warn".to_string(),
-                    message: format!(
+                host.push_console(ConsoleEntry::new(
+                    "warn",
+                    format!(
                         "cloneNode rejected: the DOM node budget ({} nodes) is exhausted",
                         host.max_dom_nodes
                     ),
-                });
+                ));
             }
             return false;
         }

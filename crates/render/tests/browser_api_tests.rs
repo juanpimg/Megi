@@ -36,8 +36,7 @@ fn element_with_id(document: &Document, id: &str) -> NodeId {
             document
                 .node(*node_id)
                 .as_element()
-                .and_then(|element| element.get_attribute("id"))
-                == Some(id)
+                .is_some_and(|element| element.get_attribute("id").as_deref() == Some(id))
         })
         .unwrap_or_else(|| panic!("fixture element #{id} missing"))
 }

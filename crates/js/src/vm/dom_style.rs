@@ -126,8 +126,7 @@ pub(super) fn handle_style(
         .try_node(nid)
         .and_then(|n| n.as_element())
         .and_then(|e| e.get_attribute("style"))
-        .unwrap_or("")
-        .to_owned();
+        .unwrap_or_default();
     let mut decls: Vec<(String, String)> = raw
         .split(';')
         .filter_map(|p| {

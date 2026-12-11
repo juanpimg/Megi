@@ -132,9 +132,9 @@ fn mutates_dom_with_get_element_by_id_and_attributes() {
     assert!(document.try_node(node.parent.expect("parent")).is_some());
     let element = node.as_element().expect("element");
     assert_eq!(element.local_name, "div");
-    assert_eq!(element.get_attribute("id"), Some("root"));
-    assert_eq!(element.get_attribute("class"), Some("box"));
-    assert_eq!(element.get_attribute("data-kind"), Some("demo"));
+    assert_eq!(element.get_attribute("id"), Some("root".to_owned()));
+    assert_eq!(element.get_attribute("class"), Some("box".to_owned()));
+    assert_eq!(element.get_attribute("data-kind"), Some("demo".to_owned()));
     assert_eq!(document.text_content(root), "hello");
 }
 

@@ -211,13 +211,18 @@ pub(crate) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
                 92 => "RangeError",
                 _ => "ReferenceError",
             };
-            let message = args.first().map_or_else(String::new, |v| v.format(heap));
             let obj = heap.alloc_object(None);
             let name_key = heap.intern("name");
             let message_key = heap.intern("message");
             let to_string_key = heap.intern("toString");
             let name_val = Value::Str(heap.intern(name));
-            let message_val = Value::Str(heap.intern(&message));
+            // ToString of a string primitive is itself (lossless); other
+            // values format in units so lone surrogates survive.
+            let message_val = match args.first().copied() {
+                Some(Value::Str(sid)) => Value::Str(sid),
+                Some(other) => Value::Str(heap.intern_units(&other.format_units(heap))),
+                None => Value::Str(heap.intern("")),
+            };
             heap.set_prop(obj, name_key, name_val);
             heap.set_prop(obj, message_key, message_val);
             heap.set_prop(obj, to_string_key, Value::NativeFunc(93));
@@ -226,13 +231,15 @@ pub(crate) fn error_builtin(id: u16, this_val: Value, args: &[Value], heap: &mut
             Value::Obj(obj)
         }
         93 => {
-            let name = property(this_val, "name", heap)
-                .map(|v| v.format(heap))
-                .unwrap_or_else(|| "Error".to_owned());
-            let message = property(this_val, "message", heap)
-                .map(|v| v.format(heap))
-                .unwrap_or_default();
-            Value::Str(heap.intern(&format!("{name}: {message}")))
+            let mut units: Vec<u16> = property(this_val, "name", heap).map_or_else(
+                || "Error".encode_utf16().collect(),
+                |v| v.format_units(heap),
+            );
+            units.extend([58, 32]);
+            units.extend(
+                property(this_val, "message", heap).map_or_else(Vec::new, |v| v.format_units(heap)),
+            );
+            Value::Str(heap.intern_units(&units))
         }
         _ => Value::Undefined,
     }

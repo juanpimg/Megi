@@ -209,9 +209,12 @@ fn test_document_element_head_body_and_lookups() {
     // Attribute names are ASCII case-insensitive on HTML elements for every operation
     // (#686): get/has/remove/set must agree, and set must not create duplicates.
     let nav_element = doc.node(nav).as_element().expect("nav element");
-    assert_eq!(nav_element.get_attribute("ID"), Some("main-nav"));
+    assert_eq!(nav_element.get_attribute("ID"), Some("main-nav".to_owned()));
     assert!(nav_element.has_attribute("Id"));
-    assert_eq!(nav_element.get_attribute("class"), Some("top primary"));
+    assert_eq!(
+        nav_element.get_attribute("class"),
+        Some("top primary".to_owned())
+    );
     let mut probe = ElementData::new(Namespace::Html, "div");
     probe.attributes.push(Attribute::new("id", "lower"));
     // `set_attribute` returns true when it inserted, false when it overwrote.
@@ -225,8 +228,8 @@ fn test_document_element_head_body_and_lookups() {
         vec!["id".to_string()],
         "setAttribute must not duplicate an attribute that differs only in case"
     );
-    assert_eq!(probe.get_attribute("id"), Some("upper"));
-    assert_eq!(probe.get_attribute("Id"), Some("upper"));
+    assert_eq!(probe.get_attribute("id"), Some("upper".to_owned()));
+    assert_eq!(probe.get_attribute("Id"), Some("upper".to_owned()));
     assert_eq!(probe.remove_attribute("iD"), Some("upper".to_string()));
     assert_eq!(probe.get_attribute("id"), None);
 
@@ -312,7 +315,7 @@ fn test_text_content_and_set_text_content() {
     assert!(doc.owns(bold));
     doc.set_text_content(text, "updated")
         .expect("set text node data");
-    assert_eq!(doc.node(text).as_text(), Some("updated"));
+    assert_eq!(doc.node(text).as_text(), Some("updated".to_owned()));
     // #1729: setting textContent on Document is a no-op (DOM §4.4), not an error.
     doc.set_text_content(doc.root(), "x")
         .expect("Document textContent is a no-op");
@@ -328,7 +331,7 @@ fn text_content_character_data_and_noop_setters() {
     let comment = doc.create_comment("a comment");
     let pi = doc.create_node(NodeKind::ProcessingInstruction {
         target: "xml-stylesheet".to_owned(),
-        data: "href=style.xsl".to_owned(),
+        data: "href=style.xsl".encode_utf16().collect(),
     });
     let doctype = doc.create_node(NodeKind::Doctype {
         name: "html".to_owned(),
