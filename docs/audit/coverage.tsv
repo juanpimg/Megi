@@ -2066,7 +2066,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/workflows/release.yml	340	ci	F3	recon-metrics	2026-11-24	covered	WP-M0-RELEASE-VERIFY-SIGN	verify job + keyless cosign signing reviewed
 .github/workflows/sandbox-matrix.yml	48	ci	F3	lead	2026-12-02	covered	#integration	three-OS sandbox matrix: runs the per-OS sandbox policy tests on linux/macos/windows runners
 .github/workflows/wp-refill.yml	92	ci	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	re-read during WP engine implementation
-.gitignore	65	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
+.gitignore	68	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 .gitleaks.toml	55	manifest	F3	gitleaks-fix	2026-11-24	covered	CI-GITLEAKS-FP,#1317,#1320	narrow WPT canonical-key allowlist reviewed; exact path and single rule
 .opencode/skills/logo-design/SKILL.md	223	docs	F3	lead	2026-12-02	covered	tracked asset added by another agent's branch; inspected as a data/fixture file	
 .opencode/skills/logo-design/assets/library/catalog.json	1	fixture	F1	lead	2026-12-02	covered	tracked asset added by another agent's branch; inspected as a data/fixture file	
@@ -6562,16 +6562,8 @@ fuzz/fuzz_targets/text_boundary.rs	65	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1
 fuzz/fuzz_targets/webp.rs	71	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
 fuzz/fuzz_targets/woff2_decode.rs	26	fuzz	F1	waveF1	2026-11-17	covered	#1421-#1429	
 fuzz/src/lib.rs	248	fixture	F1	lead	2026-11-17	covered	shared fuzz helpers, read	read in the F3/F4 pass
-js_default_tests.log	1675	fixture	F1	opencode-agent	2026-12-10	covered		
 packaging/aur/PKGBUILD	25	fixture	F1	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 packaging/flatpak/com.github.juanpimg.Megi.yml	25	fixture	F1	lead	2026-12-02	covered	Flatpak manifest for the generated bundle: platform 24.08, sdk, module pointing at the release archive	
-regexp_fail.log	153	fixture	F1	opencode-agent	2026-12-10	covered		
-regexp_fail2.log	154	fixture	F1	opencode-agent	2026-12-10	covered		
-regexp_fail3.log	153	fixture	F1	opencode-agent	2026-12-10	covered		
-regexp_fail4.log	194	fixture	F1	opencode-agent	2026-12-10	covered		
-regexp_fail5.log	193	fixture	F1	opencode-agent	2026-12-10	covered		
-regexp_fail6.log	199	fixture	F1	opencode-agent	2026-12-10	covered		
-regexp_tests.log	155	fixture	F1	opencode-agent	2026-12-10	covered		
 rust-toolchain.toml	3	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
 tests/fixtures/chrome/compact.png	0	binary	-			exempt		not read line by line: binary
 tests/fixtures/chrome/ui/captures/hn.png	0	binary	-			exempt		not read line by line: binary

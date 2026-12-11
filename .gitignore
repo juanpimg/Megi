@@ -62,4 +62,7 @@ Thumbs.db
 
 # Local tooling state (not shared)
 /.code-review-graph/
+
+# Session/test-run logs (never track)
+/*.log
 /docs/status/badge-lcov.svg
