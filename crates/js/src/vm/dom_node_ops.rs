@@ -5,7 +5,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::{Attribute, Document, Namespace, NodeId, NodeKind};
 
-use super::dom_host_state::{NativeHostState, node_from, query_selector, wrap_node};
+use super::Vm;
+use super::dom_host_state::{
+    NativeHostState, install_accessor, node_from, query_selector, wrap_node,
+};
 use super::dom_interfaces::wrap_node_in;
 use super::heap::Heap;
 use super::value::{ObjId, Value};
@@ -18,6 +21,53 @@ pub(super) fn character_data_units(doc: &Document, nid: NodeId) -> Option<Vec<u1
         NodeKind::ProcessingInstruction { data: d, .. } => Some(d.clone()),
         _ => None,
     })
+}
+
+/// Creates the ProcessingInstruction prototype (child of
+/// CharacterData) with its `target` getter, and returns it.
+pub(super) fn install_pi_proto(heap: &mut Heap, character_data: ObjId) -> ObjId {
+    let pi = heap.alloc_object(Some(character_data));
+    install_accessor(
+        heap,
+        pi,
+        "target",
+        Some(super::dom_interface_api::ID_PI_TARGET_GET),
+        None,
+    );
+    pi
+}
+
+/// `ProcessingInstruction.target` getter value (DOM §4.5).
+pub(super) fn pi_target(this_val: Value, doc: &Arc<Mutex<Document>>, vm: &mut Vm) -> Value {
+    let target = node_from(this_val, &vm.heap).and_then(|nid| {
+        let doc = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        doc.try_node(nid).and_then(|node| match &node.kind {
+            NodeKind::ProcessingInstruction { target, .. } => Some(target.clone()),
+            _ => None,
+        })
+    });
+    match target {
+        Some(target) => Value::Str(vm.heap.intern(&target)),
+        None => Value::Str(vm.heap.intern("")),
+    }
+}
+
+/// `CharacterData.data`/`Node.nodeValue` getter value.
+pub(super) fn character_data_value(
+    id: u16,
+    this_val: Value,
+    doc: &Arc<Mutex<Document>>,
+    vm: &mut Vm,
+) -> Value {
+    let value = node_from(this_val, &vm.heap).and_then(|nid| {
+        let doc = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        character_data_units(&doc, nid)
+    });
+    match (id, value) {
+        (_, Some(units)) => Value::Str(vm.heap.intern_units(&units)),
+        (super::dom_interface_api::ID_NODE_VALUE_GET, None) => Value::Null,
+        _ => Value::Str(vm.heap.intern("")),
+    }
 }
 
 pub(super) fn wrap_opt(id: Option<NodeId>, node_proto: ObjId, heap: &mut Heap) -> Value {

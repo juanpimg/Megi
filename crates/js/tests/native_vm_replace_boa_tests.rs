@@ -163,13 +163,15 @@ fn lone_surrogate_comment_pi_and_innerhtml_round_trip() {
                 before,
                 c.data.charCodeAt(0),
                 pi.data.charCodeAt(0),
+                pi.target,
+                document.createTextNode("x").target === undefined,
                 host.innerHTML.length,
                 host.innerHTML.charCodeAt(0),
             ].join(",");
             "#,
         )
         .expect("comment/pi/innerhtml lone surrogates");
-    assert_eq!(out, "1,55348,56606,55348,1,55348");
+    assert_eq!(out, "1,55348,56606,55348,pi,true,1,55348");
 }
 
 #[test]

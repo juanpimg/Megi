@@ -37,6 +37,7 @@ pub(super) struct InterfaceProtos {
     pub character_data: ObjId,
     pub text: ObjId,
     pub comment: ObjId,
+    pub processing_instruction: ObjId,
     pub document_fragment: ObjId,
     pub shadow_root: ObjId,
     pub event: ObjId,
@@ -76,6 +77,7 @@ pub(super) fn install_interfaces(
     let character_data = heap.alloc_object(Some(node_proto));
     let text = heap.alloc_object(Some(character_data));
     let comment = heap.alloc_object(Some(character_data));
+    let processing_instruction = super::dom_node_ops::install_pi_proto(heap, character_data);
     let document_fragment = heap.alloc_object(Some(node_proto));
     let shadow_root = heap.alloc_object(Some(document_fragment));
     let event = heap.alloc_object(None);
@@ -163,7 +165,6 @@ pub(super) fn install_interfaces(
         Some(ID_NODE_VALUE_GET),
         Some(ID_NODE_VALUE_SET),
     );
-
     // HTMLSlotElement members (HTML §4.8.4).
     install_accessor(
         heap,
@@ -194,6 +195,7 @@ pub(super) fn install_interfaces(
         character_data,
         text,
         comment,
+        processing_instruction,
         document_fragment,
         shadow_root,
         event,
@@ -225,6 +227,7 @@ pub(super) fn install_interfaces(
         ("CharacterData", character_data, illegal),
         ("Text", text, illegal),
         ("Comment", comment, illegal),
+        ("ProcessingInstruction", processing_instruction, illegal),
         ("DocumentFragment", document_fragment, illegal),
         ("ShadowRoot", shadow_root, illegal),
         ("Event", event, Some((ID_EVENT_CTOR, None))),
@@ -350,7 +353,7 @@ fn proto_for_node(doc: &Document, id: NodeId, node_proto: ObjId, heap: &mut Heap
             proto_on(heap, node_proto, "__megiProtoComment").unwrap_or(node_proto)
         }
         NodeKind::ProcessingInstruction { .. } => {
-            proto_on(heap, node_proto, "__megiProtoCharacterData").unwrap_or(node_proto)
+            proto_on(heap, node_proto, "__megiProtoPI").unwrap_or(node_proto)
         }
         NodeKind::DocumentFragment => {
             let name = if doc.shadow_host(id).is_some() {
@@ -446,6 +449,7 @@ fn store_protos(heap: &mut Heap, node_proto: ObjId, protos: &InterfaceProtos) {
         ("__megiProtoCharacterData", protos.character_data),
         ("__megiProtoText", protos.text),
         ("__megiProtoComment", protos.comment),
+        ("__megiProtoPI", protos.processing_instruction),
         ("__megiProtoDocumentFragment", protos.document_fragment),
         ("__megiProtoShadowRoot", protos.shadow_root),
         ("__megiProtoEvent", protos.event),
