@@ -53,3 +53,8 @@ rules = ["generic-api-key"]
 description = "YouTube Innertube API key shipped in YouTube's own web client (public, not a credential)"
 paths = ['''^crates/net/src/youtube/resolve\.rs$''']
 rules = ["generic-api-key"]
+
+[[allowlists]]
+description = "CSS style-sharing context keys are 128-bit hash-seed constants (let mut key = 0x4528...) in historical commits, not credentials"
+commits = ["140c4fee4bc9482113728ae4904d8b43a6a234bd", "de7ed07fd0df9f652f7b80398a993b4e41e75e8d"]
+rules = ["generic-api-key"]
