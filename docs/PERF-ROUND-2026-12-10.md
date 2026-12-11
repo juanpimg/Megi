@@ -1122,6 +1122,34 @@ cajas resultante (CSS Display 3 §2.5 intacto).
 Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
 `megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
 
+### Ronda 38: coste de la igualdad en el interning de estilos, medido y descartado (sin cambio de código)
+
+Diagnóstico temporal (revertido) para acotar la igualdad completa de
+`ComputedStyle` en cada hit del bucket de fingerprint del
+`StyleCache` de layout: confiar en el fingerprint y saltar el `eq`
+daba, intercalado ×2, realista 246,2/247,4 ms frente a base
+261,7/258,8 ms y sticky 193,2/195,7 frente a 201,3/199,8 ms. La cota
+superior del `eq` es ~13 ms en la fila realista (~5 %).
+
+**No se puede cobrar**: auditoría de `ComputedStyle::compute_fingerprint`
+(`crates/css/src/properties/computed/chunk2.rs`) frente a los campos de
+`ComputedStyleInner`: el fingerprint es parcial a propósito — mezcla
+solo la *longitud* de `font_family` y de `counter_reset`/
+`counter_increment`, el espejo `overflow` (no `overflow_x`/`overflow_y`
+por separado) y no mezcla `top/right/bottom/left`, `z_index`,
+`border_color`/`border_style`, `background_image` ni `transform`. Dos
+estilos que difieren solo en esos campos comparten bucket y solo el
+`eq` evita compartirlos por error (contadores, recorte vertical y
+desplazamientos cambiarían lo pintado). Saltarlo sería incorrecto
+aunque los pines del bench no lo noten.
+
+La vía exacta rápida es identidad de asignación (compartir
+`Arc<ComputedStyle>` desde la cascada hasta layout en vez de clonar a
+`HashMap<NodeId, ComputedStyle>` owned): es un cambio de API
+cross-crate (css → paint → layout → render) que queda registrado como
+trabajo futuro, no como micro-opt. Código sin cambios tras revertir el
+diagnóstico; esta ronda queda solo documentada.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
