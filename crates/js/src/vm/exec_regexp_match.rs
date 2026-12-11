@@ -292,10 +292,9 @@ fn match_more(
 
 /// Evaluates a lookahead (`behind == false`, anchored at `pos`, forward)
 /// or a lookbehind (`behind == true`, ECMA-262 §22.2.2.6.4 reversed
-/// evaluation from `pos` leftwards). Positive assertions keep their
-/// captures; negative ones restore them. Backreferences inside a
-/// lookbehind compare against the captured text in forward order
-/// (subset simplification).
+/// evaluation from `pos` leftwards, including reversed backreference
+/// comparison). Positive assertions keep their captures; negative
+/// ones restore them.
 fn eval_lookaround(
     branches: &[Vec<Term>],
     negated: bool,
@@ -335,20 +334,29 @@ fn match_node_once(
             };
             let len = end - start;
             let source = &text[start..end];
-            let equal = |target: &[u32]| {
-                if ctx.flags.ignore_case {
-                    target.iter().zip(source).all(|(&a, &b)| fold(a) == fold(b))
-                } else {
-                    target == source
-                }
-            };
             if ctx.rev {
+                // Reversed AtomEscape (§22.2.2.6.4): the segment ending at
+                // `pos` must equal the capture read backwards.
                 let from = pos.checked_sub(len)?;
-                equal(text.get(from..pos)?).then_some(from)
-            } else {
-                let target = text.get(pos..pos + len)?;
-                equal(target).then_some(pos + len)
+                let target = text.get(from..pos)?;
+                let equal = if ctx.flags.ignore_case {
+                    target
+                        .iter()
+                        .rev()
+                        .zip(source)
+                        .all(|(&a, &b)| fold(a) == fold(b))
+                } else {
+                    target.iter().rev().eq(source.iter())
+                };
+                return equal.then_some(from);
             }
+            let target = text.get(pos..pos + len)?;
+            let equal = if ctx.flags.ignore_case {
+                target.iter().zip(source).all(|(&a, &b)| fold(a) == fold(b))
+            } else {
+                target == source
+            };
+            equal.then_some(pos + len)
         }
         Node::Group { capture, branches } => {
             let ordered: Vec<&Vec<Term>> = if ctx.rev {
