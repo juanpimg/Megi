@@ -78,11 +78,9 @@ fn fontconfig_substitute(name: &str) -> Option<&'static str> {
 
 /// Chrome's Linux named-family fallback policy. Blink accepts fontconfig's
 /// metric-compatible MS-core aliases only; a generic fontconfig answer (Noto
-/// Sans / Noto Serif / Noto Sans Mono, also the answer for Consolas, Palatino,
-/// Comic Sans MS, …) is rejected in favour of the UA standard font. Measured in
-/// headless Chrome at 10pt: Verdana 302.66px = Times New Roman, but
-/// `fc-match Verdana` = Noto Sans at 347.91px. Keep [`fontconfig_substitute`]
-/// as the raw map so its host truth stays testable separately.
+/// Sans / Noto Serif / Noto Sans Mono, also for Consolas, Palatino, Comic Sans
+/// MS, …) is rejected for the UA standard font (measured: Verdana 302.66px =
+/// Times in Chrome vs `fc-match` Noto Sans at 347.91px).
 fn chrome_substitute(name: &str) -> Option<&'static str> {
     match name {
         "arial" | "helvetica" | "times new roman" | "courier new" | "courier" => {
@@ -92,10 +90,8 @@ fn chrome_substitute(name: &str) -> Option<&'static str> {
     }
 }
 
-/// CSS Fonts 4 §3.1: `system-ui` is the default UI font of the platform, not the
-/// `sans-serif` generic. Linux fontconfig (and therefore Chrome) maps it to
-/// Noto Sans; keep that first so a system font DB resolves the same face. The
-/// remaining names cover other platforms.
+/// CSS Fonts 4 §3.1: `system-ui` is the platform UI font (Noto Sans on Linux),
+/// not the `sans-serif` generic; remaining names cover other platforms.
 const SYSTEM_UI_FALLBACKS: &[&str] = &[
     "Noto Sans",
     "Segoe UI",
@@ -105,13 +101,9 @@ const SYSTEM_UI_FALLBACKS: &[&str] = &[
     "FreeSans",
     "Arial",
 ];
-/// CSS Fonts 4 §3.1: a generic family names a face chosen by the *user agent*,
-/// so parity means "the face Chrome would pick", not "the face `fc-match` answers".
-/// Blink's Linux defaults are `sans_serif_font_family = "Arial"` and
-/// `standard_font_family = "Times New Roman"`; fontconfig then substitutes the
-/// metric-compatible Liberation faces when the MS names are absent. Keeping Noto
-/// Sans first made every `font-family: sans-serif` page ~15 % wider than Chrome
-/// (#live-parity). `system-ui` keeps the platform UI face — a different family.
+/// CSS Fonts 4 §3.1: generic families resolve to the face Chrome picks (Blink's
+/// Arial/Times defaults, substituted by Liberation faces); Noto-first made
+/// sans-serif pages ~15% wider than Chrome (#live-parity).
 const SANS_FALLBACKS: &[&str] = &[
     "Arial",
     "Liberation Sans",
@@ -247,8 +239,7 @@ type FallbackChainMap = HashMap<FallbackChainKey, Arc<Vec<Font>>>;
 /// measurements skip it without parsing the face again.
 pub(crate) type GlyphMetricCache = HashMap<(usize, u32, char), Option<(u16, u16)>>;
 
-/// Last resolved fallback chain, matched against the incoming family list without
-/// allocating the lowercased `FallbackChainKey` on every text measurement.
+/// Last resolved fallback chain (allocation-free match on the fast path).
 pub(crate) struct LastFallbackChain {
     pub(crate) families: Vec<String>,
     pub(crate) weight: u16,
@@ -260,8 +251,7 @@ pub struct FontDatabase {
     db: Database,
     cache: Mutex<HashMap<fontdb::ID, Arc<Vec<u8>>>>,
     fallback_cache: Mutex<FallbackChainMap>,
-    /// One-entry fast path for the fallback chain (most page text reuses one family).
-    last_chain: Mutex<Option<LastFallbackChain>>,
+    last_chain: Mutex<Option<LastFallbackChain>>, // one-entry fallback fast path
     /// Per-face glyph advances. Parsing `ttf_parser::Face` per measured word made
     /// 5k unique table-cell words cost 168 ms; faces are immutable, so the mapping
     /// from a character to `(glyph id, advance)` is stable for the database lifetime.

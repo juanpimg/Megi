@@ -5,33 +5,6 @@ use super::*;
 use super::shape_metrics::{cached_glyph_metric, cached_notdef_metric};
 
 impl FontDatabase {
-    /// Returns the last fallback chain when the family list, weight and style match.
-    ///
-    /// The comparison is allocation-free; the general fallback cache key lowercases
-    /// and allocates every family name, which dominated unique-word measurement.
-    fn last_chain_match(
-        &self,
-        families: &[&str],
-        weight: u16,
-        style: FontStyle,
-    ) -> Option<Arc<Vec<Font>>> {
-        let last = self
-            .last_chain
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let entry = last.as_ref()?;
-        if entry.weight != weight || entry.style != style || entry.families.len() != families.len()
-        {
-            return None;
-        }
-        entry
-            .families
-            .iter()
-            .zip(families)
-            .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
-            .then(|| Arc::clone(&entry.chain))
-    }
-
     /// Rendering-facing font resolution: an unknown explicit family must fall back to the
     /// bundled default face instead of failing the whole text run (issue #1976). The strict
     /// [`FontDatabase::font`] contract is unchanged for API callers that ask for a named face.
