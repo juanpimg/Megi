@@ -879,6 +879,58 @@ IANA conserva `455245a1c68a183787fe5f8040a0a4e7` y tokio
 `ab8c68e22a29a615ceeaaff299433e0f`; layout de IANA 578,7 ms en la ejecución de
 validación.
 
+### Ronda 30: codificador PNG por rachas con igualdad de píxeles
+
+Decisión del usuario: se permite cambiar el flujo de bytes del PNG si los
+píxeles decodificados son idénticos. No se añadió ninguna dependencia externa
+(`AGENTS.md` §7 y la decisión D3 del encoder sin dependencias): se implementó
+en `megi-raster` un codificador propio `zlib_compress_runs` de una pasada que
+solo emite literales y coincidencias de distancia 1.
+
+Las filas filtradas del PNG están dominadas por rachas de bytes iguales, así que
+una pareja longitud/distancia-1 sustituye a la búsqueda LZ77 con cadenas de hash.
+El flujo decodifica exactamente a las mismas scanlines; cambian los bytes del
+IDAT y, por tanto, los goldens versionados.
+
+Verificación (píxeles decodificados, no md5 del PNG):
+
+| Corpus 100 páginas (A/B pareado) | Antes | Ahora |
+|---|---:|---:|
+| píxeles distintos | — | **0/100** |
+| total (mediana) | 194,2 ms | **171,4 ms** |
+| delta pareado (mediana) | — | **−21,8 ms por página** |
+| bytes PNG totales | 10.206.002 | 15.411.577 (mediana ×1,345) |
+
+| Página | Píxeles iguales | Bytes PNG | Total (8 ejecuciones alternadas) |
+|---|---|---|---|
+| IANA | sí | 74.896 → 111.989 | 2.994,6 → **2.869,7 ms**; delta pareado mediano **−63,2 ms** |
+| tokio | sí | 129.485 → 207.549 | 2.029,6 → 2.179,8 ms; delta pareado mediano −98,5 ms, media −14,5 ms (ruido alto) |
+
+**Goldens byte-exactos actualizados** (10 ficheros). Cada uno se regeneró con el
+binario anterior, se comprobó que reproduce el golden de test píxel a píxel y
+que el binario nuevo produce píxeles idénticos antes de sobrescribirlo:
+
+| Golden | md5 antes | md5 después |
+|---|---|---|
+| `tests/fixtures/render/canvas_full/golden.png` | `45b3482a…` | `9147a265…` |
+| `crates/render/tests/golden/dsd_slot.png` | `14379bbb…` | `55c26f25…` |
+| `tests/fixtures/render/hn_title_mojibake.png` | `67ce3274…` | `d6cecd17…` |
+| `crates/render/tests/golden/rust_nav.png` | `9711824b…` | `a761492d…` |
+| `tests/fixtures/render/wiki_tabs.png` | `63ef30b5…` | `ef1df777…` |
+| `tests/fixtures/render/webgl_triangle/golden.png` | `3d079f29…` | `83d3c6d1…` |
+| `tests/fixtures/render/showcase/golden.png` | `a2a2eb45…` | `73b71378…` |
+| `crates/render/tests/forms/golden/input_sizing.png` | `9d5ed782…` | `ea7fa30c…` |
+| `crates/render/tests/forms/golden/input_pipeline.png` | `efb4608e…` | `643cedb0…` |
+| `crates/render/tests/forms/golden/input_value_paint.png` | `b9316a21…` | `bce4a167…` |
+
+El coste aceptado es PNG más grandes (mediana ×1,345 en el corpus), a cambio de
+eliminar el trabajo superlineal de hash-chains en escaneos ya filtrados.
+
+Tests: `megi-raster` (58/58, con round-trip del nuevo codificador por el inflater
+propio), suite de goldens de `megi-render` tras la regeneración y `check_arch`
+tras dividir los ficheros de `fonts` que superaban 500 líneas en `bundled.rs`,
+`last_chain.rs` y `shape_metrics.rs`.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
