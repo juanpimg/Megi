@@ -584,6 +584,34 @@ era un no-op, así que no cambia; el beneficio es de páginas reales con
 subrecursos de red. Sigue lejos del 100×: ahora el coste dominante de IANA es
 `styles` (~0,8 s) y el layout frío (~1,0 s), y en tokio imágenes/scripts.
 
+### Ronda 21: gate perezoso de geometría para el probe de imágenes
+
+El probe de imágenes no estaba en la ruta crítica más allá de la carga de scripts:
+en tokio `load=354–410 ms` y `probe=271–403 ms` corren en paralelo. Pero se hacía
+`join` **antes de ejecutar** los scripts, así que la ejecución esperaba al más
+lento aunque ningún script consultara geometría.
+
+Ahora:
+
+- el probe sigue lanzándose en segundo plano y precargando los bytes (es el
+  prefetch que evita que la fase de imágenes tarde 3–5 s);
+- la ejecución empieza al terminar la **carga de scripts**;
+- `forced_layout` recibe un `ImageProbeGate`: el provider de geometría espera
+  al probe **solo si un script consulta** `getBoundingClientRect`/offsets/etc.;
+- el gate se señaliza también en pánico del hilo, así una consulta no puede
+  quedarse colgada.
+
+| IANA (A/B alterna) | Sin gate | Con gate |
+|---|---:|---:|
+| `scripting` | 278–286 ms | **249–276 ms** |
+| `total` | 4.090–4.161 s | **3.846–3.872 s** |
+| PNG md5 | `455245…` | `455245…` |
+
+Tokio no cambia: su probe (335–452 ms) ya era más lento que la carga de scripts.
+**100 snapshots: 0/100 md5** (sin scripting, el gate no interviene). Test
+unitario: una consulta de geometría bloquea hasta `finish` y se libera con el
+guard.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

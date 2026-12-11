@@ -63,6 +63,62 @@ pub(crate) const MAX_PASSES: usize = 8;
 /// snapshot answers, which is what the module doc promises (#perf-audit).
 pub(crate) const MAX_FORCED_LAYOUT_MS: u64 = 1500;
 
+/// Completes when the background image-size probe has published its sizes.
+///
+/// The probe runs concurrently with script loading; scripts start immediately and
+/// only wait here if they actually ask for geometry (`getBoundingClientRect`,
+/// offsets, ...). A script that never queries layout never pays the probe latency.
+pub(crate) struct ImageProbeGate {
+    done: Mutex<bool>,
+    ready: std::sync::Condvar,
+}
+
+impl ImageProbeGate {
+    pub(crate) fn new() -> Self {
+        Self {
+            done: Mutex::new(false),
+            ready: std::sync::Condvar::new(),
+        }
+    }
+
+    fn finish(&self) {
+        let mut done = self
+            .done
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if !*done {
+            *done = true;
+            self.ready.notify_all();
+        }
+    }
+
+    /// Signals the gate even if the probe thread panics.
+    pub(crate) fn finish_guard(self: &Arc<Self>) -> ImageProbeFinishGuard {
+        ImageProbeFinishGuard(Arc::clone(self))
+    }
+
+    fn wait(&self) {
+        let mut done = self
+            .done
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        while !*done {
+            done = self
+                .ready
+                .wait(done)
+                .unwrap_or_else(|poison| poison.into_inner());
+        }
+    }
+}
+
+pub(crate) struct ImageProbeFinishGuard(Arc<ImageProbeGate>);
+
+impl Drop for ImageProbeFinishGuard {
+    fn drop(&mut self) {
+        self.0.finish();
+    }
+}
+
 /// Installs the provider that answers geometry questions for `scripts`.
 pub(crate) fn install(
     host: &mut ScriptingHostContext,
@@ -71,6 +127,7 @@ pub(crate) fn install(
     collection: Option<Arc<megi_css::StyleCollection>>,
     viewport: (f32, f32),
     image_sizes: Arc<Mutex<HashMap<NodeId, (f32, f32)>>>,
+    probe_gate: Arc<ImageProbeGate>,
 ) {
     let layout_viewport = megi_layout::Rect::new(0.0, 0.0, viewport.0, viewport.1);
     let cache: Arc<Mutex<Option<ForcedLayoutSnapshot>>> = Arc::new(Mutex::new(None));
@@ -88,6 +145,9 @@ pub(crate) fn install(
                 .as_ref()
                 .and_then(|(_, rects)| rects.get(&node_id).copied());
         }
+        // The probe runs in parallel with script execution. Only a geometry query waits
+        // for it; a script that never asks for layout never pays its latency.
+        probe_gate.wait();
         // Clone the small size map out of the lock: layout must not hold the mutex while it
         // walks the tree, and the resource stage may update the shared map later in the frame.
         let sizes = image_sizes
@@ -134,4 +194,31 @@ pub(crate) fn install(
         *slot = Some((signature, rects));
         answer
     }));
+}
+
+#[cfg(test)]
+mod probe_gate_tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn probe_gate_blocks_until_the_guard_finishes() {
+        let gate = Arc::new(ImageProbeGate::new());
+        let (tx, rx) = std::sync::mpsc::channel();
+        let waiter = Arc::clone(&gate);
+        let handle = std::thread::spawn(move || {
+            waiter.wait();
+            let _ = tx.send(());
+        });
+        assert!(
+            rx.recv_timeout(Duration::from_millis(50)).is_err(),
+            "geometry must wait while the probe is running"
+        );
+        drop(gate.finish_guard());
+        assert!(
+            rx.recv_timeout(Duration::from_secs(1)).is_ok(),
+            "finishing the probe must release waiting geometry"
+        );
+        handle.join().expect("waiter");
+    }
 }

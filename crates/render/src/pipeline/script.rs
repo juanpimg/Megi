@@ -166,51 +166,46 @@ pub(crate) fn run_script_stage<'a>(
         } else {
             Vec::new()
         };
-        let probe_options = loader.fetch_options().clone();
-        let probe_mixed_content = loader.mixed_content_context();
-        let (load_report, wave_load_time, probe_outcome) = std::thread::scope(|scope| {
-            let probe_handle = if probe_requests.is_empty() {
-                None
-            } else {
-                Some(scope.spawn(move || {
-                    crate::images::probe_requests_with_loader(
-                        probe_requests,
-                        probe_options,
-                        probe_mixed_content,
-                        image_limits,
-                    )
-                }))
-            };
-            let load_started = Instant::now();
-            let load_report = if script_candidates.is_empty() {
-                scripts::ScriptLoadReport::default()
-            } else {
-                scripts::load_scripts_with_csp(
-                    &script_candidates,
-                    &base_url,
-                    &mut loader,
-                    options.scripting_limits,
-                    options.no_network,
-                    &mut script_warnings,
-                    csp.as_ref(),
-                )
-            };
-            let load_time = load_started.elapsed();
-            let probe = probe_handle.map_or_else(crate::images::ProbeOutcome::default, |handle| {
-                handle.join().unwrap_or_default()
-            });
-            (load_report, load_time, probe)
-        });
-        script_load_time = wave_load_time;
-        let crate::images::ProbeOutcome {
-            sizes: probed_sizes,
-            resources: probed_resources,
-            elapsed: probed_elapsed,
-        } = probe_outcome;
-        probe_time = probed_elapsed;
-        for (url, resource) in probed_resources {
-            loader.preload_no_cors(&url, resource);
-        }
+        let probe_gate = Arc::new(super::forced_layout::ImageProbeGate::new());
+        let probe_handle = if probe_requests.is_empty() {
+            drop(probe_gate.finish_guard());
+            None
+        } else {
+            let probe_options = loader.fetch_options().clone();
+            let probe_mixed_content = loader.mixed_content_context();
+            let gate = Arc::clone(&probe_gate);
+            let sizes = Arc::clone(&image_sizes);
+            Some(std::thread::spawn(move || {
+                // Signal even on panic so a waiting geometry query cannot hang.
+                let _finish = gate.finish_guard();
+                let outcome = crate::images::probe_requests_with_loader(
+                    probe_requests,
+                    probe_options,
+                    probe_mixed_content,
+                    image_limits,
+                );
+                sizes
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner())
+                    .extend(outcome.sizes.iter().map(|(&node, &size)| (node, size)));
+                outcome
+            }))
+        };
+        let load_started = Instant::now();
+        let load_report = if script_candidates.is_empty() {
+            scripts::ScriptLoadReport::default()
+        } else {
+            scripts::load_scripts_with_csp(
+                &script_candidates,
+                &base_url,
+                &mut loader,
+                options.scripting_limits,
+                options.no_network,
+                &mut script_warnings,
+                csp.as_ref(),
+            )
+        };
+        script_load_time = load_started.elapsed();
         script_bytes = load_report.script_bytes;
         scripts_skipped = load_report.skipped;
         let mut host_context = scripts::ScriptingHostContext::new(
@@ -238,10 +233,6 @@ pub(crate) fn run_script_stage<'a>(
         #[cfg(feature = "js")]
         {
             if let Some(styles) = pre_script_styles.clone() {
-                image_sizes
-                    .lock()
-                    .unwrap_or_else(|poison| poison.into_inner())
-                    .extend(probed_sizes);
                 let forced_layout_started = Instant::now();
                 super::forced_layout::install(
                     &mut host_context,
@@ -255,6 +246,7 @@ pub(crate) fn run_script_stage<'a>(
                         options.viewport.height as f32,
                     ),
                     Arc::clone(&image_sizes),
+                    Arc::clone(&probe_gate),
                 );
                 forced_layout_time = forced_layout_started.elapsed();
             }
@@ -309,6 +301,13 @@ pub(crate) fn run_script_stage<'a>(
             &mut script_warnings,
         );
         execute_time = execute_started.elapsed();
+        let probe_outcome = probe_handle
+            .map(|handle| handle.join().unwrap_or_default())
+            .unwrap_or_default();
+        probe_time = probe_outcome.elapsed;
+        for (url, resource) in probe_outcome.resources {
+            loader.preload_no_cors(&url, resource);
+        }
         document = std::mem::take(&mut execution.document);
         #[cfg(feature = "js")]
         {
