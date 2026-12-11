@@ -143,7 +143,9 @@ fn options() -> RenderOptions {
 #[test]
 fn preloaded_subresources_are_fetched_exactly_once() {
     let server = Server::start(page(), Duration::ZERO);
-    let output = render_url(&server.url("/page.html"), &options()).expect("render");
+    let mut with_preload_options = options();
+    with_preload_options.speculative_preload = true;
+    let output = render_url(&server.url("/page.html"), &with_preload_options).expect("render");
     assert_eq!(
         output.stats.images_loaded, 1,
         "warnings: {:?}",
@@ -164,7 +166,9 @@ fn preloaded_subresources_are_fetched_exactly_once() {
 fn preload_keeps_the_render_byte_identical() {
     let server = Server::start(page(), Duration::ZERO);
     let url = server.url("/page.html");
-    let with_preload = render_url(&url, &options()).expect("preload render");
+    let mut with_options = options();
+    with_options.speculative_preload = true;
+    let with_preload = render_url(&url, &with_options).expect("preload render");
     let mut without_options = options();
     without_options.speculative_preload = false;
     let without_preload = render_url(&url, &without_options).expect("baseline render");
@@ -204,7 +208,9 @@ fn preload_moves_stylesheet_acquisition_out_of_the_pre_script_window() {
     let server = Server::start(page(), STALL);
     let url = server.url("/page.html");
 
-    let with_preload = render_url(&url, &options()).expect("preload render");
+    let mut with_options = options();
+    with_options.speculative_preload = true;
+    let with_preload = render_url(&url, &with_options).expect("preload render");
     assert!(
         with_preload.stats.timings.styles_fetch < STALL / 2,
         "a preloaded sheet must be a cache hit in the pre-script pass, got {:?}",

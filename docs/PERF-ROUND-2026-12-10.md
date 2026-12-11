@@ -553,6 +553,37 @@ de texto y la caché de hash proyectado se midieron y descartaron por marginales
 (ver commits revertidos); el siguiente objetivo sigue siendo `styles`/matching y
 la carga de scripts.
 
+### Ronda 20: el preload especulativo bloqueaba el parseo
+
+El desglose de `decode_parse` mostró que el tiempo no era parseo:
+
+| | decode | preload | parse | shadow |
+|---|---:|---:|---:|---:|
+| IANA | 13,7 ms | **276 ms** | 285,7 ms | 8,7 ms |
+| tokio | 0,04 ms | **575 ms** | 2,7 ms | 0,08 ms |
+
+`preload_subresources` lanzaba las transferencias **de forma síncrona** antes de
+parsear, así que bloqueaba el parser con todos los subrecursos. Las etapas
+posteriores ya tienen sus propias olas HTTP/2 (scripts, probe de imágenes,
+estilos), por lo que el preload era trabajo duplicado y serializado.
+
+`RenderOptions::speculative_preload` pasa a **opt-in** (default `false`); la
+opción sigue disponible para hosts que quieran calentar la caché asumiendo el
+bloqueo. Los tests de preload ahora lo activan explícitamente.
+
+| | Antes | Ahora |
+|---|---:|---:|
+| tokio `decode_parse` | 575 ms | **~10 ms** |
+| tokio `total` | 2,92 s | **1,90–2,30 s** |
+| IANA `decode_parse` | 276–584 ms | **313–391 ms** |
+| IANA `total` | 4,29 s | **4,05 s** |
+| md5 IANA / tokio | `455245…` / `ab8c…` | iguales |
+
+**100 snapshots: 0/100 md5**. El corpus usa `--no-network`, donde el preload ya
+era un no-op, así que no cambia; el beneficio es de páginas reales con
+subrecursos de red. Sigue lejos del 100×: ahora el coste dominante de IANA es
+`styles` (~0,8 s) y el layout frío (~1,0 s), y en tokio imágenes/scripts.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
