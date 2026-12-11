@@ -195,8 +195,7 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
         }
         // String.prototype.match (ECMA-262 §22.1.3.13): the argument is a
         // RegExp (or stringified pattern); returns null or a match array
-        // carrying `index`/`input`. Capture groups are not yet exposed by
-        // the regex subset engine, so the array holds only the full match.
+        // carrying captures plus `index`/`input`.
         607 => {
             let pattern = match args.first().copied() {
                 Some(Value::Obj(obj)) => heap
@@ -213,17 +212,7 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
             };
             match super::exec_regexp::find(&pattern, &flags, &text) {
                 None => Value::Null,
-                Some((start, end)) => {
-                    let matched = super::exec_regexp::unit_slice(&text, start, end);
-                    let matched_id = heap.intern(&matched);
-                    let array = heap.alloc_array(vec![Value::Str(matched_id)]);
-                    let index_key = heap.intern("index");
-                    heap.set_prop(array, index_key, Value::Int(start as i32));
-                    let input_key = heap.intern("input");
-                    let input = heap.intern(&text);
-                    heap.set_prop(array, input_key, Value::Str(input));
-                    Value::Obj(array)
-                }
+                Some(matched) => super::exec_regexp::match_array(heap, &text, &matched),
             }
         }
         // String.prototype.at (ECMA-262 §22.1.3.3): relative index over

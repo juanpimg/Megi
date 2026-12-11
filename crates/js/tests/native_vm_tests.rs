@@ -1714,6 +1714,44 @@ fn regexp_matches_code_units_without_u_flag() {
 }
 
 #[test]
+fn regexp_groups_backrefs_alternation_and_bounds() {
+    // ECMA-262 §22.2: capturing groups, backreferences, alternation,
+    // bounded quantifiers, lazy quantifiers and the `i`/`m` flags.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /^(a+)(b*)$/.exec("aabb")[1],
+                /^(a+)(b*)$/.exec("aabb")[2],
+                /(foo|bar)+/.exec("foobarbar")[0],
+                /(a|b)*abb/.test("ababb"),
+                /(ab)\1/.test("abab"),
+                /(ab)\1/.test("abac"),
+                /a{2,3}/.exec("aaaa")[0],
+                /a{2,}/.exec("aaaa")[0],
+                /a{2}/.exec("aaaa")[0],
+                /a+?/.exec("aaa")[0],
+                /a*?/.exec("aaa")[0],
+                /HELLO/i.test("hello"),
+                /^b/m.test("a\nb"),
+                /^b/.test("a\nb"),
+                /(?:xy)+z/.test("xyxyz"),
+                "abc123def".match(/([a-z]+)(\d+)/)[2],
+                /(a)|(b)/.exec("b")[1] === undefined,
+                /\bword\b/.test("a word here"),
+                RegExp("^b$", "m").test("a\nb"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp groups");
+    assert_eq!(
+        result.format(&vm.heap),
+        "aa,bb,foobarbar,true,true,false,aaa,aaaa,aa,a,,true,true,false,true,123,true,true,true"
+    );
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm
