@@ -1101,6 +1101,27 @@ hijo cambiaría (misma secuencia de cajas; CSS 2.2 §9.2.1.1/§17):
 Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
 `megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
 
+### Ronda 37: un solo lookup de estilo por hijo de elemento en el tree builder
+
+El bucle de hijos de `build_box_for_node` consultaba el mapa de estilos
+tres veces por hijo de elemento: `is_contents` (display), la presencia
+para el estilo heredado de anónimos (`styles.get(..).is_none()`) y la
+propia del callee — tres hashes SipHash de la misma clave por elemento.
+Ahora el bucle hace un único `styles.get` por hijo de elemento (los
+nodos de texto ni lo hacen: su resultado era siempre `None`) y pasa el
+`&ComputedStyle` ya obtenido al callee como `fetched_style`; los nodos
+de texto y otros no-elemento pasan `None`, que la rama de texto ignora.
+Los sitios raíz/paralelos pasan su único fetch igual. Mismo árbol de
+cajas resultante (CSS Display 3 §2.5 intacto).
+
+| A10-7300, bench intercalado ×3 | Base (r36) | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 270,0 ms | **261,8 ms** | **1,03×** |
+| `layout/sticky-text-1mb` | 207,3 ms | **203,2 ms** | **1,02×** |
+
+Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
+`megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
