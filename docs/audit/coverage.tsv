@@ -4126,7 +4126,8 @@ crates/css/src/cascade/overlay.rs	181	src	F2	opencode-agent	2026-12-10	covered
 crates/css/src/cascade/overlay_tests.rs	228	src	F2	opencode-agent	2026-12-10	covered		
 crates/css/src/cascade/profile.rs	261	src	F2	opencode-agent	2026-12-11	covered		
 crates/css/src/cascade/restyle.rs	454	src	F2	opencode-agent	2026-12-06	covered	incremental restyle driver and damage	reviewed at integration; tests verified
-crates/css/src/cascade/restyle_tests.rs	543	src	F2	opencode-agent	2026-12-06	covered	restyle cold-pass equivalence tests	reviewed at integration; tests verified
+crates/css/src/cascade/restyle_replacement_tests.rs	65	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move split for size cap	
+crates/css/src/cascade/restyle_tests.rs	485	src	F2	opencode-agent	2026-12-06	covered	restyle cold-pass equivalence tests	reviewed at integration; tests verified
 crates/css/src/cascade/sharing.rs	293	src	F2	opencode-agent	2026-12-11	covered	style sharing cache between siblings	reviewed at integration; tests verified
 crates/css/src/cascade/sharing/key.rs	434	src	F2	opencode-agent	2026-12-11	covered		
 crates/css/src/cascade/sharing/lookup.rs	210	src	F2	opencode-agent	2026-12-11	covered		
@@ -5486,7 +5487,7 @@ crates/render/src/inline_svg.rs	412	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/render/src/inline_svg/css_declarations.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/host_style.rs	343	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/inline_svg/symbols.rs	175	src	F2	lead	2026-12-03	covered	#SVG	read: symbol transfer module
-crates/render/src/lib.rs	355	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/lib.rs	357	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/main.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/media.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/media_mse.rs	472	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
@@ -5504,7 +5505,8 @@ crates/render/src/pipeline/options.rs	495	src	F2	opencode-agent	2026-12-02	cover
 crates/render/src/pipeline/output.rs	268	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/preload.rs	335	src	F2	opencode-agent	2026-12-10	covered		
 crates/render/src/pipeline/raster_stage.rs	62	src	F2	opencode	2026-12-03	covered	#2495,perf-round	
-crates/render/src/pipeline/resources.rs	521	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/resources.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/resources_cascade.rs	92	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move split for size cap	
 crates/render/src/pipeline/script.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/script_pre.rs	163	src	F2	opencode-agent	2026-12-11	covered		
 crates/render/src/pipeline/script_timeline.rs	81	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
