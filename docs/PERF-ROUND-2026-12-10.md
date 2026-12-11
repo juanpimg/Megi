@@ -1150,6 +1150,25 @@ cross-crate (css → paint → layout → render) que queda registrado como
 trabajo futuro, no como micro-opt. Código sin cambios tras revertir el
 diagnóstico; esta ronda queda solo documentada.
 
+### Ronda 39: hash Fx del testigo de texto del memo intrínseco
+
+Diagnóstico temporal (revertido) acotando el hash SipHash del testigo
+de texto en `IntrinsicMemo::measure` (cada probe de una caja de texto
+rehasheaba su contenido): ~3 ms en ambas filas intercalado ×2. Se
+sustituye por un hash Fx (rotar-xor-multiplicar sobre chunks de 8
+bytes, resto por byte): sigue siendo una huella de 64 bits del texto
+completo para el testigo, sin el coste del SipHash por probe.
+
+| A10-7300, bench intercalado ×3 | Base (r37) | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 262,0 ms | **260,4 ms** | **1,01×** |
+| `layout/sticky-text-1mb` | 202,5 ms | **202,0 ms** | **1,00×** |
+
+Ganancia pequeña (el diagnóstico sin hash ya marcaba la cota en
+~1,2–1,8 %): se conserva por consistente en la fila realista (3/3
+rondas) y sin cambio semántico. Fidelidad: `cargo test -p megi-layout`
+completo en verde y goldens de `megi-render` byte-idénticos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
