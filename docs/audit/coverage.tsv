@@ -4100,13 +4100,14 @@ crates/css/src/calc/mixed_tests.rs	56	src	F2	opencode-agent	2026-12-02	covered	o
 crates/css/src/calc/parser.rs	350	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/calc/tests.rs	96	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade.rs	213	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/chunk1.rs	299	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk1.rs	271	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1/presentational.rs	446	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk1/presentational_direction.rs	57	src	F2	lead	2026-12-03	covered	#split	read: dir hints extracted from presentational.rs (WHATWG HTML §3.2.6.5)
 crates/css/src/cascade/chunk1/presentational_values.rs	120	src	F2	lead	2026-12-03	covered	#split	read: value parsers extracted from presentational.rs (WHATWG HTML §15.3.3)
-crates/css/src/cascade/chunk2.rs	524	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk2.rs	489	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2/indexing.rs	137	src	F2	opencode-agent	2026-12-10	covered		
 crates/css/src/cascade/chunk2/nesting.rs	127	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/chunk2/resolve.rs	43	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move from shape.rs/chunk2.rs split	
 crates/css/src/cascade/chunk2/supports.rs	134	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/chunk2/supports_values.rs	376	src	F2	lead	2026-12-03	covered	read: split out of supports.rs / chunk5.rs for the line budget	moved verbatim
 crates/css/src/cascade/chunk3.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4117,7 +4118,7 @@ crates/css/src/cascade/chunk5.rs	480	src	F2	opencode-agent	2026-12-02	covered	or
 crates/css/src/cascade/chunk5/tests/sharing_tests.rs	427	src	F2	opencode-agent	2026-12-06	covered	style sharing integration tests	reviewed at integration; tests verified
 crates/css/src/cascade/chunk5/tests/tests_more.rs	229	src	F2	lead	2026-12-03	covered	read: split out of supports.rs / chunk5.rs for the line budget	moved verbatim
 crates/css/src/cascade/chunk6.rs	205	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/cascade/index.rs	331	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/cascade/index.rs	359	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/index/ancestor.rs	240	src	F2	opencode-agent	2026-12-11	covered		
 crates/css/src/cascade/index_tests.rs	135	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/cascade/invalidation.rs	343	src	F2	opencode-agent	2026-12-06	covered	selector invalidation map	reviewed
@@ -4291,14 +4292,15 @@ crates/fonts/assets/LiberationSans-Regular.ttf	0	binary	-			exempt		not read lin
 crates/fonts/assets/LiberationSerif-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	497	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/fallback.rs	21	src	F2	lead	2026-12-03	covered	#font-fallback	read: system fallback opt-out
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/tests.rs	228	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/load.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/query.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/shape.rs	514	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/shape.rs	480	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/shape_metrics.rs	44	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move from shape.rs/chunk2.rs split	
 crates/fonts/src/db/tests.rs	411	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/tests_digest.rs	182	src	F2	lead	2026-12-03	covered	read: split out of db/tests.rs for the line budget	moved verbatim
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
