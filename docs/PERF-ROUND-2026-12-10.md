@@ -792,6 +792,37 @@ md5 y verificar igualdad de píxeles. Descartados en esta ronda: prefetch de
 fuentes con un loader frío (el TLS nuevo tarda ~800 ms frente a 162 ms en
 caliente) y clonar la base de fuentes bundled (añade ~7 ms de layout por render).
 
+### Ronda 27: deflate del PNG byte-idéntico
+
+El perfil del corpus mostró que codificar el PNG costaba **55–100 ms** (37% de
+`68k_news`: 58 ms de 157 ms; 100 ms en IANA), con el deflate propio como coste
+dominante. Dos optimizaciones que preservan **exactamente** la secuencia de bits
+(los goldens PNG siguen siendo byte-idénticos):
+
+- Se elimina el prefill de hashes de 3 bytes sobre todo el buffer (6 MiB de
+  scratch): cada posición se inserta una sola vez, así que el hash se calcula en
+  el punto de inserción. Mismo estado de tablas y mismo parseo greedy.
+- `BitWriter` vuelca una palabra de 32 bits con un solo `extend_from_slice` en
+  vez de cuatro `push` con comprobación de capacidad, más el byte restante. Los
+  bytes emitidos y su orden no cambian.
+
+| Página (A/B pareado) | Antes | Ahora |
+|---|---:|---:|
+| `68k_news` | 158 ms | **140 ms** (−11%) |
+| `wiki_sha2` | 284 ms | **272 ms** (−4%) |
+| `sqlite_pragma` | 361 ms | **345 ms** (−4%) |
+| IANA total (4 ejecuciones) | 2.842 s | **2.794 s** |
+| PNG md5 | — | **idéntico** |
+
+Corpus 100 páginas pareado: **0/100 md5**, mediana 181,7 → **181,0 ms** (la
+página mediana tiene poco PNG; la mejora se concentra en las pesadas). IANA
+conserva `455245a1c68a183787fe5f8040a0a4e7` y tokio
+`ab8c68e22a29a615ceeaaff299433e0f`.
+
+Queda como siguiente palanca el resto del deflate (búsqueda LZ77 e inserción de
+cada posición, inherentes al formato) y, sobre todo, sharing CSS (~370 ms) y
+layout (~607 ms) de IANA.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
