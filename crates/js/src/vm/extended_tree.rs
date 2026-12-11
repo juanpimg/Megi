@@ -120,7 +120,7 @@ pub(super) fn call_extended_tree(
                 .unwrap_or(new_node);
             super::dom_upgrade::queue_connected(&lock(), &roots, host_state);
             // Script insertion steps (HTML §4.12.1) apply to insertBefore too.
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             {
                 let pending = {
                     let doc = lock();

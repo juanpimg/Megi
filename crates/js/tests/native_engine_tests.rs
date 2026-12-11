@@ -60,9 +60,9 @@ fn console_methods_run_natively() {
         .expect("console must be native");
     assert!(runtime.native_evaluations() > 0, "console.js ran natively");
     let entries = runtime.take_console();
-    let messages = entries
+    let messages: Vec<(String, String)> = entries
         .iter()
-        .map(|entry| (entry.level.as_str(), entry.message.as_str()))
+        .map(|entry| (entry.level.clone(), entry.message_str()))
         .collect::<Vec<_>>();
     assert_eq!(
         messages,

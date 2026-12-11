@@ -207,7 +207,7 @@ impl VmHost for WebDomHost {
                     .first()
                     .map_or_else(String::new, |v| v.format(&vm.heap));
                 let (resolved_url, scope) = {
-                    #[cfg(any(feature = "js", feature = "native-vm"))]
+                    #[cfg(feature = "native-vm")]
                     {
                         let base = self
                             .host_state
@@ -235,12 +235,12 @@ impl VmHost for WebDomHost {
                         };
                         (resolved, scope)
                     }
-                    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                    #[cfg(not(feature = "native-vm"))]
                     {
                         (raw_url.clone(), "/".to_owned())
                     }
                 };
-                #[cfg(any(feature = "js", feature = "native-vm"))]
+                #[cfg(feature = "native-vm")]
                 {
                     let mut st = self
                         .host_state
@@ -257,7 +257,7 @@ impl VmHost for WebDomHost {
                     );
                     Value::Obj(promise)
                 }
-                #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                #[cfg(not(feature = "native-vm"))]
                 {
                     let _ = (resolved_url, scope);
                     Value::Undefined

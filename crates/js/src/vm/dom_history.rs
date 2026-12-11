@@ -30,7 +30,7 @@ pub(super) fn handle_history(
                 .filter(|v| !matches!(v, Value::Undefined | Value::Null))
                 .map(|v| v.format(heap))
                 .map(|url| {
-                    #[cfg(any(feature = "js", feature = "native-vm"))]
+                    #[cfg(feature = "native-vm")]
                     {
                         let base = state
                             .lock()
@@ -39,7 +39,7 @@ pub(super) fn handle_history(
                             .clone();
                         crate::host::resolve_url_against(&base, &url)
                     }
-                    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+                    #[cfg(not(feature = "native-vm"))]
                     {
                         url
                     }
@@ -57,7 +57,7 @@ pub(super) fn handle_history(
                     *slot = (st_json.clone(), target_url);
                 }
             }
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             if let Some(hp) = st.history.clone() {
                 drop(st);
                 hp(if id == 394 {
@@ -75,13 +75,13 @@ pub(super) fn handle_history(
             Value::Undefined
         }
         396..=398 => {
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             let delta = match id {
                 396 => -1_i64,
                 397 => 1_i64,
                 _ => i64::from(args.first().map_or(0, |v| v.to_i32(heap))),
             };
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             if let Some(hp) = state
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
@@ -130,7 +130,7 @@ pub(super) fn handle_location_action(
     if id != 423 && !target.is_empty() {
         st.url = target.clone();
     }
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(lp) = st.location.clone() {
         drop(st);
         lp(match id {

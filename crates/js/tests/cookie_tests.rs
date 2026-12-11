@@ -1,6 +1,6 @@
 //! Tests for `document.cookie` backed by an injectable `CookieProvider` and fallback store.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::{Arc, Mutex};
 

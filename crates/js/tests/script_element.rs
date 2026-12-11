@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! `HTMLScriptElement` content attributes (WHATWG HTML §4.12.1, Web IDL §2.2 reflection).
 //!

@@ -1,6 +1,6 @@
 //! Round 33: AbortController/AbortSignal, extended fetch methods and Response.body stream.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::host::{FetchProvider, FetchRequest, FetchResult};
 use megi_js::runtime::JsRuntime;

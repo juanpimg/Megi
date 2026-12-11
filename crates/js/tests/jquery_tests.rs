@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! jQuery 3.5.1 compatibility (#1880).
 

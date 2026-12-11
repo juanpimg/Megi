@@ -148,7 +148,7 @@ fn throwing_listener_does_not_interrupt_the_rest() {
     assert!(
         console
             .iter()
-            .any(|entry| entry.level == "error" && entry.message.contains("listener boom")),
+            .any(|entry| entry.level == "error" && entry.message_str().contains("listener boom")),
         "listener exception must be reported to console"
     );
 }
@@ -172,9 +172,12 @@ fn budgets_stop_loops_inside_listeners_and_report_to_console_without_propagating
     assert!(
         console.iter().any(|entry| {
             entry.level == "error"
-                && (entry.message.to_ascii_lowercase().contains("runtimelimit")
+                && (entry
+                    .message_str()
+                    .to_ascii_lowercase()
+                    .contains("runtimelimit")
                     || entry
-                        .message
+                        .message_str()
                         .to_ascii_lowercase()
                         .contains("iteration loops"))
         }),

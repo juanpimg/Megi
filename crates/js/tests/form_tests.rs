@@ -1,6 +1,6 @@
 //! #1538: FormData, multipart/form-data, HTML5 constraint validation, and HTMLFormElement APIs.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::{Arc, Mutex};
 

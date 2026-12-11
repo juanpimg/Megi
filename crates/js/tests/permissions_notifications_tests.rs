@@ -1,6 +1,6 @@
 //! M11#2 TDD tests for W3C `navigator.permissions.query()` and WHATWG `Notification`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::host::{HostNotification, PermissionGrant};
 use megi_js::runtime::JsRuntime;

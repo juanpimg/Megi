@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use megi_core::Document;
 
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 use super::dom_host_state::node_from;
 use super::dom_host_state::{NativeHostState, install_accessor};
 use super::heap::Heap;
@@ -25,7 +25,7 @@ fn rect_for(
     doc: &Arc<Mutex<Document>>,
     heap: &Heap,
 ) -> Option<(f64, f64, f64, f64)> {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(nid) = node_from(this_val, heap)
         && let Some(provider) = state
             .lock()
@@ -43,7 +43,7 @@ fn rect_for(
             ));
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (this_val, state, doc, heap);
     None
 }

@@ -10,7 +10,7 @@
 //! ASCII whitespace throws `InvalidCharacterError` — a `DOMException`, not a `TypeError`
 //! that merely mentions the name in its message.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

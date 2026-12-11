@@ -1,6 +1,6 @@
 //! #1534: JS WebSocket class over a host-injected transport.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};

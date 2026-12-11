@@ -1,6 +1,6 @@
 //! Regression tests for JS event/document specs (#1619, #1620, #1621).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

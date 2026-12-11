@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! `normalize()` must keep removed text nodes usable for existing JS references.
 

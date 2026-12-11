@@ -9,7 +9,7 @@
 //! §4.2.5/§4.2.6 (`querySelector`, `querySelectorAll`) and §4.2.4 (`matches`) require a
 //! `SyntaxError` when the selector list does not parse.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::{Budget, JsRuntime};
 

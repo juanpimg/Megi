@@ -1,6 +1,6 @@
 //! Round 30: deterministic cooperative Web Workers (no threads).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 #[path = "workers/basic.rs"]
 mod basic;

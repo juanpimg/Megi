@@ -2,41 +2,7 @@
 
 use super::*;
 
-/// Returns the cached `(glyph id, advance units)` for `ch` in `font`, parsing the
-/// face only on the first lookup.
-fn cached_glyph_metric(cache: &mut GlyphMetricCache, font: &Font, ch: char) -> Option<(u16, u16)> {
-    let key = font.glyph_cache_key(ch);
-    if let Some(entry) = cache.get(&key) {
-        return *entry;
-    }
-    let entry = font.ttf_face().ok().and_then(|face| {
-        let gid = face.glyph_index(ch)?;
-        Some((gid.0, face.glyph_hor_advance(gid).unwrap_or(0)))
-    });
-    cache.insert(key, entry);
-    entry
-}
-
-/// Advance and em size of the face's `.notdef` glyph.
-///
-/// Characters that no face covers advance by the primary face's `.notdef` box
-/// (the old measurement path summed glyph id 0 for them), so this must stay
-/// available without re-parsing the face on every word.
-fn cached_notdef_metric(cache: &mut GlyphMetricCache, font: &Font) -> (u16, u16) {
-    // `\0` is a control character, so it never reaches the per-character lookup
-    // and cannot collide with a real text glyph key.
-    let key = font.glyph_cache_key('\0');
-    if let Some(entry) = cache.get(&key) {
-        return (entry.map_or(0, |(_, advance)| advance), font.units_per_em);
-    }
-    let advance = font
-        .ttf_face()
-        .ok()
-        .and_then(|face| face.glyph_hor_advance(ttf_parser::GlyphId(0)))
-        .unwrap_or(0);
-    cache.insert(key, Some((0, advance)));
-    (advance, font.units_per_em)
-}
+use super::shape_metrics::{cached_glyph_metric, cached_notdef_metric};
 
 impl FontDatabase {
     /// Rendering-facing font resolution: an unknown explicit family must fall back to the

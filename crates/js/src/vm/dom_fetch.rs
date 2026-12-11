@@ -28,7 +28,7 @@ pub(super) fn handle_fetch_native_bridge(
     state: &Arc<Mutex<NativeHostState>>,
     vm: &mut Vm,
 ) -> Value {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let arg_str = |i: usize| args.get(i).map_or_else(String::new, |v| v.format(&vm.heap));
         let raw_url = arg_str(0);
@@ -148,7 +148,7 @@ pub(super) fn handle_fetch_native_bridge(
             }
         }
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         let _ = (args, state, vm);
         Value::Undefined
@@ -164,23 +164,23 @@ pub(super) fn handle_fetch(
         .first()
         .map_or_else(String::new, |v| v.format(&vm.heap));
     let url = {
-        #[cfg(any(feature = "js", feature = "native-vm"))]
+        #[cfg(feature = "native-vm")]
         {
             let host = state.lock().unwrap_or_else(PoisonError::into_inner);
             crate::host::resolve_url_against(&host.url, &raw_url)
         }
-        #[cfg(not(any(feature = "js", feature = "native-vm")))]
+        #[cfg(not(feature = "native-vm"))]
         {
             raw_url.clone()
         }
     };
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     let prov = state
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .fetch
         .clone();
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     if let Some(fetch_fn) = prov {
         let (method, body, headers, signal) = if let Some(Value::Obj(init)) = args.get(1).copied() {
             let m = read_prop_str(init, "method", &vm.heap).unwrap_or_else(|| "GET".to_owned());
@@ -313,7 +313,7 @@ fn build_fetch_response_obj(
 /// Drains fetches deferred for AbortSignal handling: aborted signals reject
 /// with AbortError without touching the provider; others run now.
 pub(super) fn drain_pending_fetches(vm: &mut Vm, state: &Arc<Mutex<NativeHostState>>) -> usize {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         let jobs = {
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
@@ -377,7 +377,7 @@ pub(super) fn drain_pending_fetches(vm: &mut Vm, state: &Arc<Mutex<NativeHostSta
         }
         count
     }
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         let _ = (vm, state);
         0

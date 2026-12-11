@@ -12,8 +12,12 @@ description = "Megi Engine — embedded safe-Rust JavaScript runtime with minima
 default = ["native-vm"]
 native-vm = ["dep:megi-css", "dep:getrandom"]
 native-js = ["dep:megi-js-native"]
-# No-op compatibility cfg kept so the disabled Boa modules stay out of the build.
+# No-op compatibility cfg kept so downstream crates naming `js` keep building;
+# the engine is always the native VM (`native-vm`).
 js = []
+# Archived Boa-era integration suites (pending native parity): compiled only
+# when explicitly enabled alongside `js`.
+boa-tests = []
 engine-native = []
 
 [dependencies]

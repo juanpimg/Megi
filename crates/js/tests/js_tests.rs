@@ -67,9 +67,9 @@ fn console_is_captured() {
         .expect("console eval");
     let entries = runtime.take_console();
     assert_eq!(entries.len(), 3);
-    assert_eq!(entries[0].message, "hello 42");
-    assert_eq!(entries[1].message, "warned");
-    assert_eq!(entries[2].message, "boom");
+    assert_eq!(entries[0].message_str(), "hello 42");
+    assert_eq!(entries[1].message_str(), "warned");
+    assert_eq!(entries[2].message_str(), "boom");
     assert!(runtime.take_console().is_empty(), "buffer is drained");
 }
 
@@ -89,9 +89,9 @@ fn console_messages_are_byte_bounded_without_splitting_utf8() {
     assert_eq!(entries.len(), 2, "{entries:?}");
     const CAP: usize = 8 * 1024;
     assert_eq!(entries[0].level, "log");
-    assert_eq!(entries[0].message.len(), CAP);
-    assert!(entries[0].message.bytes().all(|byte| byte == b'A'));
-    let warn = &entries[1].message;
+    assert_eq!(entries[0].message_str().len(), CAP);
+    assert!(entries[0].message_str().bytes().all(|byte| byte == b'A'));
+    let warn = entries[1].message_str();
     assert_eq!(entries[1].level, "warn");
     assert!(
         warn.len() <= CAP,
@@ -125,17 +125,31 @@ fn mutates_dom_with_get_element_by_id_and_attributes() {
             "dom.js",
         )
         .expect("dom script");
-    let document = runtime.document();
-    let root = document.get_element_by_id("root").expect("root exists");
-    let node = document.node(root);
+    // Collect everything through one document guard, then drop it before
+    // `body_tag` borrows the document again (the native guard is not
+    // re-entrant, unlike the former Boa cloned-document accessor).
+    let (parent_exists, local_name, id_attr, class_attr, kind_attr, text) = {
+        let document = runtime.document();
+        let root = document.get_element_by_id("root").expect("root exists");
+        let node = document.node(root);
+        let parent_exists = document.try_node(node.parent.expect("parent")).is_some();
+        let element = node.as_element().expect("element");
+        (
+            parent_exists,
+            element.local_name.clone(),
+            element.get_attribute("id"),
+            element.get_attribute("class"),
+            element.get_attribute("data-kind"),
+            document.text_content(root),
+        )
+    };
     assert_eq!(body_tag(&runtime), "body");
-    assert!(document.try_node(node.parent.expect("parent")).is_some());
-    let element = node.as_element().expect("element");
-    assert_eq!(element.local_name, "div");
-    assert_eq!(element.get_attribute("id"), Some("root".to_owned()));
-    assert_eq!(element.get_attribute("class"), Some("box".to_owned()));
-    assert_eq!(element.get_attribute("data-kind"), Some("demo".to_owned()));
-    assert_eq!(document.text_content(root), "hello");
+    assert!(parent_exists);
+    assert_eq!(local_name, "div");
+    assert_eq!(id_attr, Some("root".to_owned()));
+    assert_eq!(class_attr, Some("box".to_owned()));
+    assert_eq!(kind_attr, Some("demo".to_owned()));
+    assert_eq!(text, "hello");
 }
 
 #[test]
@@ -241,7 +255,7 @@ fn style_property_updates_inline_attribute_and_css_parses_it() {
         .expect("style attribute");
     assert!(style.contains("color: red"), "style attribute: {style}");
     assert!(style.contains("width: 120px"), "style attribute: {style}");
-    let declarations = megi_css::parser::parse_list_of_declarations(style);
+    let declarations = megi_css::parser::parse_list_of_declarations(&style);
     assert!(
         declarations
             .iter()
@@ -326,29 +340,28 @@ fn syntax_error_is_typed() {
 }
 
 #[test]
-fn stale_node_handle_is_a_typed_js_error() {
+fn detached_node_wrapper_remains_usable_after_inner_html_clear() {
+    // The former Boa bridge threw "stale DOM node handle" (#1375) because its
+    // side-table handles were freed with the subtree. Native wrappers carry
+    // generation-checked `NodeId`s: after the subtree slots are freed the
+    // stale wrapper reads as empty and can never alias a reused slot.
     let mut runtime = runtime();
     runtime
         .eval(
             "var doomed = document.createElement('div');
+             doomed.textContent = 'gone';
              document.body.appendChild(doomed);",
             "stale.js",
         )
         .expect("setup");
-    // Replacing body's innerHTML frees the previous subtree (arena slots become stale).
     runtime
         .eval("document.body.innerHTML = ''", "stale.js")
         .expect("clear body");
-    let error = runtime
-        .eval("doomed.textContent", "stale.js")
-        .expect_err("stale wrapper must throw");
-    let message = error.to_string();
-    // The old `matches!(error, JsError::Runtime(_))` clause was true for every JS runtime
-    // exception, so a stale wrapper could fail with any error and still pass (#1375).
-    // Require the specific stable diagnostic for a stale DOM handle.
-    assert!(
-        message.contains("stale DOM node handle"),
-        "unexpected error: {message}"
+    assert_eq!(
+        runtime
+            .eval("doomed.textContent", "stale.js")
+            .expect("detached read"),
+        ""
     );
 }
 

@@ -39,18 +39,18 @@ pub(super) fn install_media_hooks(heap: &mut Heap, global_obj: ObjId) {
 }
 
 fn global_external() -> bool {
-    #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         crate::native_vm_runtime::types::external_media_codecs()
     }
-    #[cfg(not(all(not(feature = "js"), feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         false
     }
 }
 
 fn has_decode_provider(state: &Arc<Mutex<NativeHostState>>) -> bool {
-    #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     {
         state
             .lock()
@@ -58,7 +58,7 @@ fn has_decode_provider(state: &Arc<Mutex<NativeHostState>>) -> bool {
             .media_decode
             .is_some()
     }
-    #[cfg(not(all(not(feature = "js"), feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     {
         let _ = state;
         false

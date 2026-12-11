@@ -114,6 +114,7 @@ impl JsRuntime {
 
     pub fn clear_script_cache(&mut self) {
         self.source_cache.clear();
+        self.inner.vm.clear_script_cache();
     }
 
     /// ADR-002 cutover: this runtime is always the native engine; the Boa-only
@@ -138,12 +139,24 @@ impl JsRuntime {
 
     #[must_use]
     pub fn script_parses(&self) -> u64 {
-        0
+        self.inner.vm.script_parses()
     }
 
     #[must_use]
     pub fn script_cache_hits(&self) -> u64 {
-        0
+        self.inner.vm.script_cache_hits()
+    }
+
+    /// Compiled-script cache entry count.
+    #[must_use]
+    pub fn script_cache_len(&self) -> usize {
+        self.inner.vm.script_cache_len()
+    }
+
+    /// Compiled-script cache size estimate (cached source bytes).
+    #[must_use]
+    pub fn script_cache_bytes(&self) -> usize {
+        self.inner.vm.script_cache_bytes()
     }
 
     /// Borrows the live DOM document shared with the VM.
@@ -172,7 +185,10 @@ impl JsRuntime {
     }
 
     /// Evaluates a classic script against the persistent realm and DOM document.
-    pub fn eval(&mut self, script: &str, _source_name: &str) -> Result<String, JsError> {
+    pub fn eval(&mut self, script: &str, source_name: &str) -> Result<String, JsError> {
+        // Retain the normalized source in the shared cross-realm cache
+        // (accounting only; chunks stay per-realm in the VM cache).
+        let _ = self.source_cache.get_or_insert(source_name, script);
         self.sync_budget();
         match self.inner.eval(script) {
             Ok(out) => Ok(out),

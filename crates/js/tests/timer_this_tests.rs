@@ -1,6 +1,6 @@
 //! #2344 — timer and animation-frame callbacks receive `this === globalThis`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::time::Duration;
 

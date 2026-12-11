@@ -24,59 +24,6 @@ impl ConsoleEntry {
     }
 }
 
-/// Identity of an event target in the realm.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum TargetKey {
-    Node(u32),
-    Window,
-    Document,
-    /// A plain `EventTarget` instance outside the node tree; `u64` is its
-    /// realm-local id (`__megi_target_id`) (DOM §2.6).
-    Object(u64),
-}
-
-/// A registered event listener (its callback lives in the JS-side rooted table).
-#[derive(Clone, Debug)]
-pub(crate) struct Listener {
-    pub target: TargetKey,
-    pub event_type: String,
-    pub capture: bool,
-    pub once: bool,
-    pub passive: bool,
-    pub slot: u32,
-    /// Id of the `AbortSignal` from `addEventListener(..., { signal })`, if any.
-    pub signal_id: Option<u32>,
-}
-
-/// An inline event handler property (`el.onclick = fn`) registered in the host.
-#[derive(Clone, Debug)]
-pub(crate) struct InlineHandler {
-    pub target: TargetKey,
-    pub event_type: String,
-    pub slot: u32,
-}
-
-/// Dispatch state for the event currently being delivered.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct DispatchState {
-    pub prevent_default: bool,
-    pub stop_propagation: bool,
-    pub stop_immediate: bool,
-    /// The listener currently running ignores `preventDefault` (`{passive: true}`).
-    pub passive: bool,
-}
-
-/// A scheduled timer.
-#[derive(Clone, Debug)]
-pub(crate) struct TimerEntry {
-    pub id: u64,
-    pub due_ms: u64,
-    pub interval_ms: Option<u64>,
-    /// `requestAnimationFrame` callback: invoked with the current virtual timestamp and
-    /// never rescheduled (`pending_animation_frames` counts them).
-    pub animation: bool,
-}
-
 /// Viewport/scroll state exposed to scripts (`window.innerWidth`, page offsets, ...).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ViewportInfo {
@@ -335,62 +282,6 @@ pub struct PendingScript {
     pub integrity: Option<String>,
 }
 
-/// Maximum simultaneous `MutationObserver` registrations per realm (#1134).
-pub(crate) const MAX_OBSERVERS: usize = 1024;
-/// Distinct nodes a single `MutationObserver` may track (#437).
-pub(crate) const MAX_OBSERVER_TARGETS: usize = 1024;
-/// Maximum queued `MutationRecord`s per observer between deliveries.
-pub(crate) const MAX_OBSERVER_RECORDS: usize = 4096;
-
-/// One queued MutationObserver record.
-#[derive(Clone, Debug)]
-pub(crate) struct MutationRecord {
-    pub kind: MutationKind,
-    pub target: NodeId,
-    pub name: Option<String>,
-    pub old_value: Option<String>,
-    /// WHATWG DOM §4.3 `addedNodes`: nodes inserted by a `childList` mutation.
-    pub added: Vec<NodeId>,
-    /// WHATWG DOM §4.3 `removedNodes`: nodes removed by a `childList` mutation.
-    pub removed: Vec<NodeId>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum MutationKind {
-    ChildList,
-    Attributes,
-    CharacterData,
-}
-
-/// A `MutationObserver` registration (callbacks/records live in JS-side roots).
-#[derive(Clone, Debug)]
-pub(crate) struct ObserverRegistration {
-    pub callback_slot: u32,
-    pub object_slot: u32,
-    pub targets: Vec<ObserverTarget>,
-    pub records: Vec<MutationRecord>,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct ObserverTarget {
-    pub node: NodeId,
-    pub child_list: bool,
-    pub attributes: bool,
-    pub attribute_old_value: bool,
-    pub character_data: bool,
-    pub subtree: bool,
-}
-
-impl ObserverTarget {
-    pub(crate) fn matches_kind(self, kind: MutationKind) -> bool {
-        match kind {
-            MutationKind::ChildList => self.child_list,
-            MutationKind::Attributes => self.attributes,
-            MutationKind::CharacterData => self.character_data,
-        }
-    }
-}
-
 /// Insertion-order-preserving key-value map for Web Storage (`localStorage`/`sessionStorage`)
 /// so `storage.key(index)` is deterministic (#571).
 #[derive(Clone, Debug, Default)]
@@ -483,17 +374,3 @@ pub const MAX_CONSOLE_ENTRIES: usize = 4096;
 pub const MAX_CONSOLE_MESSAGE_BYTES: usize = 8 * 1024;
 /// Maximum UTF-8 bytes kept across the whole captured console buffer (#2310).
 pub const MAX_CONSOLE_BYTES: usize = 1024 * 1024;
-
-/// Cuts `text` to at most `limit` bytes on a char boundary; returns bytes removed.
-pub(crate) fn truncate_utf8(text: &mut String, limit: usize) -> usize {
-    if text.len() <= limit {
-        return 0;
-    }
-    let mut end = limit;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    let removed = text.len() - end;
-    text.truncate(end);
-    removed
-}

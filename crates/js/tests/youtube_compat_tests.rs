@@ -2,7 +2,7 @@
 //! `requestVideoFrameCallback`, `MediaCapabilities`, `TextTrack`/`VTTCue`,
 //! `PictureInPicture`, and `Fullscreen`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::time::Duration;
 

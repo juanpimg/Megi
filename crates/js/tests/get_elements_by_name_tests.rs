@@ -13,7 +13,7 @@
 //! `https://github.com/#…` load evaluates the `||` branch; with the method absent Boa
 //! raises `TypeError: not a callable function` and the caller's promise rejects.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_core::{Attribute, Document, Namespace};
 

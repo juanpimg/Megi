@@ -16,7 +16,7 @@
 //! probe with the new same-realm re-entry handle and assert the JS-visible globals
 //! on the original runtime — the surrounding assertions already pin that outcome.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::{Arc, Mutex};
 

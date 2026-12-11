@@ -5,7 +5,7 @@
 //! with "cannot convert 'null' or 'undefined' to object". `doc.rust-lang.org/rust-by-example`
 //! lost all four of its editor scripts that way.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

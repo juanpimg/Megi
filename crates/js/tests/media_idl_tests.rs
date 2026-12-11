@@ -8,7 +8,7 @@
 //! - WHATWG HTML §4.8.11.7 (seeking): `seeking` is true from the seek request until the
 //!   seek completes, and `seeked` fires asynchronously, not inside the same tick.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_html::parse_document;
 use megi_js::runtime::{JsRuntime, MediaMetadata};

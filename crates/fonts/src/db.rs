@@ -19,6 +19,7 @@ mod font_cache;
 mod load;
 mod query;
 mod shape;
+mod shape_metrics;
 
 mod fallback;
 #[cfg(test)]

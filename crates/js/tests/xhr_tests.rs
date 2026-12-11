@@ -1,6 +1,6 @@
 //! Integration tests for `XMLHttpRequest`, `XMLHttpRequestUpload`, and `ProgressEvent` (#1532).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

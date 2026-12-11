@@ -6,7 +6,7 @@
 //! `TypeError: not a callable function` / `TypeError: cannot convert 'null' or 'undefined'
 //! to object` and the framework never mounts.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

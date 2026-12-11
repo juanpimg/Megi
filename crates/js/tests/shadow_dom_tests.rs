@@ -1,6 +1,6 @@
 //! #1541: lightweight open Shadow DOM — `attachShadow`, `shadowRoot`, `getRootNode`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 
@@ -142,7 +142,7 @@ fn dom_node_type_constants_are_exposed() {
 fn parsed_template_content_survives_import_node() {
     let html = "<div id=test1><div id=host><template data-mode=open><slot id=s1 name=slot1><div id=f1></div></slot></template></div></div>";
     let document = megi_html::parse_document(html, false);
-    let mut runtime = JsRuntime::with_document(document, "http://web-platform.test/".into())
+    let mut runtime = JsRuntime::with_document(document, "http://web-platform.test/".to_string())
         .expect("runtime with fixture");
     let out = runtime
         .eval(

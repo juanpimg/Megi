@@ -140,10 +140,12 @@
 //!
 //! ## Feature layout
 //!
-//! The `js` feature is **enabled by default** and pulls `boa_engine`. With
-//! `--no-default-features` the crate compiles as a stub: [`JsRuntime::new`] returns
-//! [`JsError::FeatureDisabled`] and the DOM bridge is not compiled, which keeps the rest of
-//! the workspace buildable without the JS engine.
+//! The `native-vm` feature (default) provides the safe-Rust native runtime. The
+//! `js` feature is a no-op compatibility flag kept for downstream crates that
+//! still name it. With `--no-default-features` the crate compiles as a stub:
+//! [`JsRuntime::new`] returns [`JsError::FeatureDisabled`] and the DOM bridge
+//! is not compiled, which keeps the rest of the workspace buildable without
+//! the JS engine.
 
 #![forbid(unsafe_code)]
 
@@ -199,40 +201,28 @@
 //! `WebSocket`, and `getBoundingClientRect`/`offsetWidth`/`offsetHeight` (via the injected
 //! layout provider) are implemented; their limitations are documented in their modules.
 //!
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub mod canvas;
 pub mod error;
-#[cfg(feature = "js")]
-pub mod events;
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub mod host;
 pub mod import_map;
 #[cfg(feature = "native-js")]
 pub mod native;
 #[cfg(feature = "native-js")]
 pub mod native_host;
-#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 mod native_vm_runtime;
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub mod providers;
-#[cfg(feature = "js")]
-pub mod runtime;
 #[cfg(feature = "native-js")]
 pub(crate) mod runtime_native_host;
 pub mod vm;
-#[cfg(feature = "js")]
-pub mod websocket;
-#[cfg(feature = "js")]
-pub mod xhr;
 
 pub use error::JsError;
 
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 mod script_source_cache;
-#[cfg(feature = "js")]
-mod source_preprocess;
-#[cfg(feature = "js")]
-mod source_scope;
 
 /// Result of evaluating an ES module graph.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -242,68 +232,59 @@ pub struct ModuleOutcome {
     /// Exported bindings of the entry module (name → stringified value).
     pub exports: Vec<(String, String)>,
 }
-#[cfg(feature = "js")]
-pub use events::{JsEventTarget, JsUiEventKind};
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub use host::ConsoleEntry;
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub use host::{
     CookieProvider, HostUsage, SandboxFlags, ViewportInfo, XrDeviceAdapter, XrFrameData, XrPose,
     XrSessionMode, XrViewSpec,
 };
 pub use import_map::ImportMap;
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub use providers::{
     ComputedStyleProvider, CookieGetFn, CookieSetFn, FetchProvider, FontFaceDescriptor,
     FontProvider, FrameLoader, HistoryProvider, LayoutProvider, LocationProvider, MediaProvider,
     ModuleLoader, ModuleResolver, StorageLoadFn, StorageSaveFn, ViewportProvider,
     WebSocketProvider, WorkerLoader,
 };
-#[cfg(feature = "js")]
-pub use runtime::{
-    Budget, DecodedMediaView, JsRuntime, MediaDecodeProvider, MediaFrameView, ModuleAsyncBudget,
-    ModuleAsyncOutcome, MseMediaStore, MseSourceData, SwNavigationResponse, script_runs_natively,
-    set_external_media_codecs,
-};
-
 /// The Boa-free runtime runs every script natively: no engine allowlist (#1189).
-#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub fn script_runs_natively(_script: &str, _source_name: &str) -> bool {
     true
 }
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub use script_source_cache::{
     DEFAULT_SOURCE_CACHE_BYTES, DEFAULT_SOURCE_CACHE_ENTRIES, ScriptSourceCache,
 };
 
-#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub use native_vm_runtime::{
     Budget, DecodedMediaView, JsEventTarget, JsRuntime, JsUiEventKind, MediaDecodeProvider,
     MediaFrameView, ModuleAsyncBudget, ModuleAsyncOutcome, MseMediaStore, MseSourceData,
     SwNavigationResponse, set_external_media_codecs,
 };
 
-/// Minimal stand-in module matching `runtime::{Budget, MediaMetadata}` under `native-vm`.
-#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+/// Compatibility module matching the former Boa `runtime::` paths under `native-vm`.
+#[cfg(feature = "native-vm")]
 pub mod runtime {
-    pub use crate::native_vm_runtime::{Budget, MediaMetadata};
+    pub use crate::native_vm_runtime::{Budget, JsRuntime, MediaMetadata, ModuleAsyncBudget};
 }
 
-/// Event types module matching `crate::events::{JsEventTarget, JsUiEventKind}` under `native-vm`.
-#[cfg(all(not(feature = "js"), feature = "native-vm"))]
+/// Event types module matching the former `crate::events::` paths under `native-vm`.
+#[cfg(feature = "native-vm")]
 pub mod events {
     pub use crate::native_vm_runtime::{JsEventTarget, JsUiEventKind};
 }
 
-/// Minimal stand-in types so the stub API keeps the same signatures without Boa.
-#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
+/// Minimal stand-in types so the stub API keeps the same signatures without an engine.
+#[cfg(not(feature = "native-vm"))]
 pub mod runtime {
     /// Stub budget (no engine to configure).
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
     pub struct Budget;
 }
 
-#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
+#[cfg(not(feature = "native-vm"))]
 pub mod host {
     /// Stub module resolver type (never called in the feature-less build).
     pub type ModuleResolver =
@@ -312,12 +293,12 @@ pub mod host {
     pub type ModuleLoader = Box<dyn Fn(&str) -> Result<String, crate::JsError> + Send + Sync>;
 }
 
-/// Stub runtime used when the crate is built without `js` or `native-vm`.
-#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
+/// Stub runtime used when the crate is built without `native-vm`.
+#[cfg(not(feature = "native-vm"))]
 #[derive(Debug, Default)]
 pub struct JsRuntime;
 
-#[cfg(all(not(feature = "js"), not(feature = "native-vm")))]
+#[cfg(not(feature = "native-vm"))]
 impl JsRuntime {
     /// Always fails: the engine was compiled out with `--no-default-features`.
     pub fn new() -> Result<Self, JsError> {

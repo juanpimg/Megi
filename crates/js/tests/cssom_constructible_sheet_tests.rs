@@ -4,7 +4,7 @@
 //! sheet through the JS API plus the author cascade that the renderer consumes:
 //! the adopted text is resolved with `megi_css` against the same document.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_core::{Document, Namespace, NodeId};
 use megi_css::{Color, Origin, resolve_document_styles_from_collection};

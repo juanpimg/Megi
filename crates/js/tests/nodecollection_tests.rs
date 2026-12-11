@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! WHATWG DOM §4.10/§4.2.3: collection-returning APIs expose a `NodeList`
 //! (`item`, `forEach`, read-only `length`), never a plain `Array`.

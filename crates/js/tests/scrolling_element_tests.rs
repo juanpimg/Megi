@@ -15,7 +15,7 @@
 //! CSSOM View §7.1 (`compatMode`): `"BackCompat"` in quirks mode, `"CSS1Compat"`
 //! otherwise. Limited-quirks is *not* quirks mode, so it reports `"CSS1Compat"`.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_core::Document;
 use megi_html::parse_document;

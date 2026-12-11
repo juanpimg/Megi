@@ -1,7 +1,7 @@
 //! Shared host state, listeners, timers, and storage sync for [`super::dom_runtime::DomRuntime`].
 
 use std::collections::{HashMap, HashSet};
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 use std::sync::{Arc, Mutex};
 
 use megi_core::{Document, NodeId};
@@ -27,7 +27,7 @@ pub(super) struct CustomReaction {
 
 /// A dynamic `import()` deferred to the microtask checkpoint, where the
 /// runtime resolves, loads and evaluates the module graph.
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub(crate) struct PendingDynamicImport {
     pub promise: ObjId,
     pub specifier: String,
@@ -38,14 +38,14 @@ pub(crate) struct PendingDynamicImport {
 /// AbortSignal: the provider call (and the aborted check) happens when the
 /// checkpoint drains, matching the Boa fetch wrapper's timing — an abort()
 /// issued synchronously after fetch() must reject the promise.
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub(super) struct PendingFetch {
     pub promise: ObjId,
     pub request: crate::host::FetchRequest,
     pub signal: ObjId,
 }
 
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub(crate) struct SwPendingRegistration {
     pub promise: ObjId,
     pub url: String,
@@ -62,9 +62,9 @@ pub(super) struct XhrEntry {
     pub sync: bool,
 }
 
-#[cfg(any(feature = "js", feature = "native-vm"))]
+#[cfg(feature = "native-vm")]
 pub(super) type WsBox = Box<dyn crate::host::WebSocketTransport>;
-#[cfg(not(any(feature = "js", feature = "native-vm")))]
+#[cfg(not(feature = "native-vm"))]
 pub(super) type WsBox = ();
 
 /// Shared host provider & browser state accessed across `DomRuntime` and `WebDomHost`.
@@ -104,10 +104,10 @@ pub struct NativeHostState {
     /// Live MutationObserver registrations with delivery snapshots.
     pub(super) mutation_registrations: Vec<super::dom_observers::MutationRegistration>,
     /// IntersectionObserver configurations by observer object.
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub(super) intersection_configs: HashMap<ObjId, super::dom_intersection::IoConfig>,
     /// Live IntersectionObserver registrations with delivery state.
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub(super) intersection_registrations: Vec<super::dom_intersection::IoRegistration>,
     /// Queued custom-element reactions awaiting the microtask checkpoint.
     pub(super) custom_reactions: Vec<CustomReaction>,
@@ -115,7 +115,7 @@ pub struct NativeHostState {
     pub(crate) child_frames: HashMap<NodeId, super::dom_frame_bridge::ChildFrameState>,
     /// Frame loader copied from the runtime so accessors can create realms
     /// lazily during script execution.
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub(crate) frame_loader: Option<crate::providers::FrameLoader>,
     /// Parent-to-child queued messages per iframe: (JSON text, sender origin).
     pub(crate) frame_inboxes: HashMap<NodeId, Vec<(String, String)>>,
@@ -148,7 +148,7 @@ pub struct NativeHostState {
     /// Performance execution profile: WebGPU adapter resolves non-null.
     pub performance_profile: bool,
     /// Host media decode provider copied from the runtime (MSE appends).
-    #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub(crate) media_decode: Option<crate::native_vm_runtime::types::MediaDecodeProvider>,
     /// Max timer/rAF callbacks one `run_timers` batch may fire (embedder task
     /// budget); `usize::MAX` when unbounded. Set per batch by the runtime.
@@ -181,43 +181,43 @@ pub struct NativeHostState {
     pub worker_inboxes: HashMap<u32, Vec<String>>,
     pub terminated_workers: HashSet<u32>,
     pub canvas_ctx_proto: Option<ObjId>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub canvas_store: crate::canvas::CanvasStore,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub font: Option<crate::providers::FontProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub notifications: Vec<crate::host::HostNotification>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub permission_grants: Vec<crate::host::PermissionGrant>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub pending_scripts: Vec<crate::host::PendingScript>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub computed_style: Option<crate::providers::ComputedStyleProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub layout: Option<crate::providers::LayoutProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub storage_load: Option<crate::providers::StorageLoadFn>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub storage_save: Option<crate::providers::StorageSaveFn>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub location: Option<crate::providers::LocationProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub history: Option<crate::providers::HistoryProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub cookie_get: Option<crate::providers::CookieGetFn>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub cookie_set: Option<crate::providers::CookieSetFn>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub viewport: Option<crate::providers::ViewportProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub media: Option<crate::providers::MediaProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub fetch: Option<crate::providers::FetchProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub websocket: Option<crate::providers::WebSocketProvider>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub(super) pending_fetches: Vec<PendingFetch>,
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     pub(crate) pending_dynamic_imports: Vec<PendingDynamicImport>,
 }
 
@@ -249,7 +249,7 @@ impl NativeHostState {
             mutation_registrations: Vec::new(),
             custom_reactions: Vec::new(),
             child_frames: HashMap::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             frame_loader: None,
             frame_inboxes: HashMap::new(),
             frame_doc_proxies: HashMap::new(),
@@ -262,15 +262,15 @@ impl NativeHostState {
             wasm_instances: HashMap::new(),
             media_store: super::dom_media::MediaStore::default(),
             mse_store: super::dom_mse_store::MseStore::default(),
-            #[cfg(all(not(feature = "js"), feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             media_decode: None,
             webgpu: super::webgpu_store::WebGpuStore::default(),
             performance_profile: false,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             sw_pending_registrations: Vec::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             intersection_configs: HashMap::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             intersection_registrations: Vec::new(),
             timer_task_limit: usize::MAX,
             timer_callbacks_fired: 0,
@@ -296,43 +296,43 @@ impl NativeHostState {
             worker_inboxes: HashMap::new(),
             terminated_workers: HashSet::new(),
             canvas_ctx_proto: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             canvas_store: crate::canvas::CanvasStore::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             font: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             notifications: Vec::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             permission_grants: Vec::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             pending_scripts: Vec::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             computed_style: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             layout: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             storage_load: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             storage_save: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             location: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             history: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             cookie_get: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             cookie_set: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             viewport: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             media: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             fetch: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             websocket: None,
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             pending_fetches: Vec::new(),
-            #[cfg(any(feature = "js", feature = "native-vm"))]
+            #[cfg(feature = "native-vm")]
             pending_dynamic_imports: Vec::new(),
         }
     }
@@ -481,7 +481,7 @@ pub(super) fn listener_gc_roots(st: &NativeHostState, roots: &mut Vec<Value>) {
         roots.push(Value::Obj(*observer));
         roots.push(Value::Func(*func));
     }
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     for observer in st.intersection_configs.keys() {
         roots.push(Value::Obj(*observer));
     }

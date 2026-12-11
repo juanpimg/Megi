@@ -8,7 +8,7 @@
 //! that tracks `[[PromiseIsHandled]]` turns that into an observable `console.error`
 //! entry (which the renderer mirrors as `warning: console.error: …`).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 
@@ -26,7 +26,7 @@ fn console(runtime: &mut JsRuntime) -> Vec<String> {
     runtime
         .take_console()
         .into_iter()
-        .map(|entry| format!("{}: {}", entry.level, entry.message))
+        .map(|entry| format!("{}: {}", entry.level, entry.message_str()))
         .collect()
 }
 

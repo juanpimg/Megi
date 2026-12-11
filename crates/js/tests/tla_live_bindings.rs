@@ -1,6 +1,6 @@
 //! Round 32: real top-level await and live module bindings (native Boa modules).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -165,6 +165,8 @@ pub struct MseSourceData {
     pub sample_rate: u32,
     pub channels: u16,
     pub pcm: Vec<f32>,
+    /// Merged buffered time ranges `(start_secs, end_secs)`.
+    pub buffered: Vec<(f64, f64)>,
 }
 
 /// Per-node MSE media store.
@@ -192,6 +194,70 @@ impl MseMediaStore {
 
     pub fn entries(&self) -> impl Iterator<Item = (NodeId, &MseSourceData)> {
         self.entries.iter().map(|(&n, d)| (n, d))
+    }
+
+    /// Returns metadata derived from stored MSE frames/PCM for `node`.
+    #[must_use]
+    pub fn metadata(&self, node: NodeId) -> Option<MediaMetadata> {
+        let entry = self.entries.get(&node)?;
+        let ready_state =
+            if !entry.frames.is_empty() || !entry.pcm.is_empty() || !entry.buffered.is_empty() {
+                4
+            } else if entry.duration_secs > 0.0 {
+                1
+            } else {
+                0
+            };
+        Some(MediaMetadata {
+            current_src: entry.current_src.clone(),
+            duration: entry.duration_secs,
+            video_width: entry.width,
+            video_height: entry.height,
+            ready_state,
+            has_audio: !entry.pcm.is_empty() || entry.channels > 0,
+            has_video: !entry.frames.is_empty() || (entry.width > 0 && entry.height > 0),
+        })
+    }
+
+    /// PCM samples from `time_secs` to the end of the buffer.
+    #[must_use]
+    pub fn pcm_since(&self, node: NodeId, time_secs: f64) -> &[f32] {
+        let Some(entry) = self.entries.get(&node) else {
+            return &[];
+        };
+        if entry.pcm.is_empty() || entry.sample_rate == 0 || entry.channels == 0 {
+            return &[];
+        }
+        let frames_offset = (time_secs.max(0.0) * f64::from(entry.sample_rate)).floor() as usize;
+        let sample_offset = frames_offset.saturating_mul(usize::from(entry.channels));
+        entry.pcm.get(sample_offset..).unwrap_or(&[])
+    }
+
+    /// Returns interleaved PCM samples across `[from_secs, to_secs)` aligned to channel count.
+    #[must_use]
+    pub fn drain_pcm(&self, node: NodeId, from_secs: f64, to_secs: f64) -> Vec<f32> {
+        let Some(entry) = self.entries.get(&node) else {
+            return Vec::new();
+        };
+        if entry.pcm.is_empty()
+            || entry.sample_rate == 0
+            || entry.channels == 0
+            || !from_secs.is_finite()
+            || !to_secs.is_finite()
+            || to_secs <= from_secs
+        {
+            return Vec::new();
+        }
+        let ch = usize::from(entry.channels);
+        let total_frames = entry.pcm.len() / ch;
+        let start_frame = ((from_secs.max(0.0) * f64::from(entry.sample_rate)).floor() as usize)
+            .min(total_frames);
+        let end_frame =
+            ((to_secs.max(0.0) * f64::from(entry.sample_rate)).floor() as usize).min(total_frames);
+        if end_frame <= start_frame {
+            return Vec::new();
+        }
+        entry.pcm[start_frame * ch..end_frame * ch].to_vec()
     }
 
     pub fn frame_at(&self, node: NodeId, time_secs: f64) -> Option<&MediaFrameView> {

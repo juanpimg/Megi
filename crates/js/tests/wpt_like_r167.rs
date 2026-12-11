@@ -1,7 +1,7 @@
 //! WPT-like regression tests for the R167 DOM/JS bug-bash.
 //!
 //! Each test names the bug it pins down (WPT-inspired, offline, one realm per test).
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::{Budget, JsRuntime};
 

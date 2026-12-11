@@ -74,10 +74,6 @@ pub use chunk1::CompiledRule;
 #[allow(unused_imports)]
 pub use chunk1::ContainerRule;
 #[allow(unused_imports)]
-pub(crate) use chunk1::FastBuildHasher;
-#[allow(unused_imports)]
-pub(crate) use chunk1::FastHasher;
-#[allow(unused_imports)]
 pub use chunk1::MatchedDeclaration;
 #[allow(unused_imports)]
 pub use chunk1::Origin;
@@ -93,6 +89,10 @@ pub(crate) use chunk1::apply_presentational_hints;
 pub(crate) use chunk1::presentational_declarations;
 #[allow(unused_imports)]
 pub(crate) use index::Candidate;
+#[allow(unused_imports)]
+pub(crate) use index::FastBuildHasher;
+#[allow(unused_imports)]
+pub(crate) use index::FastHasher;
 #[allow(unused_imports)]
 pub(crate) use index::RuleIndex;
 #[allow(unused_imports)]

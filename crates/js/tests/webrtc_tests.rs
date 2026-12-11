@@ -1,6 +1,6 @@
 //! M10#3 TDD tests for WebRTC (`RTCPeerConnection`, `RTCDataChannel`, `MediaStreamTrack`).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

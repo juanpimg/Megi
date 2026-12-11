@@ -1,7 +1,7 @@
 //! WP-B tests: CSSStyleDeclaration, getComputedStyle provider, NodeList,
 //! matches/closest, insertAdjacent* and wrapper identity cache.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 

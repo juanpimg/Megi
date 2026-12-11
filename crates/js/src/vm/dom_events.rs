@@ -137,9 +137,16 @@ fn propagation_path(doc: &Arc<Mutex<Document>>, target: ListenerTarget) -> Vec<L
     let mut path = vec![target];
     if let ListenerTarget::Node(mut cur) = target {
         let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
+        // A corrupted parent/shadow-host cycle (#2149) must terminate:
+        // each node enters the path at most once.
+        let mut seen: std::collections::HashSet<NodeId> = std::collections::HashSet::new();
+        seen.insert(cur);
         loop {
             match guard.try_node(cur).and_then(|n| n.parent) {
                 Some(parent) => {
+                    if !seen.insert(parent) {
+                        break;
+                    }
                     if parent != guard.root() {
                         path.push(ListenerTarget::Node(parent));
                     }
@@ -147,6 +154,9 @@ fn propagation_path(doc: &Arc<Mutex<Document>>, target: ListenerTarget) -> Vec<L
                 }
                 None => match guard.shadow_host(cur) {
                     Some(host) => {
+                        if !seen.insert(host) {
+                            break;
+                        }
                         path.push(ListenerTarget::Node(host));
                         cur = host;
                     }

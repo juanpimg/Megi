@@ -188,7 +188,7 @@ fn create_notification(
     } else {
         (String::new(), None)
     };
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     state
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -198,7 +198,7 @@ fn create_notification(
             body: body.clone(),
             tag,
         });
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let _ = (state, tag);
 
     let obj = heap.alloc_object(None);
@@ -214,7 +214,7 @@ fn create_notification(
 fn create_worker(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &mut Heap) -> Value {
     let raw_url = args.first().map_or_else(String::new, |v| v.format(heap));
     let url = {
-        #[cfg(any(feature = "js", feature = "native-vm"))]
+        #[cfg(feature = "native-vm")]
         {
             let base = state
                 .lock()
@@ -223,7 +223,7 @@ fn create_worker(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &mut
                 .clone();
             crate::host::resolve_url_against(&base, &raw_url)
         }
-        #[cfg(not(any(feature = "js", feature = "native-vm")))]
+        #[cfg(not(feature = "native-vm"))]
         {
             raw_url
         }
@@ -257,7 +257,7 @@ fn query_permission(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &
         Some(v) => v.format(heap),
         None => String::new(),
     };
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     let perm_state = {
         let st = state.lock().unwrap_or_else(PoisonError::into_inner);
         st.permission_grants
@@ -265,7 +265,7 @@ fn query_permission(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &
             .find(|g| g.name == name)
             .map_or_else(|| "prompt".to_owned(), |g| g.state.clone())
     };
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let perm_state = {
         let _ = (state, name);
         "prompt".to_owned()
@@ -306,7 +306,7 @@ fn register_service_worker(
 fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) -> Value {
     let spec = args.first().map_or_else(String::new, |v| v.format(heap));
     let families = font_shorthand_families(&spec);
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     let ok = {
         // CSS Font Loading §3.4 `check()`: true when no font in the list is
         // still loading. A family that was never declared with @font-face is
@@ -327,7 +327,7 @@ fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) 
             })
         })
     };
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let ok = {
         let _ = (state, &families);
         false
@@ -336,7 +336,7 @@ fn check_font(args: &[Value], state: &Arc<Mutex<NativeHostState>>, heap: &Heap) 
 }
 
 fn font_count(state: &Arc<Mutex<NativeHostState>>) -> Value {
-    #[cfg(any(feature = "js", feature = "native-vm"))]
+    #[cfg(feature = "native-vm")]
     let count = {
         let fp = state
             .lock()
@@ -345,7 +345,7 @@ fn font_count(state: &Arc<Mutex<NativeHostState>>) -> Value {
             .clone();
         fp.map_or(0, |p| (p.declared)().len() as i32)
     };
-    #[cfg(not(any(feature = "js", feature = "native-vm")))]
+    #[cfg(not(feature = "native-vm"))]
     let count = {
         let _ = state;
         0

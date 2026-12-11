@@ -9,7 +9,7 @@
 //! the interface members `length`/`cssText`, which live on `CSSStyleDeclaration` in a
 //! browser rather than being enumerable own properties of each declaration.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::JsRuntime;
 

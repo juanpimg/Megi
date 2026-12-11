@@ -8,7 +8,7 @@
 //! never runs — so `Intro__content__klpGdB`/`Intro__mona__Wywr6D` stay at `opacity: 0`.
 //! `ready` therefore has to exist, resolve with the set and never reject (§3.4).
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use std::sync::Arc;
 

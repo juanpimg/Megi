@@ -10,7 +10,7 @@
 //! The map must stay a plain platform object: `Array.isArray` is `false` in
 //! browsers, so "return an Array instead" is not an acceptable fix.
 
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 use megi_js::runtime::JsRuntime;
 

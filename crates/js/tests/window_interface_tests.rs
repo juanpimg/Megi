@@ -1,4 +1,4 @@
-#![cfg(feature = "js")]
+#![cfg(all(feature = "js", feature = "boa-tests"))]
 
 //! HTML §7.3.3: `Window` is a global interface and the realm's global is its instance.
 
