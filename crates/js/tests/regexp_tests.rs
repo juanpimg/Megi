@@ -259,3 +259,30 @@ fn regexp_quantified_assertions() {
         "true,false,true,false,true,false,true,true,true,false,a,true,true,true"
     );
 }
+
+#[test]
+fn regexp_lookbehind_reversed_captures() {
+    // ECMA-262 §22.2.2.6.2: lookbehind evaluates right-to-left, so a
+    // quantified group's capture is its leftmost iteration and
+    // alternation branches are tried in reverse order.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /(?<=(a|b)+)c/.exec("abc")[1],
+                /(?<=(a|ab))c/.exec("abc")[1],
+                /(?<=(a+))b/.exec("aaab")[1],
+                /(?<=a+)b/.exec("aaab")[0],
+                /(?<=(a)(b))c/.exec("abc")[1],
+                /(?<=(a)(b))c/.exec("abc")[2],
+                /(?<=(a|b)*)c/.exec("abc")[1],
+                /(?<!a)b/.test("cb"),
+                /(?<=a)b/.test("ab"),
+                /(?<=(a|b)+)c/.test("abc"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp lookbehind reversed");
+    assert_eq!(result.format(&vm.heap), "a,ab,aaa,b,a,b,a,true,true,true");
+}

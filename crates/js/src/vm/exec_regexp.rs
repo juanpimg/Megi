@@ -12,9 +12,9 @@
 //! pattern and subject are UTF-16 code-unit sequences (`.` consumes one
 //! unit, a quantifier binds to the preceding unit); with `u` they are
 //! code-point sequences. `find` always reports code-unit indices.
-//! Lookahead/lookbehind assertions are supported; captures from
-//! quantified groups inside a lookbehind may differ from ECMA-262's
-//! reversed evaluation (subset simplification, see `exec_regexp_match`).
+//! Lookahead/lookbehind assertions are supported with ECMA-262
+//! reversed evaluation for lookbehind bodies (see `exec_regexp_match`
+//! for the remaining backreference simplification there).
 
 use super::heap::Heap;
 use super::value::Value;
@@ -380,6 +380,11 @@ pub(super) fn find(
         start_at
     };
     let mut budget = matching::STEP_BUDGET;
+    let mut ctx = matching::Ctx {
+        flags,
+        rev: false,
+        budget: &mut budget,
+    };
     let starts: Box<dyn Iterator<Item = usize>> = if sticky {
         Box::new(std::iter::once(domain_start))
     } else {
@@ -387,9 +392,7 @@ pub(super) fn find(
     };
     for start in starts {
         let mut caps: Caps = vec![None; parser.groups + 1];
-        if let Some(end) =
-            matching::match_alt(&branches, &text, start, &mut caps, flags, &mut budget)
-        {
+        if let Some(end) = matching::match_alt(&branches, &text, start, &mut caps, &mut ctx) {
             let groups = caps
                 .iter()
                 .map(|group| group.map(|(s, e)| (to_units(s, &text), to_units(e, &text))))
@@ -402,7 +405,7 @@ pub(super) fn find(
                 names,
             });
         }
-        if budget == 0 {
+        if *ctx.budget == 0 {
             return None;
         }
     }

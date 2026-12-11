@@ -118,17 +118,41 @@ fn spend(budget: &mut u32) -> bool {
     true
 }
 
+/// Match context threaded through the matcher: flags, evaluation
+/// direction (`rev` for lookbehind bodies, ECMA-262 §22.2.2.6.4) and
+/// the per-find step budget.
+pub(super) struct Ctx<'a> {
+    pub(super) flags: Flags,
+    pub(super) rev: bool,
+    pub(super) budget: &'a mut u32,
+}
+
+/// Term at `step` in evaluation order (right-to-left when `rev`).
+fn term_at(terms: &[Term], step: usize, rev: bool) -> Option<&Term> {
+    if rev {
+        terms.get(terms.len().checked_sub(step + 1)?)
+    } else {
+        terms.get(step)
+    }
+}
+
 pub(super) fn match_alt(
     branches: &[Vec<Term>],
     text: &[u32],
     pos: usize,
     caps: &mut Caps,
-    flags: Flags,
-    budget: &mut u32,
+    ctx: &mut Ctx<'_>,
 ) -> Option<usize> {
-    for branch in branches {
+    // Reversed evaluation (lookbehind) tries alternation branches in
+    // reverse order (ECMA-262 §22.2.2.6.4).
+    let ordered: Vec<&Vec<Term>> = if ctx.rev {
+        branches.iter().rev().collect()
+    } else {
+        branches.iter().collect()
+    };
+    for branch in ordered {
         let snapshot = caps.clone();
-        if let Some(end) = match_terms(branch, 0, text, pos, caps, flags, budget) {
+        if let Some(end) = match_terms(branch, 0, text, pos, caps, ctx) {
             return Some(end);
         }
         *caps = snapshot;
@@ -138,59 +162,50 @@ pub(super) fn match_alt(
 
 fn match_terms(
     terms: &[Term],
-    idx: usize,
+    step: usize,
     text: &[u32],
     pos: usize,
     caps: &mut Caps,
-    flags: Flags,
-    budget: &mut u32,
+    ctx: &mut Ctx<'_>,
 ) -> Option<usize> {
-    if !spend(budget) {
+    if !spend(ctx.budget) {
         return None;
     }
-    if idx == terms.len() {
+    let Some(term) = term_at(terms, step, ctx.rev) else {
         return Some(pos);
-    }
-    let term = &terms[idx];
+    };
     match &term.node {
         Node::Atom(kind) => {
             let mut count = 0u32;
-            while (pos as u32 + count) < text.len() as u32
-                && accepts(kind, text[pos + count as usize], flags.ignore_case)
-            {
-                count += 1;
+            if ctx.rev {
+                while (count as usize) < pos
+                    && accepts(kind, text[pos - 1 - count as usize], ctx.flags.ignore_case)
+                {
+                    count += 1;
+                }
+            } else {
+                while (pos as u32 + count) < text.len() as u32
+                    && accepts(kind, text[pos + count as usize], ctx.flags.ignore_case)
+                {
+                    count += 1;
+                }
             }
             if count < term.quant.min {
                 return None;
             }
             let maxrep = term.quant.max.map_or(count, |m| m.min(count));
+            let mut used_values: Vec<u32> = (term.quant.min..=maxrep).collect();
             if term.quant.greedy {
-                for used in (term.quant.min..=maxrep).rev() {
-                    if let Some(end) = match_terms(
-                        terms,
-                        idx + 1,
-                        text,
-                        pos + used as usize,
-                        caps,
-                        flags,
-                        budget,
-                    ) {
-                        return Some(end);
-                    }
-                }
-            } else {
-                for used in term.quant.min..=maxrep {
-                    if let Some(end) = match_terms(
-                        terms,
-                        idx + 1,
-                        text,
-                        pos + used as usize,
-                        caps,
-                        flags,
-                        budget,
-                    ) {
-                        return Some(end);
-                    }
+                used_values.reverse();
+            }
+            for used in used_values {
+                let next = if ctx.rev {
+                    pos - used as usize
+                } else {
+                    pos + used as usize
+                };
+                if let Some(end) = match_terms(terms, step + 1, text, next, caps, ctx) {
+                    return Some(end);
                 }
             }
             None
@@ -204,43 +219,40 @@ fn match_terms(
         | Node::WordBoundary(_)
         | Node::Lookahead { .. }
         | Node::Backref(_)
-        | Node::Group { .. } => match_repeat(terms, idx, text, pos, caps, 0, flags, budget),
+        | Node::Group { .. } => match_repeat(terms, step, text, pos, caps, 0, ctx),
     }
 }
 
 #[allow(clippy::too_many_arguments)]
 fn match_repeat(
     terms: &[Term],
-    idx: usize,
+    step: usize,
     text: &[u32],
     pos: usize,
     caps: &mut Caps,
     count: u32,
-    flags: Flags,
-    budget: &mut u32,
+    ctx: &mut Ctx<'_>,
 ) -> Option<usize> {
-    if !spend(budget) {
+    if !spend(ctx.budget) {
         return None;
     }
-    let term = &terms[idx];
+    let term = term_at(terms, step, ctx.rev)?;
     let can_more = term.quant.max.is_none_or(|max| count < max);
     let satisfied = count >= term.quant.min;
     if term.quant.greedy {
-        if can_more && let Some(end) = match_more(terms, idx, text, pos, caps, count, flags, budget)
-        {
+        if can_more && let Some(end) = match_more(terms, step, text, pos, caps, count, ctx) {
             return Some(end);
         }
         if satisfied {
-            return match_terms(terms, idx + 1, text, pos, caps, flags, budget);
+            return match_terms(terms, step + 1, text, pos, caps, ctx);
         }
         None
     } else {
-        if satisfied && let Some(end) = match_terms(terms, idx + 1, text, pos, caps, flags, budget)
-        {
+        if satisfied && let Some(end) = match_terms(terms, step + 1, text, pos, caps, ctx) {
             return Some(end);
         }
         if can_more {
-            return match_more(terms, idx, text, pos, caps, count, flags, budget);
+            return match_more(terms, step, text, pos, caps, count, ctx);
         }
         None
     }
@@ -251,23 +263,21 @@ fn match_repeat(
 #[allow(clippy::too_many_arguments)]
 fn match_more(
     terms: &[Term],
-    idx: usize,
+    step: usize,
     text: &[u32],
     pos: usize,
     caps: &mut Caps,
     count: u32,
-    flags: Flags,
-    budget: &mut u32,
+    ctx: &mut Ctx<'_>,
 ) -> Option<usize> {
     let snapshot = caps.clone();
-    let result = match match_node_once(&terms[idx].node, text, pos, caps, flags, budget) {
-        Some(end) if end != pos => {
-            match_repeat(terms, idx, text, end, caps, count + 1, flags, budget)
-        }
+    let term = term_at(terms, step, ctx.rev)?;
+    let result = match match_node_once(&term.node, text, pos, caps, ctx) {
+        Some(end) if end != pos => match_repeat(terms, step, text, end, caps, count + 1, ctx),
         Some(_) => {
             // Zero-width iteration: repeating further cannot progress.
-            if count + 1 >= terms[idx].quant.min {
-                match_terms(terms, idx + 1, text, pos, caps, flags, budget)
+            if count + 1 >= term.quant.min {
+                match_terms(terms, step + 1, text, pos, caps, ctx)
             } else {
                 None
             }
@@ -280,12 +290,12 @@ fn match_more(
     result
 }
 
-/// Evaluates a lookahead (`behind == false`, anchored at `pos`) or a
-/// lookbehind (some start whose match ends exactly at `pos`, tried from
-/// `pos` downwards). Positive assertions keep their captures; negative
-/// ones restore them. Captures from quantified groups inside a lookbehind
-/// may differ from ECMA-262's reversed evaluation (subset simplification).
-#[allow(clippy::too_many_arguments)]
+/// Evaluates a lookahead (`behind == false`, anchored at `pos`, forward)
+/// or a lookbehind (`behind == true`, ECMA-262 §22.2.2.6.4 reversed
+/// evaluation from `pos` leftwards). Positive assertions keep their
+/// captures; negative ones restore them. Backreferences inside a
+/// lookbehind compare against the captured text in forward order
+/// (subset simplification).
 fn eval_lookaround(
     branches: &[Vec<Term>],
     negated: bool,
@@ -293,34 +303,20 @@ fn eval_lookaround(
     text: &[u32],
     pos: usize,
     caps: &mut Caps,
-    flags: Flags,
-    budget: &mut u32,
+    ctx: &mut Ctx<'_>,
 ) -> bool {
-    if !behind {
-        let snapshot = caps.clone();
-        let matched = match_alt(branches, text, pos, caps, flags, budget).is_some();
-        if negated {
-            *caps = snapshot;
-            !matched
-        } else {
-            matched
-        }
+    let mut inner = Ctx {
+        flags: ctx.flags,
+        rev: behind,
+        budget: &mut *ctx.budget,
+    };
+    let snapshot = caps.clone();
+    let matched = match_alt(branches, text, pos, caps, &mut inner).is_some();
+    if negated {
+        *caps = snapshot;
+        !matched
     } else {
-        for start in (0..=pos).rev() {
-            if !spend(budget) {
-                return false;
-            }
-            let snapshot = caps.clone();
-            if match_alt(branches, text, start, caps, flags, budget) == Some(pos) {
-                if negated {
-                    *caps = snapshot;
-                    return false;
-                }
-                return true;
-            }
-            *caps = snapshot;
-        }
-        negated
+        matched
     }
 }
 
@@ -329,8 +325,7 @@ fn match_node_once(
     text: &[u32],
     pos: usize,
     caps: &mut Caps,
-    flags: Flags,
-    budget: &mut u32,
+    ctx: &mut Ctx<'_>,
 ) -> Option<usize> {
     match node {
         Node::Backref(n) => {
@@ -339,23 +334,35 @@ fn match_node_once(
                 return Some(pos);
             };
             let len = end - start;
-            let target = text.get(pos..pos + len)?;
             let source = &text[start..end];
-            let equal = if flags.ignore_case {
-                target.iter().zip(source).all(|(&a, &b)| fold(a) == fold(b))
-            } else {
-                target == source
+            let equal = |target: &[u32]| {
+                if ctx.flags.ignore_case {
+                    target.iter().zip(source).all(|(&a, &b)| fold(a) == fold(b))
+                } else {
+                    target == source
+                }
             };
-            equal.then_some(pos + len)
+            if ctx.rev {
+                let from = pos.checked_sub(len)?;
+                equal(text.get(from..pos)?).then_some(from)
+            } else {
+                let target = text.get(pos..pos + len)?;
+                equal(target).then_some(pos + len)
+            }
         }
         Node::Group { capture, branches } => {
-            for branch in branches {
+            let ordered: Vec<&Vec<Term>> = if ctx.rev {
+                branches.iter().rev().collect()
+            } else {
+                branches.iter().collect()
+            };
+            for branch in ordered {
                 let snapshot = caps.clone();
-                if let Some(end) = match_terms(branch, 0, text, pos, caps, flags, budget) {
+                if let Some(end) = match_terms(branch, 0, text, pos, caps, ctx) {
                     if let Some(index) = capture
                         && let Some(slot) = caps.get_mut(*index)
                     {
-                        *slot = Some((pos, end));
+                        *slot = Some(if ctx.rev { (end, pos) } else { (pos, end) });
                     }
                     return Some(end);
                 }
@@ -364,12 +371,22 @@ fn match_node_once(
             None
         }
         Node::AnchorStart => {
-            let ok = pos == 0 || (flags.multiline && pos > 0 && is_line_terminator(text[pos - 1]));
+            // In reversed evaluation ^ checks like $ forward and vice versa.
+            let ok = if ctx.rev {
+                pos == text.len()
+                    || (ctx.flags.multiline && pos < text.len() && is_line_terminator(text[pos]))
+            } else {
+                pos == 0 || (ctx.flags.multiline && pos > 0 && is_line_terminator(text[pos - 1]))
+            };
             ok.then_some(pos)
         }
         Node::AnchorEnd => {
-            let ok = pos == text.len()
-                || (flags.multiline && pos < text.len() && is_line_terminator(text[pos]));
+            let ok = if ctx.rev {
+                pos == 0 || (ctx.flags.multiline && pos > 0 && is_line_terminator(text[pos - 1]))
+            } else {
+                pos == text.len()
+                    || (ctx.flags.multiline && pos < text.len() && is_line_terminator(text[pos]))
+            };
             ok.then_some(pos)
         }
         Node::WordBoundary(want) => {
@@ -381,8 +398,7 @@ fn match_node_once(
             branches,
             negated,
             behind,
-        } => eval_lookaround(branches, *negated, *behind, text, pos, caps, flags, budget)
-            .then_some(pos),
+        } => eval_lookaround(branches, *negated, *behind, text, pos, caps, ctx).then_some(pos),
         _ => None,
     }
 }
