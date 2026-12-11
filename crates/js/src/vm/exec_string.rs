@@ -205,15 +205,20 @@ pub(super) fn string_builtin(id: u16, this_val: Value, args: &[Value], vm: &mut 
                 Some(other) => other.format(heap),
                 None => String::new(),
             };
-            match super::exec_regexp::find(&pattern, &text) {
+            let flags = match args.first().copied() {
+                Some(Value::Obj(obj)) => heap
+                    .find_prop_name(obj, "__flags")
+                    .map_or_else(String::new, |v| v.format(heap)),
+                _ => String::new(),
+            };
+            match super::exec_regexp::find(&pattern, &flags, &text) {
                 None => Value::Null,
                 Some((start, end)) => {
-                    let matched: String = text.chars().skip(start).take(end - start).collect();
+                    let matched = super::exec_regexp::unit_slice(&text, start, end);
                     let matched_id = heap.intern(&matched);
                     let array = heap.alloc_array(vec![Value::Str(matched_id)]);
                     let index_key = heap.intern("index");
-                    let unit_index: usize = text.chars().take(start).map(char::len_utf16).sum();
-                    heap.set_prop(array, index_key, Value::Int(unit_index as i32));
+                    heap.set_prop(array, index_key, Value::Int(start as i32));
                     let input_key = heap.intern("input");
                     let input = heap.intern(&text);
                     heap.set_prop(array, input_key, Value::Str(input));

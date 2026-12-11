@@ -4,15 +4,20 @@
 //! `\\s`, the `^`/`$` anchors and `*`, `+`, `?` quantifiers. This covers the
 //! patterns used by common web scripts without pulling in a regex crate; the
 //! DAG keeps `js` dependency-free apart from `megi-core`.
+//!
+//! Matching follows ECMA-262 §22.2 unit semantics: without the `u` flag the
+//! pattern and subject are UTF-16 code-unit sequences (`.` consumes one
+//! unit, a quantifier binds to the preceding unit); with `u` they are
+//! code-point sequences. Results are always reported as code-unit indices.
 
 use super::heap::Heap;
 use super::value::Value;
 
 #[derive(Clone)]
 enum Kind {
-    Literal(char),
+    Literal(u32),
     Any,
-    Class(Vec<char>),
+    Class(Vec<(u32, u32)>),
     Digit,
     Word,
     Space,
@@ -34,52 +39,56 @@ struct Atom {
     quant: Quant,
 }
 
-fn parse(pattern: &str) -> Option<Vec<Atom>> {
-    let chars: Vec<char> = pattern.chars().collect();
+/// Match-domain scalars of a text: UTF-16 code units without `u`, code
+/// points with `u`, both carried as `u32`.
+fn domain_units(text: &str, unicode: bool) -> Vec<u32> {
+    if unicode {
+        text.chars().map(|c| c as u32).collect()
+    } else {
+        text.encode_utf16().map(u32::from).collect()
+    }
+}
+
+fn parse(pattern: &str, unicode: bool) -> Option<Vec<Atom>> {
+    let units = domain_units(pattern, unicode);
     let mut atoms = Vec::new();
     let mut i = 0;
-    while i < chars.len() {
-        let (kind, consumed) = match chars[i] {
-            '^' => (Kind::Start, 1),
-            '$' => (Kind::End, 1),
-            '.' => (Kind::Any, 1),
-            '\\' => {
-                let next = *chars.get(i + 1)?;
+    while i < units.len() {
+        let (kind, consumed) = match char::from_u32(units[i]) {
+            Some('^') => (Kind::Start, 1),
+            Some('$') => (Kind::End, 1),
+            Some('.') => (Kind::Any, 1),
+            Some('\\') => {
+                let next = *units.get(i + 1)?;
                 match next {
-                    'd' => (Kind::Digit, 2),
-                    'w' => (Kind::Word, 2),
-                    's' => (Kind::Space, 2),
+                    x if x == u32::from('d') => (Kind::Digit, 2),
+                    x if x == u32::from('w') => (Kind::Word, 2),
+                    x if x == u32::from('s') => (Kind::Space, 2),
                     other => (Kind::Literal(other), 2),
                 }
             }
-            '[' => {
-                let end = chars[i + 1..].iter().position(|&c| c == ']')? + i + 1;
-                let mut set = Vec::new();
+            Some('[') => {
+                let end = units[i + 1..].iter().position(|&c| c == u32::from(']'))? + i + 1;
+                let mut ranges = Vec::new();
                 let mut j = i + 1;
                 while j < end {
-                    if j + 2 < end && chars[j + 1] == '-' {
-                        let mut c = chars[j] as u32;
-                        while c <= chars[j + 2] as u32 {
-                            if let Some(ch) = char::from_u32(c) {
-                                set.push(ch);
-                            }
-                            c += 1;
-                        }
+                    if j + 2 < end && units[j + 1] == u32::from('-') {
+                        ranges.push((units[j], units[j + 2]));
                         j += 3;
                     } else {
-                        set.push(chars[j]);
+                        ranges.push((units[j], units[j]));
                         j += 1;
                     }
                 }
-                (Kind::Class(set), end - i + 1)
+                (Kind::Class(ranges), end - i + 1)
             }
-            other => (Kind::Literal(other), 1),
+            _ => (Kind::Literal(units[i]), 1),
         };
         i += consumed;
-        let quant = match chars.get(i) {
-            Some('*') => Quant::Star,
-            Some('+') => Quant::Plus,
-            Some('?') => Quant::Quest,
+        let quant = match units.get(i).copied() {
+            Some(x) if x == u32::from('*') => Quant::Star,
+            Some(x) if x == u32::from('+') => Quant::Plus,
+            Some(x) if x == u32::from('?') => Quant::Quest,
             _ => Quant::One,
         };
         if !matches!(quant, Quant::One) {
@@ -90,19 +99,19 @@ fn parse(pattern: &str) -> Option<Vec<Atom>> {
     Some(atoms)
 }
 
-fn accepts(kind: &Kind, ch: char) -> bool {
+fn accepts(kind: &Kind, value: u32) -> bool {
     match kind {
-        Kind::Literal(c) => *c == ch,
+        Kind::Literal(c) => *c == value,
         Kind::Any => true,
-        Kind::Class(set) => set.contains(&ch),
-        Kind::Digit => ch.is_ascii_digit(),
-        Kind::Word => ch.is_ascii_alphanumeric() || ch == '_',
-        Kind::Space => ch.is_whitespace(),
+        Kind::Class(ranges) => ranges.iter().any(|&(lo, hi)| (lo..=hi).contains(&value)),
+        Kind::Digit => matches!(value, 48..=57),
+        Kind::Word => matches!(value, 48..=57 | 65..=90 | 97..=122 | 95),
+        Kind::Space => char::from_u32(value).is_some_and(|c| c.is_whitespace()),
         Kind::Start | Kind::End => false,
     }
 }
 
-fn match_at(atoms: &[Atom], ai: usize, text: &[char], ti: usize) -> Option<usize> {
+fn match_at(atoms: &[Atom], ai: usize, text: &[u32], ti: usize) -> Option<usize> {
     if ai == atoms.len() {
         return Some(ti);
     }
@@ -150,9 +159,13 @@ fn match_at(atoms: &[Atom], ai: usize, text: &[char], ti: usize) -> Option<usize
     }
 }
 
-pub(super) fn find(pattern: &str, subject: &str) -> Option<(usize, usize)> {
-    let atoms = parse(pattern)?;
-    let text: Vec<char> = subject.chars().collect();
+/// Finds the first match of `pattern` in `subject` under `flags`, returning
+/// code-unit indices `(start, end)` into the subject's UTF-16 encoding
+/// (ECMA-262 §22.2: match ranges are code-unit based in both modes).
+pub(super) fn find(pattern: &str, flags: &str, subject: &str) -> Option<(usize, usize)> {
+    let unicode = flags.contains('u');
+    let atoms = parse(pattern, unicode)?;
+    let text = domain_units(subject, unicode);
     let anchored = matches!(atoms.first(), Some(atom) if matches!(atom.kind, Kind::Start));
     let starts: Box<dyn Iterator<Item = usize>> = if anchored {
         Box::new(std::iter::once(0))
@@ -161,10 +174,26 @@ pub(super) fn find(pattern: &str, subject: &str) -> Option<(usize, usize)> {
     };
     for start in starts {
         if let Some(end) = match_at(&atoms, 0, &text, start) {
+            if unicode {
+                let to_units = |idx: usize| -> usize {
+                    text[..idx]
+                        .iter()
+                        .map(|&point| if point > 0xFFFF { 2 } else { 1 })
+                        .sum()
+                };
+                return Some((to_units(start), to_units(end)));
+            }
             return Some((start, end));
         }
     }
     None
+}
+
+/// Decodes subject code units `start..end` into a string. Lone surrogates
+/// become U+FFFD: Rust strings cannot hold them, ECMA-262 strings can.
+pub(super) fn unit_slice(subject: &str, start: usize, end: usize) -> String {
+    let units: Vec<u16> = subject.encode_utf16().collect();
+    String::from_utf16_lossy(units.get(start..end).unwrap_or(&[]))
 }
 
 fn property(this_val: Value, name: &str, heap: &Heap) -> Option<Value> {
@@ -185,10 +214,14 @@ pub(super) fn regexp_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
     match id {
         108 => {
             let pattern = args.first().map_or_else(String::new, |v| v.format(heap));
+            let flags = args.get(1).map_or_else(String::new, |v| v.format(heap));
             let obj = heap.alloc_object(None);
             let key = heap.intern("__pattern");
             let pattern_id = heap.intern(&pattern);
             heap.set_prop(obj, key, Value::Str(pattern_id));
+            let key = heap.intern("__flags");
+            let flags_id = heap.intern(&flags);
+            heap.set_prop(obj, key, Value::Str(flags_id));
             let key = heap.intern("test");
             heap.set_prop(obj, key, Value::NativeFunc(109));
             let key = heap.intern("exec");
@@ -200,8 +233,10 @@ pub(super) fn regexp_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
             else {
                 return Value::Undefined;
             };
+            let flags =
+                property(this_val, "__flags", heap).map_or_else(String::new, |v| v.format(heap));
             let subject = args.first().map_or_else(String::new, |v| v.format(heap));
-            let Some((start, end)) = find(&pattern, &subject) else {
+            let Some((start, end)) = find(&pattern, &flags, &subject) else {
                 return if id == 109 {
                     Value::Bool(false)
                 } else {
@@ -211,9 +246,15 @@ pub(super) fn regexp_builtin(id: u16, this_val: Value, args: &[Value], heap: &mu
             if id == 109 {
                 return Value::Bool(true);
             }
-            let matched: String = subject.chars().skip(start).take(end - start).collect();
+            let matched = unit_slice(&subject, start, end);
             let matched_id = heap.intern(&matched);
-            Value::Obj(heap.alloc_array(vec![Value::Str(matched_id)]))
+            let array = heap.alloc_array(vec![Value::Str(matched_id)]);
+            let index_key = heap.intern("index");
+            heap.set_prop(array, index_key, Value::Int(start as i32));
+            let input_key = heap.intern("input");
+            let input_id = heap.intern(&subject);
+            heap.set_prop(array, input_key, Value::Str(input_id));
+            Value::Obj(array)
         }
         _ => Value::Undefined,
     }

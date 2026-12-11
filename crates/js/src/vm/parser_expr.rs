@@ -348,10 +348,37 @@ impl<'a> Parser<'a> {
             TokenKind::RegExp => {
                 let tok = self.advance()?;
                 let raw = self.slice(tok.span);
-                let pattern = raw.trim_start_matches('/').split('/').next().unwrap_or("");
+                // `raw` is `/pattern/flags`; mirror the lexer's scan
+                // (escapes and character classes) to split pattern from flags.
+                let inner = raw.strip_prefix('/').unwrap_or(raw);
+                let mut end = inner.len();
+                let mut in_class = false;
+                let mut escaped = false;
+                for (idx, ch) in inner.char_indices() {
+                    if escaped {
+                        escaped = false;
+                    } else {
+                        match ch {
+                            '\\' => escaped = true,
+                            '[' => in_class = true,
+                            ']' => in_class = false,
+                            '/' if !in_class => {
+                                end = idx;
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                let pattern = &inner[..end];
+                let flags = if end < inner.len() {
+                    &inner[end + 1..]
+                } else {
+                    ""
+                };
                 Ok(Expr::Call {
                     callee: Box::new(Expr::Ident("RegExp".to_owned())),
-                    args: vec![Expr::Str(pattern.to_owned())],
+                    args: vec![Expr::Str(pattern.to_owned()), Expr::Str(flags.to_owned())],
                 })
             }
             TokenKind::Template => {
