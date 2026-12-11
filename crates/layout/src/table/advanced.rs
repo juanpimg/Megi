@@ -181,6 +181,15 @@ pub(super) fn layout_table_advanced(
     }
 
     // ---- 7. Row heights, including rowspan distribution ------------------------
+    // Index cells by their starting row. Both this pass and positioning used to scan
+    // every cell for every row (rows x cells, ~18M checks on IANA); bucket order keeps
+    // the original document order inside each row.
+    let mut cells_by_row: Vec<Vec<usize>> = vec![Vec::new(); row_count];
+    for (index, cell) in cells.iter().enumerate() {
+        if let Some(row) = cells_by_row.get_mut(cell.row) {
+            row.push(index);
+        }
+    }
     let mut row_heights = vec![0.0_f32; row_count];
     for cell in &cells {
         if cell.rowspan == 1 {
@@ -190,8 +199,9 @@ pub(super) fn layout_table_advanced(
     // Bottom-up so that spans covering already-grown rows distribute the remaining
     // deficit evenly among their rows.
     for row_index in (0..row_count).rev() {
-        for cell in &cells {
-            if cell.row != row_index || cell.rowspan <= 1 {
+        for &cell_index in &cells_by_row[row_index] {
+            let cell = &cells[cell_index];
+            if cell.rowspan <= 1 {
                 continue;
             }
             let span = cell.rowspan.min(row_count - row_index);
@@ -239,10 +249,8 @@ pub(super) fn layout_table_advanced(
             row.dimensions.border = EdgeSizes::ZERO;
             row.dimensions.margin = EdgeSizes::ZERO;
         }
-        for cell in &cells {
-            if cell.row != row_index {
-                continue;
-            }
+        for &cell_index in &cells_by_row[row_index] {
+            let cell = &cells[cell_index];
             let Some(cell_box) = flat_cells[cell.flat].as_mut() else {
                 continue;
             };

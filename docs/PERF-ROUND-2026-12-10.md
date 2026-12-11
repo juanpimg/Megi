@@ -612,6 +612,31 @@ Tokio no cambia: su probe (335–452 ms) ya era más lento que la carga de scrip
 unitario: una consulta de geometría bloquea hasta `finish` y se libera con el
 guard.
 
+### Ronda 22: layout de tabla O(filas × celdas) → O(celdas)
+
+El layout avanzado de la tabla de IANA (1.604 filas, 11.228 celdas) se desglosó
+con `MEGI_TRACE_PHASES`: columnas 14 ms, bordes 13 ms, **medición de celdas
+420 ms**, alturas 63 ms, posicionamiento 93 ms.
+
+Las fases de alturas y posicionamiento recorrían **todas las celdas para cada
+fila** (~18M comprobaciones cada una). Se indexan las celdas por su fila de
+inicio; el orden dentro de cada fila se conserva.
+
+| Tabla IANA | Antes | Ahora |
+|---|---:|---:|
+| alturas de fila | 63 ms | **0,7 ms** |
+| posicionamiento | 93 ms | **19 ms** |
+| total tabla | 618 ms | **479 ms** |
+| layout completo | ~966 ms | **~893 ms** |
+| render total | ~4,05 s | **3,74 s** |
+| PNG md5 | `455245…` | `455245a1c68a183787fe5f8040a0a4e7` |
+
+También se probó paralelizar la medición de celdas (420 ms) por rangos
+disjuntos de `flat_cells`: empeoró a **561 ms** por contención en las cachés
+compartidas con solo 2 vCPU, así que se revirtió.
+
+**100 snapshots: 0/100 md5**; `layout` suma 1,47× frente al baseline.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
