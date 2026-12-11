@@ -38,6 +38,9 @@ struct Parser {
     units: Vec<u32>,
     pos: usize,
     groups: usize,
+    /// Capture names by capture index (slot 0 unused); raw domain units
+    /// converted to strings in `find`, which knows the unicode mode.
+    names: Vec<Option<Vec<u32>>>,
     ignore_case: bool,
 }
 
@@ -134,7 +137,7 @@ impl Parser {
                     match self.peek() {
                         Some(c) if c == u32::from('=') || c == u32::from('!') => return None,
                         _ => {
-                            let mut any = false;
+                            let mut name_units = Vec::new();
                             while let Some(c) = self.peek() {
                                 if c == u32::from('>') {
                                     break;
@@ -142,14 +145,15 @@ impl Parser {
                                 if c == u32::from(')') || c == u32::from('|') {
                                     return None;
                                 }
+                                name_units.push(c);
                                 self.bump();
-                                any = true;
                             }
-                            if self.bump() != Some(u32::from('>')) || !any {
+                            if self.bump() != Some(u32::from('>')) || name_units.is_empty() {
                                 return None;
                             }
                             self.groups += 1;
                             capture = Some(self.groups);
+                            self.names.push(Some(name_units));
                         }
                     }
                 }
@@ -158,6 +162,7 @@ impl Parser {
         } else {
             self.groups += 1;
             capture = Some(self.groups);
+            self.names.push(None);
         }
         let branches = self.parse_alt(true)?;
         if self.bump() != Some(u32::from(')')) {
@@ -304,6 +309,8 @@ pub(super) struct RegexMatch {
     pub start: usize,
     pub end: usize,
     pub groups: Vec<Option<(usize, usize)>>,
+    /// Capture names by capture index (slot 0 unused).
+    pub names: Vec<Option<String>>,
 }
 
 /// Finds the first match of `pattern` in `subject` under `flags`
@@ -315,6 +322,7 @@ pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<Reg
         units,
         pos: 0,
         groups: 0,
+        names: vec![None],
         ignore_case: flags.ignore_case,
     };
     let branches = parser.parse_alt(false)?;
@@ -342,10 +350,25 @@ pub(super) fn find(pattern: &str, flags_text: &str, subject: &str) -> Option<Reg
                 .iter()
                 .map(|group| group.map(|(s, e)| (to_units(s, &text), to_units(e, &text))))
                 .collect();
+            let names: Vec<Option<String>> = parser
+                .names
+                .iter()
+                .map(|name| {
+                    name.as_ref().map(|units| {
+                        if flags.unicode {
+                            units.iter().filter_map(|&u| char::from_u32(u)).collect()
+                        } else {
+                            let wide: Vec<u16> = units.iter().map(|&u| u as u16).collect();
+                            String::from_utf16_lossy(&wide)
+                        }
+                    })
+                })
+                .collect();
             return Some(RegexMatch {
                 start: to_units(start, &text),
                 end: to_units(end, &text),
                 groups,
+                names,
             });
         }
         if budget == 0 {
@@ -382,6 +405,26 @@ pub(super) fn match_array(heap: &mut Heap, subject: &str, matched: &RegexMatch) 
     let input_key = heap.intern("input");
     let input_id = heap.intern(subject);
     heap.set_prop(array, input_key, Value::Str(input_id));
+    // ECMA-262 §22.2.7.1: `groups` is a null-prototype object of named
+    // captures, or undefined when the pattern names no groups.
+    let groups_value = if matched.names.iter().skip(1).any(Option::is_some) {
+        let groups_obj = heap.alloc_object(None);
+        for (index, name) in matched.names.iter().enumerate().skip(1) {
+            if let Some(name) = name {
+                let value = match matched.groups[index] {
+                    Some((start, end)) => Value::Str(heap.intern(&unit_slice(subject, start, end))),
+                    None => Value::Undefined,
+                };
+                let key = heap.intern(name);
+                heap.set_prop(groups_obj, key, value);
+            }
+        }
+        Value::Obj(groups_obj)
+    } else {
+        Value::Undefined
+    };
+    let groups_key = heap.intern("groups");
+    heap.set_prop(array, groups_key, groups_value);
     Value::Obj(array)
 }
 

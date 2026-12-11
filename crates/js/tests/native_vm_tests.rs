@@ -1786,6 +1786,30 @@ fn regexp_lookahead_and_lookbehind() {
 }
 
 #[test]
+fn regexp_named_groups_expose_groups_object() {
+    // ECMA-262 §22.2.7.1: exec/String.match results carry a `groups`
+    // object (null-prototyped) with named captures, or `undefined` when
+    // the pattern has no named groups.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /(?<y>\d{4})-(?<m>\d{2})/.exec("2026-12").groups.y,
+                /(?<y>\d{4})-(?<m>\d{2})/.exec("2026-12").groups.m,
+                /(\d+)/.exec("42").groups === undefined,
+                "2026-12".match(/(?<y>\d{4})-(?<m>\d{2})/).groups.m,
+                /(?<x>a)|(?<x>b)/.exec("b").groups.x,
+                /(?<word>\w+)/.exec("hello").groups.word,
+                Object.getPrototypeOf(/(?<y>\d{4})/.exec("2026").groups) === null,
+            ].join(",");
+            "#,
+        )
+        .expect("regexp named groups");
+    assert_eq!(result.format(&vm.heap), "2026,12,true,12,b,hello,true");
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm
