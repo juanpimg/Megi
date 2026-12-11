@@ -1048,6 +1048,33 @@ sigue siendo la mejor formulación medida. Lección de método: una
 micro-ganancia de una carga no sobrevive al layout del binario real;
 verificar siempre en `megi-bench` antes de quedarse un cambio.
 
+### Ronda 35: medición de texto por defecto y línea simple pre-dimensionada
+
+Tres micro-rutas byte-idénticas en `megi-layout`, atacando el coste por
+palabra del IFC (muestreo de pilas sobre la fila `layout/realistic-1mb`:
+IFC/tokenize y `measure_text` del measurer por defecto entre los marcos
+calientes; fases medidas antes: árbol ~130 ms, bloque ~160 ms):
+
+- `DefaultTextMeasurer::measure_text`: vía rápida ASCII (la longitud en
+  bytes es el conteo de caracteres; el producto no cambia), evitando el
+  bucle general de decodificación UTF-8 por palabra.
+- Override `measure_text_styled` en el measurer por defecto: una sola
+  llamada concreta en vez del doble salto vtable del default del trait
+  (peso/estilo se ignoran en este measurer, como antes).
+- `try_format_simple_text_line`: un primer pase valida la forma de línea
+  simple (un estilo, tokens palabra/espacio/hifenación), acumula anchos
+  en el mismo orden y dimensiona el texto exacto; el segundo construye
+  el `String` con una sola asignación en vez de crecimiento amortizado.
+  El contenido y las sumas f32 son idénticos.
+
+| A10-7300, bench intercalado ×3 | Base | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 307,2 ms | **291,6 ms** | **1,05×** |
+| `layout/sticky-text-1mb` | 240,5 ms | **225,7 ms** | **1,07×** |
+
+Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
+`megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
