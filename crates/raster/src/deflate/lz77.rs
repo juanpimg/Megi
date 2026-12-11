@@ -32,7 +32,16 @@ impl BitWriter {
         debug_assert!(count <= 32);
         self.bit_buffer |= u64::from(value) << self.bit_count;
         self.bit_count += count;
-        while self.bit_count >= 8 {
+        // Flush a full 32-bit word in one `extend_from_slice` instead of four
+        // capacity-checked pushes. The emitted bytes and their order are
+        // identical to the byte-at-a-time loop below.
+        if self.bit_count >= 32 {
+            let bytes = self.bit_buffer.to_le_bytes();
+            self.output.extend_from_slice(&bytes[..4]);
+            self.bit_buffer >>= 32;
+            self.bit_count -= 32;
+        }
+        if self.bit_count >= 8 {
             self.output.push(self.bit_buffer as u8);
             self.bit_buffer >>= 8;
             self.bit_count -= 8;
@@ -62,22 +71,19 @@ impl BitWriter {
 /// therefore the output bytes are unchanged.
 #[derive(Default)]
 pub(crate) struct DeflateScratch {
-    hashes: Vec<u16>,
     head: Vec<u32>,
     prev: Vec<u32>,
 }
 
 thread_local! {
     static DEFLATE_SCRATCH: RefCell<DeflateScratch> = const {
-        RefCell::new(DeflateScratch { hashes: Vec::new(), head: Vec::new(), prev: Vec::new() })
+        RefCell::new(DeflateScratch { head: Vec::new(), prev: Vec::new() })
     };
 }
 
 /// Compresses `data` into a raw DEFLATE stream (final fixed-Huffman block).
 pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
     let mut scratch = DEFLATE_SCRATCH.with(|slot| std::mem::take(&mut *slot.borrow_mut()));
-    scratch.hashes.clear();
-    scratch.hashes.resize(data.len(), 0);
     scratch.head.clear();
     scratch.head.resize(HASH_SIZE, u32::MAX);
     scratch.prev.clear();
@@ -89,15 +95,11 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
         writer.write_bits(1, 1);
         writer.write_bits(1, 2);
 
-        let DeflateScratch { hashes, head, prev } = &mut scratch;
-        // Sequential hash prefill (kept from R181): the vectorized pass is cheaper than
-        // recomputing each hash during the greedy inserts, especially for flat UI rows.
-        let mut position = 0usize;
-        while position + MIN_MATCH <= data.len() {
-            hashes[position] = hash3(data, position) as u16;
-            position += 1;
-        }
-
+        let DeflateScratch { head, prev } = &mut scratch;
+        // The 3-byte hash is cheap (three loads and shifts) and every position is
+        // inserted exactly once, so computing it at the insertion point removes the
+        // previous full-buffer prefill and its 6 MiB of scratch traffic without
+        // changing any table state or the greedy parse.
         #[inline]
         fn insert_known_hash(head: &mut [u32], prev: &mut [u32], hash: usize, position: usize) {
             prev[position & (WINDOW_SIZE - 1)] = head[hash];
@@ -111,7 +113,7 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
             let mut best_distance = 0usize;
             let mut current_hash = 0usize;
             if max_length >= MIN_MATCH {
-                let hash = hashes[position] as usize;
+                let hash = hash3(data, position);
                 current_hash = hash;
                 let mut candidate = head[hash];
                 let mut budget = MAX_CHAIN;
@@ -195,12 +197,12 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
                 // positions of the buffer need it (R213; same table contents).
                 let safe_end = end.min(data.len().saturating_sub(MIN_MATCH - 1));
                 while position < safe_end {
-                    insert_known_hash(head, prev, hashes[position] as usize, position);
+                    insert_known_hash(head, prev, hash3(data, position), position);
                     position += 1;
                 }
                 while position < end {
                     if position + MIN_MATCH <= data.len() {
-                        insert_known_hash(head, prev, hashes[position] as usize, position);
+                        insert_known_hash(head, prev, hash3(data, position), position);
                     }
                     position += 1;
                 }
@@ -217,10 +219,6 @@ pub(crate) fn deflate_fixed(data: &[u8]) -> Vec<u8> {
         write_fixed_literal(&mut writer, 256);
         writer.finish()
     };
-    const MAX_RETAINED_HASHES: usize = 2 * 1024 * 1024;
-    if scratch.hashes.capacity() > MAX_RETAINED_HASHES {
-        scratch.hashes = Vec::new();
-    }
     DEFLATE_SCRATCH.with(|slot| *slot.borrow_mut() = scratch);
     output
 }
