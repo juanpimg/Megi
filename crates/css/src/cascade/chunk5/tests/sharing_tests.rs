@@ -302,6 +302,40 @@ fn positional_pseudos_are_revalidated_across_parents() {
     }
 }
 
+#[test]
+fn ancestor_positional_pseudos_are_revalidated_across_parents() {
+    // The positional pseudo-class sits on the row (ancestor), not the cell:
+    // identical cells in different rows must not share when `:nth-child` on
+    // the row makes the selector match only some of them (Selectors 4 §6.4).
+    let (doc, rows) = document_with_rows(&[(vec![], 1), (vec![], 1), (vec![], 1)]);
+    let collection = collection_with(
+        "div:nth-child(2n) span.item { color: rgb(2, 0, 0); } \
+         span.item { color: rgb(0, 2, 0); }",
+    );
+
+    crate::cascade::reset_sharing_hits();
+    let warm = resolve_full(&doc, &collection, true);
+    let cold = resolve_full(&doc, &collection, false);
+
+    assert_eq!(
+        warm, cold,
+        "ancestor-positional results must match a cold pass"
+    );
+    assert_eq!(
+        warm.0.get(&rows[0][0]).expect("first row cell").color,
+        Color::new(0, 2, 0, 255)
+    );
+    assert_eq!(
+        warm.0.get(&rows[1][0]).expect("second row cell").color,
+        Color::new(2, 0, 0, 255),
+        "the even row's cell must not reuse the odd row's record"
+    );
+    assert_eq!(
+        warm.0.get(&rows[2][0]).expect("third row cell").color,
+        Color::new(0, 2, 0, 255)
+    );
+}
+
 /// Document with sibling groups, text children, inline styles and attributes that
 /// structural / relational / language selectors read.
 fn rich_document() -> Document {

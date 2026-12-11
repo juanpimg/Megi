@@ -52,10 +52,21 @@ impl Lookup<'_> {
     }
 
     /// Cached ancestor-position key of `node`; computed on first ancestor-positional compare.
+    ///
+    /// The cache must be the dedicated ancestor-position one: feeding the
+    /// context cache here would answer with ancestor-subject context keys,
+    /// which are equal for identical rows at different positions, and
+    /// cross-parent sharing would then skip revalidating selectors whose
+    /// positional pseudo-class sits on an ancestor (e.g. `tr:nth-child(even) td`).
     fn ancestor_positions(&mut self, doc: &Document, node: NodeId) -> u128 {
-        *self.ancestor_position_cache.entry(node).or_insert_with(|| {
-            ancestor_position_key(doc, node, self.context_cache, self.position_cache)
-        })
+        if let Some(&key) = self.ancestor_position_cache.get(&node) {
+            return key;
+        }
+        let ancestor_position_cache = &mut self.ancestor_position_cache;
+        let position_cache = &mut self.position_cache;
+        let key = ancestor_position_key(doc, node, ancestor_position_cache, position_cache);
+        self.ancestor_position_cache.insert(node, key);
+        key
     }
 
     /// Cached exact position of `node`; computed on first subject-positional compare.
