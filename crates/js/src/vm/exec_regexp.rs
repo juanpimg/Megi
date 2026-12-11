@@ -13,8 +13,7 @@
 //! unit, a quantifier binds to the preceding unit); with `u` they are
 //! code-point sequences. `find` always reports code-unit indices.
 //! Lookahead/lookbehind assertions are supported with ECMA-262
-//! reversed evaluation for lookbehind bodies (see `exec_regexp_match`
-//! for the remaining backreference simplification there).
+//! reversed evaluation for lookbehind bodies.
 
 use super::heap::Heap;
 use super::value::Value;

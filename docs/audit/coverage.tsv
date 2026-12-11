@@ -4928,9 +4928,9 @@ crates/js/src/vm/exec_object.rs	236	src	F2	opencode-agent	2026-12-03	covered	inh
 crates/js/src/vm/exec_op_groups.rs	288	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_ops.rs	374	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_promise.rs	281	src	F2	opencode-agent	2026-12-03	covered	Promise resolve and then microtasks	reviewed
-crates/js/src/vm/exec_regexp.rs	463	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
+crates/js/src/vm/exec_regexp.rs	462	src	F2	opencode-agent	2026-12-03	covered	minimal RegExp builtin	reviewed
 crates/js/src/vm/exec_regexp_builtin.rs	107	src	F2	opencode-agent	2026-12-11	covered		
-crates/js/src/vm/exec_regexp_match.rs	490	src	F2	opencode-agent	2026-12-11	covered		
+crates/js/src/vm/exec_regexp_match.rs	498	src	F2	opencode-agent	2026-12-11	covered		
 crates/js/src/vm/exec_string.rs	275	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/exec_typed_array.rs	212	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/exec_wrap.rs	28	src	F2	opencode-agent	2026-12-10	covered		
@@ -4939,7 +4939,7 @@ crates/js/src/vm/extended_insert.rs	247	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/extended_tree.rs	269	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/fused.rs	181	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/fused_tests.rs	103	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/heap.rs	480	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/src/vm/heap.rs	488	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/heap_alloc.rs	224	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/host.rs	330	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/lexer.rs	420	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
@@ -4951,7 +4951,7 @@ crates/js/src/vm/parser.rs	464	src	F2	opencode-agent	2026-12-03	covered	inherite
 crates/js/src/vm/parser_async.rs	127	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_es6.rs	299	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_expr.rs	454	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
-crates/js/src/vm/parser_expr_helpers.rs	259	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/parser_expr_helpers.rs	285	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/parser_primary.rs	216	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/slotchange.rs	100	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/token.rs	194	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
@@ -5068,7 +5068,7 @@ crates/js/tests/native_vm_replace_boa_tests.rs	165	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	482	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1759	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1773	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
@@ -5078,7 +5078,7 @@ crates/js/tests/permissions_notifications_tests.rs	81	test	F1	lead	2026-12-02	co
 crates/js/tests/property_access_cache_tests.rs	98	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/rect_list_to_uint32_tests.rs	47	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/reentrancy.rs	34	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/regexp_tests.rs	288	test	F1	opencode-agent	2026-12-11	covered		
+crates/js/tests/regexp_tests.rs	312	test	F1	opencode-agent	2026-12-11	covered		
 crates/js/tests/report_error_tests.rs	55	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/rust_api_tests.rs	246	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/script_cache_tests.rs	123	test	F1	opencode	2026-12-03	covered	#2495,perf-round	
@@ -5320,7 +5320,7 @@ crates/megi-rune/src/stress/chrome_bits.rs	364	src	F2	lead	2026-12-02	covered	re
 crates/megi-rune/src/stress/drag.rs	51	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/interact.rs	479	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/megi-rune/src/stress/menus.rs	345	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/megi-rune/src/stress/perf.rs	131	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
+crates/megi-rune/src/stress/perf.rs	191	src	F2	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
 crates/megi-rune/src/stress/shortcuts.rs	79	src	F2	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 crates/megi-rune/src/stress/support.rs	28	src	F2	opencode-agent	2026-12-06	covered	shared stress settling helpers	reviewed
 crates/megi-rune/src/theme_probe.rs	35	src	F2	lead	2026-12-03	covered	#rune-ui	read: desktop colour scheme probe

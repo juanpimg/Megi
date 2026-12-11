@@ -286,3 +286,27 @@ fn regexp_lookbehind_reversed_captures() {
         .expect("regexp lookbehind reversed");
     assert_eq!(result.format(&vm.heap), "a,ab,aaa,b,a,b,a,true,true,true");
 }
+
+#[test]
+fn regexp_lookbehind_reversed_backref() {
+    // ECMA-262 §22.2.2.6.4 reversed AtomEscape: a backreference inside a
+    // lookbehind matches the capture read backwards, so the segment
+    // ending at the current position must equal reverse(capture).
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /(?<=\1(ab))x/.test("baabx"),
+                /(?<=\1(ab))x/.test("ababx"),
+                /(?<=(ab)\1)c/.exec("ababc")[1],
+                /(?<=(ab)\1)c/.test("ababc"),
+                /(?<=\1(ab))x/.exec("baabx")[1],
+                /(?<=(\w)\1)x/.test("aax"),
+                /(?<=\1(AB))x/i.test("baabx"),
+            ].join(",");
+            "#,
+        )
+        .expect("regexp lookbehind backref");
+    assert_eq!(result.format(&vm.heap), "true,false,ab,true,ab,true,true");
+}

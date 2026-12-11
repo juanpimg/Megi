@@ -176,10 +176,36 @@ pub(super) fn decode_escapes(inner: &str) -> String {
                         i += 1;
                     }
                 }
-                if let Ok(value) = u32::from_str_radix(&hex, 16)
-                    && let Some(character) = char::from_u32(value)
-                {
-                    out.push(character);
+                if let Ok(value) = u32::from_str_radix(&hex, 16) {
+                    if (0xD800..0xDC00).contains(&value) {
+                        // High surrogate: combine with a following
+                        // \uDC00-\uDFFF escape into one scalar; a lone half
+                        // materializes as U+FFFD (Rust strings cannot hold
+                        // lone surrogates — the WTF-16 storage gap).
+                        let low = (chars.get(i) == Some(&'\\') && chars.get(i + 1) == Some(&'u'))
+                            .then(|| {
+                                let mut low_hex = String::with_capacity(4);
+                                for offset in 0..4 {
+                                    low_hex.push(*chars.get(i + 2 + offset)?);
+                                }
+                                u32::from_str_radix(&low_hex, 16)
+                                    .ok()
+                                    .filter(|v| (0xDC00..0xE000).contains(v))
+                            })
+                            .flatten();
+                        match low {
+                            Some(low) => {
+                                i += 6;
+                                let scalar = 0x10000 + ((value - 0xD800) << 10) + (low - 0xDC00);
+                                out.push(char::from_u32(scalar).unwrap_or('\u{fffd}'));
+                            }
+                            None => out.push('\u{fffd}'),
+                        }
+                    } else if let Some(character) = char::from_u32(value) {
+                        out.push(character);
+                    } else {
+                        out.push('\u{fffd}');
+                    }
                 }
             }
             other => out.push(other),

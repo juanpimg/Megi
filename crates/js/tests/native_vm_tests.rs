@@ -1677,6 +1677,20 @@ fn promise_executor_factory() {
 }
 
 #[test]
+fn string_unicode_escapes_combine_surrogate_pairs() {
+    // ECMA-262 §12.9.3: \uD834\uDD1E is one code point (𝄞); a lone
+    // surrogate half has no Rust char and materializes as U+FFFD (the
+    // WTF-16 storage gap), never as an empty string.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#""\uD834\uDD1E".length + ":" + "\uD834\uDD1E" + ":" + "\uD834".length + ":" + "\uDD1E".length + ":" + "\uD834x".length;"#,
+        )
+        .expect("unicode escapes");
+    assert_eq!(result.format(&vm.heap), "2:𝄞:1:1:2");
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm
