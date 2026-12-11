@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::bytecode::Chunk;
 use super::token::Span;
-use super::typed_data::{TypedElem, typed_get, typed_prop, typed_set};
+use super::typed_data::typed_prop;
 use super::value::{Accessor, ChunkId, FuncId, ObjId, ShapeId, StrId, Value};
 
 /// Hidden class mapping property keys (`StrId`) to dense slot indices and transition edges.
@@ -131,7 +131,76 @@ impl Heap {
         self.alloc_bytes_raw(Some(bytes), bytes_kind, None, None)
     }
 
-    pub(super) fn alloc_bytes_raw(
+    /// Allocates a TypedArray view of `kind` over the resolved storage of
+    /// `buffer` at byte `offset`, `len` bytes long (ECMA-262 §23.2.2):
+    /// reads and writes through the view hit the shared root storage.
+    /// Registers the view in `views` so GC keeps view and root alive
+    /// together. `buffer` must be the root (absolute `offset`).
+    pub fn alloc_typed_view(
+        &mut self,
+        buffer: ObjId,
+        offset: usize,
+        len: usize,
+        kind: u8,
+    ) -> ObjId {
+        let view = self.alloc_bytes_raw(None, kind, None, None);
+        if let Some(obj) = self.object_mut(view) {
+            obj.view_of = Some(buffer);
+            obj.view_offset = offset;
+            obj.view_len = len;
+        }
+        self.views.push((view, buffer, offset, len));
+        view
+    }
+
+    /// Resolves a byte-backed object (ArrayBuffer root or TypedArray view,
+    /// possibly nested) to `(root id, byte offset in root storage, this
+    /// object's window length in bytes)`.
+    #[must_use]
+    pub fn byte_view(&self, id: ObjId) -> Option<(ObjId, usize, usize)> {
+        let first = self.object(id)?;
+        let view_len = match first.view_of {
+            Some(_) => first.view_len,
+            None => first.bytes.as_ref()?.len(),
+        };
+        let mut root = id;
+        let mut offset = 0_usize;
+        loop {
+            let obj = self.object(root)?;
+            match obj.view_of {
+                Some(parent) => {
+                    offset += obj.view_offset;
+                    root = parent;
+                }
+                None => return obj.bytes.is_some().then_some((root, offset, view_len)),
+            }
+        }
+    }
+
+    /// Whether `id` is byte-backed (an ArrayBuffer root or a TypedArray view).
+    #[must_use]
+    pub fn is_byte_backed(&self, id: ObjId) -> bool {
+        self.byte_view(id).is_some()
+    }
+
+    /// Resolved byte window of a byte-backed object, with root and offset.
+    #[must_use]
+    pub fn typed_window(&self, id: ObjId) -> Option<(ObjId, usize, &[u8])> {
+        let (root, offset, len) = self.byte_view(id)?;
+        let bytes = self.object(root)?.bytes.as_deref()?;
+        let window = bytes.get(offset..offset + len)?;
+        Some((root, offset, window))
+    }
+
+    /// Mutable resolved byte window (see [`Self::typed_window`]).
+    pub fn typed_window_mut(&mut self, id: ObjId) -> Option<(ObjId, usize, &mut [u8])> {
+        let (root, offset, len) = self.byte_view(id)?;
+        let bytes = self.object_mut(root)?.bytes.as_mut()?;
+        let window = bytes.get_mut(offset..offset + len)?;
+        Some((root, offset, window))
+    }
+
+    fn alloc_bytes_raw(
         &mut self,
         bytes: Option<Vec<u8>>,
         bytes_kind: u8,
@@ -328,85 +397,6 @@ impl Heap {
             obj.slots[slot as usize] = val;
         }
         (next_shape, slot)
-    }
-
-    /// Reads an array element or stringified object property by index `Value`.
-    #[must_use]
-    /// Maps well-known Symbols to stable internal string keys.
-    pub(crate) fn index_key(&mut self, idx: Value) -> StrId {
-        if let Value::Obj(id) = idx
-            && self.find_prop_name(id, "__megiSymbolToPrimitive").is_some()
-        {
-            return self.intern("__megiToPrimitive");
-        }
-        if let Value::Obj(id) = idx
-            && self.find_prop_name(id, "__megiSymbolIterator").is_some()
-        {
-            return self.intern("__megiIterator");
-        }
-        if let Value::Obj(id) = idx
-            && self
-                .find_prop_name(id, "__megiSymbolAsyncIterator")
-                .is_some()
-        {
-            return self.intern("__megiAsyncIterator");
-        }
-        if let Value::Obj(symbol) = idx
-            && self.find_prop_name(symbol, "__megiSymbol").is_some()
-        {
-            // ES2020 §6.1.5: symbol keys are never string enumerable keys.
-            return self.intern(&format!("\u{0}symbol:{}", symbol.0));
-        }
-        let text = idx.format(self);
-        self.intern(&text)
-    }
-
-    pub fn get_index(&mut self, id: ObjId, idx: Value) -> Value {
-        if let Value::Int(i) = idx
-            && i >= 0
-            && let Some(obj) = self.object(id)
-        {
-            if let Some(elems) = &obj.array_elements {
-                return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
-            } else if let Some((_, _, window)) = self.typed_window(id) {
-                return match typed_get(window, obj.bytes_kind, i as usize) {
-                    Some(TypedElem::Int(n)) => Value::Int(n),
-                    Some(TypedElem::Float(f)) => Value::from_f64(f),
-                    None => Value::Undefined,
-                };
-            }
-        }
-        let key = self.index_key(idx);
-        self.get_prop(id, key).map_or(Value::Undefined, |(v, _)| v)
-    }
-
-    /// Writes an array element or property by index `Value`.
-    pub fn set_index(&mut self, id: ObjId, idx: Value, val: Value) {
-        if let Value::Int(i) = idx
-            && i >= 0
-        {
-            let num = val.to_f64(self);
-            // Byte-backed writes go through the resolved window so views
-            // write into their shared root storage.
-            if let Some(kind) = self.object(id).map(|o| o.bytes_kind)
-                && let Some((_, _, window)) = self.typed_window_mut(id)
-            {
-                typed_set(window, kind, i as usize, num);
-                return;
-            }
-            if let Some(obj) = self.object_mut(id)
-                && let Some(elems) = &mut obj.array_elements
-            {
-                let pos = i as usize;
-                if pos >= elems.len() {
-                    elems.resize(pos + 1, Value::Undefined);
-                }
-                elems[pos] = val;
-                return;
-            }
-        }
-        let key = self.index_key(idx);
-        self.set_prop(id, key, val);
     }
 
     /// Registers a function descriptor and returns its `FuncId`.
