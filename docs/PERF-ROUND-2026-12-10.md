@@ -1025,6 +1025,29 @@ Siguiente palanca: el lote de literales del encoder `runs` de DEFLATE
 (dominante en datos foto, donde casi cada byte es un literal), sin
 tocar la secuencia de símbolos.
 
+### Ronda 34: lote de literales del encoder `runs` medido y descartado (sin cambio de código)
+
+Dos variantes byte-idénticas (pines de PNG y CRC de salida idénticos en
+duplex; RFC 1951 §3.2.6, códigos fijos):
+
+- **v1, tramo literal empaquetado**: tabla `code|len<<16` de una carga y
+  pre-escaneo del tramo sin runs ≥3 para empaquetar en registros locales.
+  Harness aislado intercalado ×3: foto-alfa 33,2/33,0/33,2 ms frente a
+  base 32,9/31,8/32,2 ms → **descartada** (el pre-escaneo cuesta lo que
+  ahorra el empaquetado).
+- **v2, tabla empaquetada por literal**: una sola carga código+longitud
+  por literal, sin pre-escaneo. El harness aislado la midió ganadora
+  (foto 30,6/30,5/30,8 frente a 31,6/31,7/31,6 ms), pero el bench
+  canónico intercalado ×2 la dio **perdedora**: TOTAL png-encode
+  490,7/488,9 frente a 480,3/477,4 ms (+2,3 %), y alfa/full-10pct más
+  lentos en ambas rondas. Manda el bench canónico: el harness de un solo
+  binario pequeño esconde efectos de layout/enlace → **descartada**.
+
+El escritor vigente (`write_bits` inline con flush de 32 bits, ronda 31)
+sigue siendo la mejor formulación medida. Lección de método: una
+micro-ganancia de una carga no sobrevive al layout del binario real;
+verificar siempre en `megi-bench` antes de quedarse un cambio.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
