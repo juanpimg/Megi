@@ -1333,8 +1333,8 @@ impl Vm {
     pub(super) fn wasm_instantiate(&mut self, args: &[Value]) -> Value {
         let bytes: Vec<u8> = match args.first().copied() {
             Some(Value::Obj(id)) => {
-                if let Some(bytes) = self.heap.object(id).and_then(|o| o.bytes.clone()) {
-                    bytes
+                if let Some((_, _, window)) = self.heap.typed_window(id) {
+                    window.to_vec()
                 } else if let Some(elements) = self.heap.array_elements(id) {
                     elements
                         .iter()

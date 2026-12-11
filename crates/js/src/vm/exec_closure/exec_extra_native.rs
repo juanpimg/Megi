@@ -222,8 +222,7 @@ impl Vm {
             return Value::Int(0);
         };
         self.heap
-            .object(object)
-            .and_then(|obj| obj.bytes.as_ref().map(Vec::len))
-            .map_or(Value::Int(0), |len| Value::Int(len as i32))
+            .byte_view(object)
+            .map_or(Value::Int(0), |(_, _, len)| Value::Int(len as i32))
     }
 }

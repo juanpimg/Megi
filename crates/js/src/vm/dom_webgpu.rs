@@ -31,8 +31,8 @@ pub(super) fn buffer_bytes_of(value: Value, heap: &Heap) -> Option<Vec<u8>> {
     let Value::Obj(id) = value else {
         return None;
     };
-    if let Some(bytes) = heap.object(id).and_then(|o| o.bytes.clone()) {
-        return Some(bytes);
+    if let Some((_, _, window)) = heap.typed_window(id) {
+        return Some(window.to_vec());
     }
     heap.array_elements(id)
         .map(|els| els.iter().map(|v| v.to_f64(heap) as u8).collect())

@@ -74,20 +74,19 @@ impl Vm {
                     && let Some(id) = super::exec_array::array_method(self.heap.get_str(key))
                 {
                     Value::NativeFunc(id)
-                } else if self.heap.object(obj_id).is_some_and(|o| o.bytes.is_some())
+                } else if self.heap.is_byte_backed(obj_id)
                     && let Some(id) =
                         super::exec_typed_array::typed_array_method(self.heap.get_str(key))
                 {
                     Value::NativeFunc(id)
                 } else if self.heap.get_str(key) == "buffer"
-                    && let Some(bytes) = self.heap.object(obj_id).and_then(|o| o.bytes.clone())
+                    && let Some(kind) = self.heap.object(obj_id).map(|o| o.bytes_kind)
+                    && kind != super::typed_data::KIND_ARRAY_BUFFER
+                    && let Some((root, _, _)) = self.heap.byte_view(obj_id)
                 {
-                    // TypedArray.prototype.buffer: this VM keeps independent
-                    // byte copies, so expose a fresh ArrayBuffer snapshot.
-                    let buffer = self
-                        .heap
-                        .alloc_bytes(bytes, super::typed_data::KIND_ARRAY_BUFFER);
-                    Value::Obj(buffer)
+                    // TypedArray.prototype.buffer (ECMA-262 §23.2.3.2): the
+                    // ArrayBuffer this view was created over.
+                    Value::Obj(root)
                 } else if let Some((found, cache_info)) = self.heap.get_prop(obj_id, key) {
                     self.stats.ic_misses += 1;
                     if let Value::Accessor(aid) = found {

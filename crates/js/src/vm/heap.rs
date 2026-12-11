@@ -23,6 +23,15 @@ pub struct JsObject {
     pub array_elements: Option<Vec<Value>>,
     pub bytes: Option<Vec<u8>>,
     pub bytes_kind: u8,
+    /// Byte-view link for TypedArrays: the object whose resolved storage
+    /// backs this view. `Some` only on views; owned storage (ArrayBuffer
+    /// roots) keeps `bytes` with `view_of == None` (ECMA-262 §23.2:
+    /// a TypedArray is a view over an ArrayBuffer).
+    pub view_of: Option<ObjId>,
+    /// Byte offset of this view within the parent's resolved storage.
+    pub view_offset: usize,
+    /// Length of this view's window in bytes.
+    pub view_len: usize,
     pub marked: bool,
 }
 
@@ -122,7 +131,7 @@ impl Heap {
         self.alloc_bytes_raw(Some(bytes), bytes_kind, None, None)
     }
 
-    fn alloc_bytes_raw(
+    pub(super) fn alloc_bytes_raw(
         &mut self,
         bytes: Option<Vec<u8>>,
         bytes_kind: u8,
@@ -136,6 +145,9 @@ impl Heap {
             array_elements,
             bytes,
             bytes_kind,
+            view_of: None,
+            view_offset: 0,
+            view_len: 0,
             marked: false,
         })
     }
@@ -244,8 +256,13 @@ impl Heap {
                 return Some((Value::Int(elems.len() as i32), None));
             }
             if is_receiver
-                && let Some(bytes) = obj.bytes.as_deref()
-                && let Some(n) = typed_prop(bytes, obj.bytes_kind, self.get_str(key))
+                && let Some((_, byte_offset, window)) = self.typed_window(obj_id)
+                && let Some(n) = typed_prop(
+                    window,
+                    obj.bytes_kind,
+                    self.get_str(key),
+                    byte_offset as i32,
+                )
             {
                 return Some((Value::Int(n), None));
             }
@@ -351,8 +368,8 @@ impl Heap {
         {
             if let Some(elems) = &obj.array_elements {
                 return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
-            } else if let Some(bytes) = obj.bytes.as_deref() {
-                return match typed_get(bytes, obj.bytes_kind, i as usize) {
+            } else if let Some((_, _, window)) = self.typed_window(id) {
+                return match typed_get(window, obj.bytes_kind, i as usize) {
                     Some(TypedElem::Int(n)) => Value::Int(n),
                     Some(TypedElem::Float(f)) => Value::from_f64(f),
                     None => Value::Undefined,
@@ -369,19 +386,23 @@ impl Heap {
             && i >= 0
         {
             let num = val.to_f64(self);
-            if let Some(obj) = self.object_mut(id) {
-                let kind = obj.bytes_kind;
-                if let Some(bytes) = &mut obj.bytes {
-                    typed_set(bytes, kind, i as usize, num);
-                    return;
-                } else if let Some(elems) = &mut obj.array_elements {
-                    let pos = i as usize;
-                    if pos >= elems.len() {
-                        elems.resize(pos + 1, Value::Undefined);
-                    }
-                    elems[pos] = val;
-                    return;
+            // Byte-backed writes go through the resolved window so views
+            // write into their shared root storage.
+            if let Some(kind) = self.object(id).map(|o| o.bytes_kind)
+                && let Some((_, _, window)) = self.typed_window_mut(id)
+            {
+                typed_set(window, kind, i as usize, num);
+                return;
+            }
+            if let Some(obj) = self.object_mut(id)
+                && let Some(elems) = &mut obj.array_elements
+            {
+                let pos = i as usize;
+                if pos >= elems.len() {
+                    elems.resize(pos + 1, Value::Undefined);
                 }
+                elems[pos] = val;
+                return;
             }
         }
         let key = self.index_key(idx);
