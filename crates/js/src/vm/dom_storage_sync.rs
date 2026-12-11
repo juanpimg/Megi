@@ -2,7 +2,9 @@
 //! (split from `dom_host_state` for the per-file size cap).
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, PoisonError};
+#[cfg(feature = "native-vm")]
+use std::sync::PoisonError;
+use std::sync::{Arc, Mutex};
 
 use super::dom_host_state::NativeHostState;
 

@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! ECMA-262 §19–§22: built-in constructors are callable and constructible.
 
 use megi_js::JsRuntime;

@@ -25,25 +25,21 @@ pub(super) fn handle_history(
                 }
                 Some(v) => v.format(heap),
             };
-            let next_url = args
+            let formatted_url = args
                 .get(2)
                 .filter(|v| !matches!(v, Value::Undefined | Value::Null))
-                .map(|v| v.format(heap))
-                .map(|url| {
-                    #[cfg(feature = "native-vm")]
-                    {
-                        let base = state
-                            .lock()
-                            .unwrap_or_else(PoisonError::into_inner)
-                            .url
-                            .clone();
-                        crate::host::resolve_url_against(&base, &url)
-                    }
-                    #[cfg(not(feature = "native-vm"))]
-                    {
-                        url
-                    }
-                });
+                .map(|v| v.format(heap));
+            #[cfg(feature = "native-vm")]
+            let next_url = formatted_url.map(|url| {
+                let base = state
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .url
+                    .clone();
+                crate::host::resolve_url_against(&base, &url)
+            });
+            #[cfg(not(feature = "native-vm"))]
+            let next_url = formatted_url;
             let mut st = state.lock().unwrap_or_else(PoisonError::into_inner);
             let target_url = next_url.clone().unwrap_or_else(|| st.url.clone());
             if id == 394 {

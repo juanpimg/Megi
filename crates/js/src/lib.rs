@@ -291,6 +291,94 @@ pub mod host {
         Box<dyn Fn(&str, &str) -> Result<Option<String>, crate::JsError> + Send + Sync>;
     /// Stub module loader type (never called in the feature-less build).
     pub type ModuleLoader = Box<dyn Fn(&str) -> Result<String, crate::JsError> + Send + Sync>;
+
+    /// Mirrors `host::types::SandboxFlags` (which only exists with
+    /// `native-vm`): the always-compiled `vm` frame bridge names the type
+    /// and parses iframe sandbox attributes through it.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct SandboxFlags {
+        pub allow_scripts: bool,
+        pub allow_same_origin: bool,
+        pub allow_forms: bool,
+        pub allow_popups: bool,
+        pub allow_top_navigation: bool,
+    }
+
+    impl Default for SandboxFlags {
+        fn default() -> Self {
+            Self {
+                allow_scripts: true,
+                allow_same_origin: true,
+                allow_forms: true,
+                allow_popups: true,
+                allow_top_navigation: true,
+            }
+        }
+    }
+
+    impl SandboxFlags {
+        /// Mirrors `host::types::SandboxFlags::from_attribute`: when the
+        /// `sandbox` attribute is present (even empty), all capabilities
+        /// start disabled and must be explicitly re-enabled by tokens.
+        pub fn from_attribute(tokens: &str) -> Self {
+            let mut flags = Self {
+                allow_scripts: false,
+                allow_same_origin: false,
+                allow_forms: false,
+                allow_popups: false,
+                allow_top_navigation: false,
+            };
+            for token in tokens.split_ascii_whitespace() {
+                if token.eq_ignore_ascii_case("allow-scripts") {
+                    flags.allow_scripts = true;
+                } else if token.eq_ignore_ascii_case("allow-same-origin") {
+                    flags.allow_same_origin = true;
+                } else if token.eq_ignore_ascii_case("allow-forms") {
+                    flags.allow_forms = true;
+                } else if token.eq_ignore_ascii_case("allow-popups") {
+                    flags.allow_popups = true;
+                } else if token.eq_ignore_ascii_case("allow-top-navigation")
+                    || token.eq_ignore_ascii_case("allow-top-navigation-by-user-activation")
+                {
+                    flags.allow_top_navigation = true;
+                }
+            }
+            flags
+        }
+    }
+
+    /// Mirrors `host::types::origin_for_url`: the serialized origin
+    /// (`"scheme://host[:port]"` or `"null"` when opaque/non-network).
+    pub fn origin_for_url(url: &str, opaque: bool) -> String {
+        if opaque {
+            return "null".to_string();
+        }
+        let Some((scheme, rest)) = url.split_once("://") else {
+            return "null".to_string();
+        };
+        let lower_scheme = scheme.to_ascii_lowercase();
+        if !matches!(lower_scheme.as_str(), "http" | "https") {
+            return "null".to_string();
+        }
+        let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+        if authority.is_empty() {
+            return "null".to_string();
+        }
+        let normalized = if let Some((host, port)) = authority.rsplit_once(':')
+            && !authority.ends_with(']')
+        {
+            if (lower_scheme == "http" && port == "80")
+                || (lower_scheme == "https" && port == "443")
+            {
+                host.to_ascii_lowercase()
+            } else {
+                format!("{}:{}", host.to_ascii_lowercase(), port)
+            }
+        } else {
+            authority.to_ascii_lowercase()
+        };
+        format!("{lower_scheme}://{normalized}")
+    }
 }
 
 /// Stub runtime used when the crate is built without `native-vm`.

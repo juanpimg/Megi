@@ -58,10 +58,10 @@ fn gap_apis_prelude_executes_without_error() {
         "vm/preludes/prelude_late.js",
         "vm/preludes/prelude_after.js",
     ]
-        .iter()
-        .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
-        .collect::<Vec<_>>()
-        .join("\n");
+    .iter()
+    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+    .collect::<Vec<_>>()
+    .join("\n");
     // WebIDL §3.7.9: the prelude installs methods on native constructors'
     // prototypes. With a plain `eval` (no host constructors pre-installed)
     // this is expected to fail; the JsRuntime realm installs them first.
@@ -83,10 +83,10 @@ fn gap_apis_prelude_now_runs_further_with_auto_prototype() {
         "vm/preludes/prelude_late.js",
         "vm/preludes/prelude_after.js",
     ]
-        .iter()
-        .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
-        .collect::<Vec<_>>()
-        .join("\n");
+    .iter()
+    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+    .collect::<Vec<_>>()
+    .join("\n");
     let probe = format!("{source}\nvar __probe = typeof URL;");
     let result = megi_js_native::eval(&probe);
     assert!(
@@ -104,10 +104,10 @@ fn gap_apis_prelude_error_is_now_deeper_in_host_globals() {
         "vm/preludes/prelude_late.js",
         "vm/preludes/prelude_after.js",
     ]
-        .iter()
-        .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
-        .collect::<Vec<_>>()
-        .join("\n");
+    .iter()
+    .map(|p| std::fs::read_to_string(base.join(p)).expect("readable"))
+    .collect::<Vec<_>>()
+    .join("\n");
     let result = megi_js_native::eval(&source);
     match &result {
         Err(megi_js_native::JsError::Runtime(m)) => {

@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! `naturalWidth`/`naturalHeight` come from the decoded resource, not from
 //! the element (WHATWG HTML §4.8.4).
 //!

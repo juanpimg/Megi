@@ -140,6 +140,7 @@ fn options() -> RenderOptions {
     }
 }
 
+#[cfg(feature = "js")]
 #[test]
 fn preloaded_subresources_are_fetched_exactly_once() {
     let server = Server::start(page(), Duration::ZERO);
@@ -162,6 +163,7 @@ fn preloaded_subresources_are_fetched_exactly_once() {
     }
 }
 
+#[cfg(feature = "js")]
 #[test]
 fn preload_keeps_the_render_byte_identical() {
     let server = Server::start(page(), Duration::ZERO);

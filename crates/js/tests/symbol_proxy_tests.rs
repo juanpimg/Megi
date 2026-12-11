@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! ECMA-262 §20.4/§28.1: Symbol and Proxy namespaces in the native VM.
 
 use megi_js::JsRuntime;

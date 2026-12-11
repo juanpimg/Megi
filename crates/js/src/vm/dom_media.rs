@@ -292,6 +292,7 @@ impl MediaStore {
     }
 
     /// Current playback position in seconds for each tracked element.
+    #[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
     pub(crate) fn playback_positions(&self) -> HashMap<NodeId, f64> {
         self.elements
             .iter()
