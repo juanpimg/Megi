@@ -59,6 +59,14 @@ pub struct JsFunction {
 /// Contiguous arena heap owning strings, shapes, objects, functions, chunks, and sources.
 #[derive(Debug, Default)]
 pub struct Heap {
+    // Representation limit (WTF-16 gap): JS strings are interned as Rust
+    // `String`, so lone UTF-16 surrogates cannot be stored — producers
+    // (lexer \u escapes, String.fromCharCode, regexp matched text)
+    // materialize lone halves as U+FFFD. A full fix is a storage-type
+    // change (Vec<String> -> Vec<Vec<u16>>): `intern(&str)` call sites
+    // (~750) keep working via encoding, but `get_str(&str)` (~55 callers
+    // plus Value::format) must become a lossy/owned conversion, and
+    // unit-semantics consumers then migrate to intern_units(&[u16]).
     pub(super) strings: Vec<String>,
     pub(super) string_map: HashMap<String, StrId>,
     pub(super) shapes: Vec<Shape>,
