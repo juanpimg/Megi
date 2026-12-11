@@ -996,6 +996,35 @@ Siguientes palancas: scoring de filtros en un solo pase más barato (el
 predictor Paeth por byte) sin cambiar el filtro elegido, y el lote de
 literales del encoder runs para datos foto.
 
+### Ronda 33: poda del scoring Paeth medida y descartada (sin cambio de código)
+
+Variante sobre el escaneo combinado vigente: pre-pase barato con el coste
+exacto de `None`, y flags de actividad por byte en el mismo escaneo para
+dejar de acumular Sub/Up/Average/Paeth cuando su suma parcial alcanza el
+coste `None` (en ese punto ya no puede ganar el desempate estricto, así
+que el filtro elegido y los bytes emitidos no cambian; los pines de
+scanlines filtrados y de PNG completo quedaron en verde).
+
+Medida con un harness temporal aislado (60 iteraciones por patrón,
+binarios intercalados ×3; mismo patrón foto-alfa y gradiente del bench):
+
+| Patrón 800×600 | Base | Con poda | Veredicto |
+|---|---:|---:|---|
+| foto-alfa | 33,0 / 31,7 / 31,9 ms | 66,2 / 65,8 / 66,2 ms | **descartada (2,0×)** |
+| gradiente | 30,3 / 30,3 / 30,3 ms | 60,7 / 60,7 / 60,7 ms | **descartada (2,0×)** |
+
+Los CRC de salida son idénticos en ambas (`0x9cffcad4` foto,
+`0x288b6a59` gradiente). La poda por byte sale el doble de cara: los
+flags rompen la forma vectorizable del escaneo combinado (y en los
+patrones del bench Paeth suele seguir vivo hasta el final de la fila,
+porque su suma parcial no alcanza el coste `None`). Revertido; el
+escaneo combinado actual sigue siendo la mejor formulación medida,
+igual que concluyó la ronda 32 para el Adler.
+
+Siguiente palanca: el lote de literales del encoder `runs` de DEFLATE
+(dominante en datos foto, donde casi cada byte es un literal), sin
+tocar la secuencia de símbolos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.
