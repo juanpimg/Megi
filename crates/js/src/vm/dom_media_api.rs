@@ -16,6 +16,7 @@ use super::value::{ObjId, Value};
 /// Installs the media/MSE native hook globals (ids 680..=695).
 pub(super) fn install_media_hooks(heap: &mut Heap, global_obj: ObjId) {
     for (name, id) in [
+        ("__megiRemoveSignalListeners", 1075_u16),
         ("__megi_media_can_play_type", 680_u16),
         ("__megi_media_snapshot", 681),
         ("__megi_media_play", 682),
@@ -354,15 +355,16 @@ pub(super) fn advance_and_queue(
         if let Value::Obj(object) = wrapper
             && let Some(Value::Func(handler)) = prop_by_name(object, &format!("on{ty}"), &vm.heap)
         {
-            funcs.push((handler, false));
+            funcs.push(super::dom_host_state::ListenerEntry::new(handler, false));
         }
         if funcs.is_empty() {
             continue;
         }
         let ev = vm.heap.alloc_object(None);
         set_str(&mut vm.heap, ev, "type", ty);
-        for (func, _) in funcs {
-            vm.queue_callback(func, wrapper, vec![Value::Obj(ev)]);
+        for entry in funcs {
+            let this_val = entry.this_obj.map_or(wrapper, Value::Obj);
+            vm.queue_callback(entry.func, this_val, vec![Value::Obj(ev)]);
             queued += 1;
         }
     }

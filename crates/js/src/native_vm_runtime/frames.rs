@@ -100,7 +100,7 @@ pub(super) fn run_frame_tasks(
                         break;
                     }
                     frame.runtime.vm.queue_callback(
-                        func.0,
+                        func.func,
                         Value::Obj(frame.runtime.vm.global_obj),
                         vec![ev],
                     );
@@ -152,9 +152,11 @@ pub(super) fn run_frame_tasks(
                 if ran >= max_steps {
                     break;
                 }
-                parent_rt
-                    .vm
-                    .queue_callback(func.0, Value::Obj(parent_rt.vm.global_obj), vec![ev]);
+                parent_rt.vm.queue_callback(
+                    func.func,
+                    Value::Obj(parent_rt.vm.global_obj),
+                    vec![ev],
+                );
                 ran = ran.saturating_add(1);
                 delivered_any = true;
             }

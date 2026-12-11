@@ -70,23 +70,6 @@ pub(super) fn character_data_value(
     }
 }
 
-/// Per-tag IDL accessors installed on tag prototypes: script `text`/
-/// `noModule` reflections and image `naturalWidth`/`naturalHeight`.
-pub(super) fn install_tag_accessors(heap: &mut Heap, tag_proto: ObjId, tag: &str) {
-    match tag {
-        "script" => {
-            install_accessor(heap, tag_proto, "text", Some(617), Some(618));
-            install_accessor(heap, tag_proto, "noModule", Some(619), Some(620));
-        }
-        "img" => {
-            // accessors 1073/1074 = ID_IMG_NATURAL_WIDTH/HEIGHT_GET
-            install_accessor(heap, tag_proto, "naturalWidth", Some(1073), None);
-            install_accessor(heap, tag_proto, "naturalHeight", Some(1074), None);
-        }
-        _ => {}
-    }
-}
-
 pub(super) fn wrap_opt(id: Option<NodeId>, node_proto: ObjId, heap: &mut Heap) -> Value {
     id.map_or(Value::Null, |nid| wrap_node(nid, node_proto, heap))
 }

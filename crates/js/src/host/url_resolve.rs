@@ -17,9 +17,9 @@ pub(crate) fn resolve_url_against(base: &str, url: &str) -> String {
     // #2151: scheme-relative URLs (`//host/path`) inherit the base scheme.
     if let Some(rest) = url.strip_prefix("//") {
         if let Some(scheme) = base.find("://") {
-            return format!("{}:{rest}", &base[..scheme]);
+            return format!("{}://{rest}", &base[..scheme]);
         }
-        return format!("https:{rest}");
+        return format!("https://{rest}");
     }
     if let Some(path) = url.strip_prefix('/') {
         if let Some(scheme) = base.find("://") {

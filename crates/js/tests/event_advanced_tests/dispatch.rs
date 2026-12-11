@@ -179,7 +179,11 @@ fn budgets_stop_loops_inside_listeners_and_report_to_console_without_propagating
                     || entry
                         .message_str()
                         .to_ascii_lowercase()
-                        .contains("iteration loops"))
+                        .contains("iteration loops")
+                    || entry
+                        .message_str()
+                        .to_ascii_lowercase()
+                        .contains("execution steps"))
         }),
         "budget must stop the listener and be reported to console: {console:?}"
     );

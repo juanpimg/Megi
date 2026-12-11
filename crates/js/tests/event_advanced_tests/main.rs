@@ -2,7 +2,7 @@
 //! inline `onclick`/`onload`/`onerror`, `document.close`, memory estimate and
 //! dispatch robustness.
 
-#![cfg(all(feature = "js", feature = "boa-tests"))]
+#![cfg(feature = "js")]
 
 use megi_js::{Budget, JsRuntime};
 

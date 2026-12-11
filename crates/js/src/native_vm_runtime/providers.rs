@@ -468,7 +468,14 @@ impl JsRuntime {
     }
     #[must_use]
     pub fn last_event_error(&self) -> Option<String> {
-        self.last_event_error.clone()
+        if let Some(error) = &self.last_event_error {
+            return Some(error.clone());
+        }
+        self.host_lock()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .last_listener_error
+            .clone()
     }
     #[must_use]
     pub fn estimated_heap_bytes(&self) -> Option<usize> {

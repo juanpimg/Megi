@@ -10,7 +10,6 @@
 
 use megi_core::{Document, NodeId, NodeKind};
 
-use super::bytecode::{Chunk, Op};
 use super::dom_host_state::{install_accessor, wrap_node_with_proto};
 use super::dom_interface_api::{
     ID_BLUR, ID_CE_CTOR, ID_DATA_GET, ID_DATA_SET, ID_EVENT_COMPOSED_PATH, ID_EVENT_CTOR, ID_FOCUS,
@@ -21,7 +20,7 @@ use super::dom_interface_api::{
     ID_TEMPLATE_CONTENT_GET,
 };
 use super::heap::{FuncBody, Heap, JsFunction};
-use super::value::{ChunkId, ObjId, Value};
+use super::value::{ObjId, Value};
 use super::{Vm, VmError};
 
 /// HTML namespace used by `Element.namespaceURI`.
@@ -52,6 +51,7 @@ const TAG_INTERFACES: &[(&str, &str)] = &[
     ("body", "HTMLBodyElement"),
     ("button", "HTMLButtonElement"),
     ("div", "HTMLDivElement"),
+    ("form", "HTMLFormElement"),
     ("html", "HTMLHtmlElement"),
     ("img", "HTMLImageElement"),
     ("input", "HTMLInputElement"),
@@ -82,6 +82,8 @@ pub(super) fn install_interfaces(
     let document_fragment = heap.alloc_object(Some(node_proto));
     let shadow_root = heap.alloc_object(Some(document_fragment));
     let event = heap.alloc_object(None);
+    let custom_event = heap.alloc_object(Some(event));
+    let message_event = heap.alloc_object(Some(event));
     let custom_element_registry = heap.alloc_object(None);
     let mutation_observer = heap.alloc_object(None);
     let document = heap.alloc_object(Some(node_proto));
@@ -119,6 +121,7 @@ pub(super) fn install_interfaces(
     for (name, id) in [
         ("preventDefault", 431_u16),
         ("stopPropagation", 432),
+        ("initEvent", 1076),
         ("composedPath", ID_EVENT_COMPOSED_PATH),
     ] {
         let key = heap.intern(name);
@@ -232,6 +235,8 @@ pub(super) fn install_interfaces(
         ("DocumentFragment", document_fragment, illegal),
         ("ShadowRoot", shadow_root, illegal),
         ("Event", event, Some((ID_EVENT_CTOR, None))),
+        ("CustomEvent", custom_event, Some((ID_EVENT_CTOR, None))),
+        ("MessageEvent", message_event, Some((ID_EVENT_CTOR, None))),
         (
             "MutationObserver",
             mutation_observer,
@@ -260,61 +265,11 @@ pub(super) fn install_interfaces(
         );
         let key = heap.intern(tag);
         heap.set_prop(tag_protos, key, Value::Obj(tag_proto));
-        super::dom_node_ops::install_tag_accessors(heap, tag_proto, tag);
+        super::dom_event_fields::install_tag_accessors(heap, tag_proto, tag);
     }
     super::dom_interface_api::install_ui_event_family(heap, global_obj, node_proto, event);
     super::dom_interface_api::install_node_constants(heap, global_obj);
     protos
-}
-
-/// Builds the constructor body: dispatch to `native` with the interface tag.
-fn interface_body(heap: &mut Heap, ctor: Option<(u16, Option<&str>)>) -> ChunkId {
-    let mut chunk = Chunk::default();
-    let mut num_regs = 3_u16;
-    if let Some((id, tag)) = ctor {
-        if let Some(tag) = tag {
-            let idx = chunk.add_const(Value::NativeFunc(id));
-            chunk.emit(Op::LoadConst { dst: 1, idx });
-            chunk.emit(Op::LoadThis(0));
-            let sid = heap.intern(tag);
-            let tag_idx = chunk.add_const(Value::Str(sid));
-            chunk.emit(Op::LoadConst {
-                dst: 2,
-                idx: tag_idx,
-            });
-            chunk.emit(Op::Call {
-                dst: 0,
-                callee: 1,
-                this_reg: 0,
-                arg_start: 2,
-                arg_count: 1,
-            });
-        } else {
-            // Pass-through constructors (Event): forward the caller's first
-            // two argument registers verbatim. They land at regs 0..1 (the
-            // interface function declares no params, so anything beyond the
-            // allocated frame reads back as undefined), and `this` must be
-            // staged in a scratch register instead of clobbering arg0.
-            chunk.emit(Op::Move { dst: 3, src: 0 });
-            chunk.emit(Op::Move { dst: 4, src: 1 });
-            chunk.emit(Op::LoadThis(5));
-            let idx = chunk.add_const(Value::NativeFunc(id));
-            chunk.emit(Op::LoadConst { dst: 6, idx });
-            chunk.emit(Op::Call {
-                dst: 0,
-                callee: 6,
-                this_reg: 5,
-                arg_start: 3,
-                arg_count: 2,
-            });
-            num_regs = 7;
-        }
-    } else {
-        chunk.emit(Op::LoadUndef(0));
-    }
-    chunk.emit(Op::Return(0));
-    chunk.num_regs = num_regs;
-    heap.alloc_chunk(chunk)
 }
 
 /// Wraps `id` with the most specific interface prototype of its node.
@@ -421,15 +376,43 @@ pub(super) fn proto_on(heap: &mut Heap, node_proto: ObjId, name: &str) -> Option
     }
 }
 
+/// Prototype object of the global error/interface constructor `name`
+/// (so thrown errors satisfy `instanceof` checks).
+pub(super) fn error_ctor_prototype(
+    heap: &mut Heap,
+    global_obj: ObjId,
+    name: &str,
+) -> Option<ObjId> {
+    let key = heap.intern(name);
+    match heap.get_prop(global_obj, key) {
+        Some((Value::Func(fid), _)) => heap.function(fid).and_then(|f| f.prototype),
+        _ => None,
+    }
+}
+
 /// Raises a DOMException-shaped error (`name` + `message`) through the VM.
 pub(super) fn throw_named(vm: &mut Vm, name: &str, message: &str) -> Value {
-    let obj = vm.heap.alloc_object(None);
+    let proto = error_ctor_prototype(&mut vm.heap, vm.global_obj, name);
+    let obj = vm.heap.alloc_object(proto);
     let name_key = vm.heap.intern("name");
     let name_val = vm.heap.intern(name);
     vm.heap.set_prop(obj, name_key, Value::Str(name_val));
     let message_key = vm.heap.intern("message");
     let message_val = vm.heap.intern(message);
     vm.heap.set_prop(obj, message_key, Value::Str(message_val));
+    // Native error constructors have no prototype object; `instanceof`
+    // resolves through the `constructor` prop (see exec_instanceof).
+    let ctor_id = match name {
+        "Error" => Some(90_u16),
+        "TypeError" => Some(91),
+        "RangeError" => Some(92),
+        "ReferenceError" => Some(261),
+        _ => None,
+    };
+    if let Some(id) = ctor_id {
+        let ctor_key = vm.heap.intern("constructor");
+        vm.heap.set_prop(obj, ctor_key, Value::NativeFunc(id));
+    }
     vm.last_error = Some(VmError::Thrown(Value::Obj(obj)));
     Value::Undefined
 }
@@ -467,7 +450,7 @@ pub(super) fn install_interface(
     proto: ObjId,
     ctor: Option<(u16, Option<&str>)>,
 ) {
-    let body = interface_body(heap, ctor);
+    let body = super::dom_event_ctor::interface_body(heap, ctor);
     let name_id = heap.intern(name);
     // Pass-through constructors must receive caller arguments in their frame
     // registers (the frame copier only copies up to `params.len()`), so they
@@ -491,4 +474,8 @@ pub(super) fn install_interface(
         props: None,
     });
     heap.set_prop(global_obj, name_id, Value::Func(func_id));
+    let ctor_key = heap.intern("constructor");
+    heap.set_prop(proto, ctor_key, Value::Func(func_id));
+    // WebIDL interface constructors: `prototype` is non-writable/non-configurable.
+    heap.mark_sealed_prototype(func_id);
 }

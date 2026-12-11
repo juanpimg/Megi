@@ -105,10 +105,27 @@ impl Vm {
     /// `Object.getOwnPropertyDescriptor(O, P)` (ECMA-262 §20.1.2.8) for the
     /// arena's dense arrays and named slots.
     fn own_property_descriptor(&mut self, target: Value, key_value: Value) -> Value {
-        let Value::Obj(object) = target else {
-            return Value::Undefined;
-        };
         let key_text = self.key_text(key_value);
+        // Function `prototype`: ordinary functions get writable+non-configurable;
+        // WebIDL interface constructors (marked sealed) get neither writable
+        // nor configurable (#1972). XMLHttpRequest is a native interface
+        // constructor (id 404) with the same sealed shape.
+        let object = match target {
+            Value::Func(fid) if key_text == "prototype" => {
+                let sealed = self.heap.is_sealed_prototype(fid);
+                let proto = self
+                    .heap
+                    .function(fid)
+                    .and_then(|f| f.prototype)
+                    .map_or(Value::Undefined, Value::Obj);
+                return self.data_descriptor(proto, !sealed, false, false);
+            }
+            Value::NativeFunc(404) if key_text == "prototype" => {
+                return self.data_descriptor(Value::Undefined, false, false, false);
+            }
+            Value::Obj(object) => object,
+            _ => return Value::Undefined,
+        };
         if self.heap.array_elements(object).is_some() {
             if key_text == "length" {
                 let len = self.heap.array_elements(object).map_or(0, <[Value]>::len);
@@ -158,7 +175,10 @@ impl Vm {
                 }
                 Value::Obj(desc)
             }
-            data => self.data_descriptor(data, true, enumerable, true),
+            data => {
+                let immutable = self.heap.is_immutable(object, key);
+                self.data_descriptor(data, !immutable, enumerable, !immutable)
+            }
         }
     }
 

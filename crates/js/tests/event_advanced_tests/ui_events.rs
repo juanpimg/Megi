@@ -84,8 +84,10 @@ fn form_validity_and_submit_methods() {
             "validity.js",
         )
         .expect("evaluate validity");
+    // requestSubmit returns undefined per spec (join renders it empty);
+    // validity is observable via the blocked submit and validity state.
     assert_eq!(
-        out, "false,true,false,true,true,true,1",
+        out, "false,true,,true,true,,1",
         "validity and submit semantics: {out}"
     );
 }

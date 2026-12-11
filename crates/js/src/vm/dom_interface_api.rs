@@ -56,7 +56,7 @@ pub(super) fn handle_interface_api(
                 .map_or_else(String::new, |value| value.format(&vm.heap));
             html_element_constructor(vm, this_val, &tag, host_state, doc)
         }
-        ID_EVENT_CTOR => super::dom_events::event_constructor(vm, this_val, args),
+        ID_EVENT_CTOR => super::dom_event_ctor::event_constructor(vm, this_val, args, host_state),
         ID_MUTATION_OBSERVER_CTOR => {
             // DOM §4.4.1: the callback must be callable; it is stored per
             // observer object and invoked by the microtask checkpoint.

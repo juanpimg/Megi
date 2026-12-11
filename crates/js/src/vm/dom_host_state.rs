@@ -4,11 +4,40 @@ use std::collections::{HashMap, HashSet};
 #[cfg(feature = "native-vm")]
 use std::sync::{Arc, Mutex};
 
-use megi_core::{Document, NodeId};
+use megi_core::NodeId;
 
 use super::dom_custom_elements::CustomElementDefinition;
 use super::heap::Heap;
 use super::value::{Accessor, FuncId, ObjId, Value};
+
+/// One registered event listener with its DOM §2.7 options. `this_obj`
+/// is set for callback-interface objects (invoked via `handleEvent` with
+/// the object as `this`); `signal_obj`/`signal_id` tag `AbortSignal`
+/// registrations (native signal object and/or prelude signal id).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ListenerEntry {
+    pub func: FuncId,
+    pub capture: bool,
+    pub passive: bool,
+    pub once: bool,
+    pub signal_obj: Option<ObjId>,
+    pub signal_id: Option<u32>,
+    pub this_obj: Option<ObjId>,
+}
+
+impl ListenerEntry {
+    pub(crate) fn new(func: FuncId, capture: bool) -> Self {
+        Self {
+            func,
+            capture,
+            passive: false,
+            once: false,
+            signal_obj: None,
+            signal_id: None,
+            this_obj: None,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ListenerTarget {
@@ -81,8 +110,11 @@ pub struct NativeHostState {
     pub node_proto: ObjId,
     pub local_loaded: bool,
     pub session_loaded: bool,
-    /// (callback, capture) per (target, type); registration order kept.
-    pub listeners: HashMap<(ListenerTarget, String), Vec<(FuncId, bool)>>,
+    /// Registered listeners per (target, type); registration order kept.
+    pub listeners: HashMap<(ListenerTarget, String), Vec<ListenerEntry>>,
+    /// Last listener exception reported during dispatch (isolation sink,
+    /// mirrors the console error entry).
+    pub last_listener_error: Option<String>,
     /// Main-thread `Worker` object listeners: worker object -> (type, callback).
     /// Worker objects are not DOM nodes, so they cannot key `listeners`.
     pub worker_listeners: HashMap<ObjId, Vec<(String, FuncId)>>,
@@ -239,6 +271,7 @@ impl NativeHostState {
             local_loaded: false,
             session_loaded: false,
             listeners: HashMap::new(),
+            last_listener_error: None,
             worker_listeners: HashMap::new(),
             slot_snapshot: Vec::new(),
             custom_elements: Vec::new(),
@@ -439,62 +472,4 @@ pub(super) fn node_from(value: Value, heap: &Heap) -> Option<NodeId> {
     NodeId::from_raw(raw as u32)
 }
 
-pub(super) fn query_selector(doc: &Document, selector: &str) -> Vec<NodeId> {
-    // Full selector engine (compounds, combinators, pseudo-classes) when the
-    // megi-css dependency is available; the simple tag/class/id fallback
-    // covers builds without it.
-    #[cfg(feature = "native-vm")]
-    {
-        megi_css::query::query_selector_all(doc, selector)
-    }
-    #[cfg(not(feature = "native-vm"))]
-    {
-        if let Some(id) = selector.strip_prefix('#') {
-            doc.get_element_by_id(id).into_iter().collect()
-        } else if let Some(class) = selector.strip_prefix('.') {
-            doc.get_elements_by_class_name(class)
-        } else {
-            doc.get_elements_by_tag_name(selector)
-        }
-    }
-}
-
-/// GC roots for JS values held only by the host state (timer/listener
-/// callbacks and their closures, observer registrations, promises).
-pub(super) fn listener_gc_roots(st: &NativeHostState, roots: &mut Vec<Value>) {
-    roots.push(Value::Obj(st.doc_obj));
-    roots.push(Value::Obj(st.global_obj));
-    roots.push(Value::Obj(st.node_proto));
-    if let Some(proto) = st.class_list_proto {
-        roots.push(Value::Obj(proto));
-    }
-    for funcs in st.listeners.values() {
-        roots.extend(funcs.iter().map(|(func, _)| Value::Func(*func)));
-    }
-    for funcs in st.worker_listeners.values() {
-        roots.extend(funcs.iter().map(|(_, func)| Value::Func(*func)));
-    }
-    for &(_, _, _, func) in &st.timers {
-        roots.push(Value::Func(func));
-    }
-    for &(_, func) in &st.raf_timers {
-        roots.push(Value::Func(func));
-    }
-    for (observer, func) in &st.mutation_callbacks {
-        roots.push(Value::Obj(*observer));
-        roots.push(Value::Func(*func));
-    }
-    #[cfg(feature = "native-vm")]
-    for observer in st.intersection_configs.keys() {
-        roots.push(Value::Obj(*observer));
-    }
-    for &(_, promise) in &st.when_defined {
-        roots.push(Value::Obj(promise));
-    }
-    for &(list, _) in &st.class_lists {
-        roots.push(Value::Obj(list));
-    }
-    for reaction in &st.custom_reactions {
-        roots.extend(reaction.args.iter().copied());
-    }
-}
+pub(super) use super::dom_host_query::{listener_gc_roots, query_selector};
