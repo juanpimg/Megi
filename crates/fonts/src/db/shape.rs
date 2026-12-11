@@ -2,6 +2,42 @@
 
 use super::*;
 
+/// Returns the cached `(glyph id, advance units)` for `ch` in `font`, parsing the
+/// face only on the first lookup.
+fn cached_glyph_metric(cache: &mut GlyphMetricCache, font: &Font, ch: char) -> Option<(u16, u16)> {
+    let key = font.glyph_cache_key(ch);
+    if let Some(entry) = cache.get(&key) {
+        return *entry;
+    }
+    let entry = font.ttf_face().ok().and_then(|face| {
+        let gid = face.glyph_index(ch)?;
+        Some((gid.0, face.glyph_hor_advance(gid).unwrap_or(0)))
+    });
+    cache.insert(key, entry);
+    entry
+}
+
+/// Advance and em size of the face's `.notdef` glyph.
+///
+/// Characters that no face covers advance by the primary face's `.notdef` box
+/// (the old measurement path summed glyph id 0 for them), so this must stay
+/// available without re-parsing the face on every word.
+fn cached_notdef_metric(cache: &mut GlyphMetricCache, font: &Font) -> (u16, u16) {
+    // `\0` is a control character, so it never reaches the per-character lookup
+    // and cannot collide with a real text glyph key.
+    let key = font.glyph_cache_key('\0');
+    if let Some(entry) = cache.get(&key) {
+        return (entry.map_or(0, |(_, advance)| advance), font.units_per_em);
+    }
+    let advance = font
+        .ttf_face()
+        .ok()
+        .and_then(|face| face.glyph_hor_advance(ttf_parser::GlyphId(0)))
+        .unwrap_or(0);
+    cache.insert(key, Some((0, advance)));
+    (advance, font.units_per_em)
+}
+
 impl FontDatabase {
     /// Rendering-facing font resolution: an unknown explicit family must fall back to the
     /// bundled default face instead of failing the whole text run (issue #1976). The strict
@@ -200,67 +236,79 @@ impl FontDatabase {
         text: &str,
     ) -> Result<f32, FontError> {
         Font::validate_size(size_px)?;
-        let primary = self.font(families, weight, style, Stretch::Normal)?;
-        let mut chain = self.fallback_chain(families, weight, style, primary);
-        // Parse each face at most once per measurement; the old code re-parsed the raw
-        // sfnt bytes on every glyph lookup (#1899).
-        let mut resolved: HashMap<char, (usize, u16)> = HashMap::new();
+        // Reuse the cached chain whenever possible: its first face is the primary,
+        // so resolving the family list again per word is redundant.
+        let chain = match self.cached_fallback_chain(families, weight, style) {
+            Some(chain) => (*chain).clone(),
+            None => {
+                let primary = self.font(families, weight, style, Stretch::Normal)?;
+                self.fallback_chain(families, weight, style, primary)
+            }
+        };
+        // Cache glyph id and advance per face and character: parsing the sfnt bytes
+        // dominated repeated measurement of unique table-cell words (#1899).
+        let mut cache = self
+            .glyph_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let notdef = cached_notdef_metric(&mut cache, &chain[0]);
+        let mut resolved: HashMap<char, (u16, u16)> = HashMap::new();
+        // Fallback faces found for characters outside the chain. Kept only so a face
+        // repeated across characters is deduplicated exactly as before; its metrics
+        // are the ones the first occurrence resolved.
         let mut extras: Vec<Font> = Vec::new();
-        {
-            let faces: Vec<Option<ttf_parser::Face<'_>>> =
-                chain.iter().map(|font| font.ttf_face().ok()).collect();
-            for ch in text.chars() {
-                if resolved.contains_key(&ch) {
+        for ch in text.chars() {
+            if resolved.contains_key(&ch) {
+                continue;
+            }
+            if ch.is_control() {
+                // Line breaks and other control characters have no visible glyph:
+                // scanning every system font for one cost seconds on real sites (#1899).
+                // Ordinary spaces keep their real advance from the face chain.
+                resolved.insert(ch, notdef);
+                continue;
+            }
+            let mut found = None;
+            for font in &chain {
+                if !font.covers_codepoint(ch) {
                     continue;
                 }
-                if ch.is_control() {
-                    // Line breaks and other control characters have no visible glyph:
-                    // scanning every system font for one cost seconds on real sites (#1899).
-                    // Ordinary spaces keep their real advance from the face chain.
-                    resolved.insert(ch, (0, 0));
-                    continue;
-                }
-                let mut found = None;
-                for (index, face) in faces.iter().enumerate() {
-                    if !chain[index].covers_codepoint(ch) {
-                        continue;
-                    }
-                    if let Some(gid) = face.as_ref().and_then(|face| face.glyph_index(ch)) {
-                        found = Some((index, gid.0));
-                        break;
-                    }
-                }
-                if let Some(hit) = found {
-                    resolved.insert(ch, hit);
-                } else if let Some((font, gid)) =
-                    self.find_fallback_face_for_char(ch, &chain, weight, style)
-                {
-                    let extra = extras.iter().position(|existing| *existing == font);
-                    let position = match extra {
-                        Some(position) => position,
-                        None => {
-                            extras.push(font);
-                            extras.len() - 1
-                        }
-                    };
-                    resolved.insert(ch, (chain.len() + position, gid));
-                } else {
-                    resolved.insert(ch, (0, 0));
+                if let Some((_, advance)) = cached_glyph_metric(&mut cache, font, ch) {
+                    found = Some((advance, font.units_per_em));
+                    break;
                 }
             }
+            if let Some(hit) = found {
+                resolved.insert(ch, hit);
+            } else if let Some((font, gid)) =
+                self.find_fallback_face_for_char(ch, &chain, weight, style)
+            {
+                let advance = cached_glyph_metric(&mut cache, &font, ch)
+                    .map(|(_, advance)| advance)
+                    .or_else(|| {
+                        font.ttf_face()
+                            .ok()
+                            .and_then(|face| face.glyph_hor_advance(ttf_parser::GlyphId(gid)))
+                    })
+                    .unwrap_or(0);
+                let units_per_em = match extras.iter().position(|existing| *existing == font) {
+                    Some(position) => extras[position].units_per_em,
+                    None => {
+                        let units_per_em = font.units_per_em;
+                        extras.push(font);
+                        units_per_em
+                    }
+                };
+                resolved.insert(ch, (advance, units_per_em));
+            } else {
+                resolved.insert(ch, notdef);
+            }
         }
-        chain.extend(extras);
-        let faces: Vec<Option<ttf_parser::Face<'_>>> =
-            chain.iter().map(|font| font.ttf_face().ok()).collect();
+        drop(cache);
         let mut width = 0.0f32;
         for ch in text.chars() {
-            let (index, gid) = resolved[&ch];
-            let advance = faces
-                .get(index)
-                .and_then(|face| face.as_ref())
-                .and_then(|face| face.glyph_hor_advance(ttf_parser::GlyphId(gid)))
-                .unwrap_or(0) as f32;
-            width += advance * (size_px / f32::from(chain[index].units_per_em.max(1)));
+            let (advance, units_per_em) = resolved[&ch];
+            width += advance as f32 * (size_px / f32::from(units_per_em.max(1)));
         }
         Ok(width)
     }

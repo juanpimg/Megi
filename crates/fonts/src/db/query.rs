@@ -11,6 +11,17 @@ type ScoredRangedFace = (i32, fontdb::ID, Arc<[(u32, u32)]>);
 /// Scored `@font-face` candidate that remembers its authored index (tie-break).
 type IndexedScoredRangedFace = (i32, usize, fontdb::ID, Arc<[(u32, u32)]>);
 
+fn fallback_cache_key(families: &[&str], weight: u16, style: FontStyle) -> FallbackChainKey {
+    (
+        families
+            .iter()
+            .map(|family| family.to_ascii_lowercase())
+            .collect(),
+        weight,
+        style_cache_key(style),
+    )
+}
+
 impl FontDatabase {
     /// Resolves a CSS family list that contains an unsatisfied generic against the
     /// shared system database, using only the **named** fallbacks from
@@ -367,6 +378,20 @@ impl FontDatabase {
         None
     }
 
+    /// Returns the cached fallback chain for a family list, when one exists.
+    ///
+    /// The first entry is the resolved primary face, so measurement can skip the
+    /// per-word font query that only feeds the chain (#1899).
+    pub(crate) fn cached_fallback_chain(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+    ) -> Option<Arc<Vec<Font>>> {
+        let key = fallback_cache_key(families, weight, style);
+        self.fallback_cache_lock().get(&key).cloned()
+    }
+
     /// Builds the ordered fallback chain (primary first) for per-glyph fallback.
     pub(crate) fn fallback_chain(
         &self,
@@ -375,14 +400,7 @@ impl FontDatabase {
         style: FontStyle,
         primary: Font,
     ) -> Vec<Font> {
-        let cache_key = (
-            families
-                .iter()
-                .map(|family| family.to_ascii_lowercase())
-                .collect::<Vec<_>>(),
-            weight,
-            style_cache_key(style),
-        );
+        let cache_key = fallback_cache_key(families, weight, style);
         if let Some(cached) = self.fallback_cache_lock().get(&cache_key).cloned() {
             return (*cached).clone();
         }

@@ -240,10 +240,20 @@ pub(crate) fn all_codepoints() -> Arc<[(u32, u32)]> {
 type FallbackChainKey = (Vec<String>, u16, u8);
 type FallbackChainMap = HashMap<FallbackChainKey, Arc<Vec<Font>>>;
 
+/// `(font bytes pointer, face index, char)` → `(glyph id, advance units)`.
+///
+/// `None` records that the face has no glyph for the character, so later
+/// measurements skip it without parsing the face again.
+pub(crate) type GlyphMetricCache = HashMap<(usize, u32, char), Option<(u16, u16)>>;
+
 pub struct FontDatabase {
     db: Database,
     cache: Mutex<HashMap<fontdb::ID, Arc<Vec<u8>>>>,
     fallback_cache: Mutex<FallbackChainMap>,
+    /// Per-face glyph advances. Parsing `ttf_parser::Face` per measured word made
+    /// 5k unique table-cell words cost 168 ms; faces are immutable, so the mapping
+    /// from a character to `(glyph id, advance)` is stable for the database lifetime.
+    glyph_cache: Mutex<GlyphMetricCache>,
     order: Vec<fontdb::ID>,
     /// CSS `@font-face` family aliases (lowercased) → faces registered under that name,
     /// regardless of the families in the font's own `name` table. Each entry keeps the

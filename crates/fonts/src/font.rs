@@ -111,6 +111,12 @@ impl Font {
         self
     }
 
+    /// Stable key for per-face glyph caches while the owning database lives: the
+    /// font bytes allocation plus the face index inside a collection.
+    pub(crate) fn glyph_cache_key(&self, ch: char) -> (usize, u32, char) {
+        (std::sync::Arc::as_ptr(&self.data) as usize, self.index, ch)
+    }
+
     /// Identity of this face inside a fallback chain: the font bytes plus the
     /// `unicode-range` set that selected it.
     ///

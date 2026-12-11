@@ -75,3 +75,64 @@ fn measure_text_is_positive_additive_and_fallback_aware() {
         .expect_err("unknown explicit family must error");
     assert!(matches!(err, FontError::FontNotFound { .. }), "{err:?}");
 }
+
+#[test]
+fn measure_text_glyph_cache_preserves_widths_across_calls_and_databases() {
+    // Keep system fonts out: the `.notdef` assertion below needs a fixed face set.
+    let mut db = fixture_db();
+    db.set_allow_system_fallback(false);
+    let text = "Waffle 0123 - AVfi";
+    let first = db
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, text)
+        .expect("first measurement");
+    let second = db
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, text)
+        .expect("cached measurement");
+    assert_eq!(first.to_bits(), second.to_bits(), "cache hit changes width");
+
+    // A fresh database has an empty glyph cache: the cached result must be
+    // bit-identical to the uncached one.
+    let mut fresh = fixture_db();
+    fresh.set_allow_system_fallback(false);
+    let uncached = fresh
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, text)
+        .expect("uncached measurement");
+    assert_eq!(
+        first.to_bits(),
+        uncached.to_bits(),
+        "glyph cache must not change advances"
+    );
+
+    // Characters that no face covers advance by the primary face's `.notdef`
+    // box (glyph 0), exactly as the single-face measurement does.
+    let font = db
+        .font(
+            &["DejaVu Sans"],
+            400,
+            FontStyle::Normal,
+            fontdb::Stretch::Normal,
+        )
+        .expect("fixture family resolves");
+    let uncovered = "\u{1F1E8}\u{1F1E6}";
+    let db_flag = db
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, uncovered)
+        .expect("flag measurement");
+    let face_flag = font
+        .measure_text(16.0, uncovered)
+        .expect("single-face flag measurement");
+    assert_eq!(
+        db_flag.to_bits(),
+        face_flag.to_bits(),
+        "missing glyphs must keep the .notdef advance"
+    );
+
+    // Different weights resolve to different faces; their cache entries are
+    // keyed per face, so widths must still differ.
+    let bold = db
+        .measure_text(&["DejaVu Sans"], 700, FontStyle::Normal, 16.0, "Waffle")
+        .expect("bold measurement");
+    let regular = db
+        .measure_text(&["DejaVu Sans"], 400, FontStyle::Normal, 16.0, "Waffle")
+        .expect("regular measurement");
+    assert!(bold > regular, "bold {bold} vs regular {regular}");
+}
