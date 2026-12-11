@@ -5679,12 +5679,12 @@ crates/render/src/pipeline/output.rs	268	src	F2	opencode-agent	2026-12-02	covere
 crates/render/src/pipeline/preload.rs	335	src	F2	opencode-agent	2026-12-10	covered		
 crates/render/src/pipeline/raster_stage.rs	62	src	F2	opencode	2026-12-03	covered	#2495,perf-round	
 crates/render/src/pipeline/resources.rs	439	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/script.rs	471	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/script.rs	476	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/script_pre.rs	163	src	F2	opencode-agent	2026-12-11	covered		
 crates/render/src/pipeline/script_timeline.rs	81	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
 crates/render/src/pipeline/state.rs	443	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/state_stylesheet_text.rs	77	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/src/pipeline/styles.rs	478	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/render/src/pipeline/styles.rs	479	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/stylesheet_signature.rs	78	src	F2	lead	2026-12-02	covered		reviewed
 crates/render/src/pipeline/svg.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/src/pipeline/url.rs	466	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5828,7 +5828,7 @@ crates/render/tests/pipeline_tests/limits.rs	105	test	F1	opencode-agent	2026-12-
 crates/render/tests/pipeline_tests/main.rs	11	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/output.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/urls.rs	75	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/preload_tests.rs	221	test	F1	opencode-agent	2026-12-10	covered		
+crates/render/tests/preload_tests.rs	222	test	F1	opencode-agent	2026-12-10	covered		
 crates/render/tests/pseudo_elements_tests.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/referrer_policy_tests.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/render_cache.rs	48	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
