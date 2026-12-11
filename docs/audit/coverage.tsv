@@ -4789,7 +4789,7 @@ crates/js/src/vm/parser_primary.rs	247	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/preludes/media_prelude.js	551	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
 crates/js/src/vm/preludes/mse_prelude.js	676	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
 crates/js/src/vm/preludes/prelude_a.js	596	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
-crates/js/src/vm/preludes/prelude_b.js	1578	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
+crates/js/src/vm/preludes/prelude_b.js	1578	src	F2	opencode-agent	2026-12-11	covered	read changed Blob stub region 2026-12-11	
 crates/js/src/vm/slotchange.rs	100	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/token.rs	194	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/typed_data.rs	147	src	F2	opencode-agent	2026-12-10	covered		
