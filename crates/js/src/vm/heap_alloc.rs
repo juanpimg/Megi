@@ -3,7 +3,8 @@
 
 use super::bytecode::Chunk;
 use super::heap::Heap;
-use super::value::{Accessor, AccessorId, ChunkId, FuncId, ObjId, Value};
+use super::typed_data::{TypedElem, typed_get, typed_set};
+use super::value::{Accessor, AccessorId, ChunkId, FuncId, ObjId, StrId, Value};
 
 impl Heap {
     pub fn alloc_accessor(&mut self, accessor: Accessor) -> AccessorId {
@@ -141,5 +142,83 @@ impl Heap {
                     .is_some_and(Option::is_some)
         });
         reclaimed
+    }
+    /// Reads an array element or stringified object property by index `Value`.
+    #[must_use]
+    /// Maps well-known Symbols to stable internal string keys.
+    pub(crate) fn index_key(&mut self, idx: Value) -> StrId {
+        if let Value::Obj(id) = idx
+            && self.find_prop_name(id, "__megiSymbolToPrimitive").is_some()
+        {
+            return self.intern("__megiToPrimitive");
+        }
+        if let Value::Obj(id) = idx
+            && self.find_prop_name(id, "__megiSymbolIterator").is_some()
+        {
+            return self.intern("__megiIterator");
+        }
+        if let Value::Obj(id) = idx
+            && self
+                .find_prop_name(id, "__megiSymbolAsyncIterator")
+                .is_some()
+        {
+            return self.intern("__megiAsyncIterator");
+        }
+        if let Value::Obj(symbol) = idx
+            && self.find_prop_name(symbol, "__megiSymbol").is_some()
+        {
+            // ES2020 §6.1.5: symbol keys are never string enumerable keys.
+            return self.intern(&format!("\u{0}symbol:{}", symbol.0));
+        }
+        let text = idx.format(self);
+        self.intern(&text)
+    }
+
+    pub fn get_index(&mut self, id: ObjId, idx: Value) -> Value {
+        if let Value::Int(i) = idx
+            && i >= 0
+            && let Some(obj) = self.object(id)
+        {
+            if let Some(elems) = &obj.array_elements {
+                return elems.get(i as usize).copied().unwrap_or(Value::Undefined);
+            } else if let Some((_, _, window)) = self.typed_window(id) {
+                return match typed_get(window, obj.bytes_kind, i as usize) {
+                    Some(TypedElem::Int(n)) => Value::Int(n),
+                    Some(TypedElem::Float(f)) => Value::from_f64(f),
+                    None => Value::Undefined,
+                };
+            }
+        }
+        let key = self.index_key(idx);
+        self.get_prop(id, key).map_or(Value::Undefined, |(v, _)| v)
+    }
+
+    /// Writes an array element or property by index `Value`.
+    pub fn set_index(&mut self, id: ObjId, idx: Value, val: Value) {
+        if let Value::Int(i) = idx
+            && i >= 0
+        {
+            let num = val.to_f64(self);
+            // Byte-backed writes go through the resolved window so views
+            // write into their shared root storage.
+            if let Some(kind) = self.object(id).map(|o| o.bytes_kind)
+                && let Some((_, _, window)) = self.typed_window_mut(id)
+            {
+                typed_set(window, kind, i as usize, num);
+                return;
+            }
+            if let Some(obj) = self.object_mut(id)
+                && let Some(elems) = &mut obj.array_elements
+            {
+                let pos = i as usize;
+                if pos >= elems.len() {
+                    elems.resize(pos + 1, Value::Undefined);
+                }
+                elems[pos] = val;
+                return;
+            }
+        }
+        let key = self.index_key(idx);
+        self.set_prop(id, key, val);
     }
 }

@@ -164,9 +164,10 @@ pub(super) fn handle_unmap_destroy(
                 .map(|&(view, _, off, len)| (view, off, len))
                 .collect();
             for (view, offset, len) in links {
-                let Some(bytes) = vm.heap.object(view).and_then(|o| o.bytes.clone()) else {
+                let Some((_, _, window)) = vm.heap.typed_window(view) else {
                     continue;
                 };
+                let bytes = window.to_vec();
                 if let Some(obj) = vm.heap.object_mut(ab)
                     && let Some(ab_bytes) = &mut obj.bytes
                 {

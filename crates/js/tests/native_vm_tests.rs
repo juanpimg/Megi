@@ -1690,6 +1690,30 @@ fn regexp_builtin_subset() {
 }
 
 #[test]
+fn regexp_matches_code_units_without_u_flag() {
+    // ECMA-262 §22.2: without the `u` flag a pattern matches UTF-16 code
+    // units (`.` consumes one unit, a quantifier binds to the preceding
+    // unit, indices count units); with `u` it matches code points.
+    let mut vm = Vm::new();
+    let result = vm
+        .eval(
+            r#"
+            [
+                /^.$/.test("𝄞"),
+                /^.$/u.test("𝄞"),
+                /^𝄞*$/.test(""),
+                /^𝄞*$/u.test(""),
+                /./.exec("𝄞")[0].length,
+                RegExp("b").exec("a𝄞b").index,
+                "𝄞".match(/./u)[0].length,
+            ].join(",");
+            "#,
+        )
+        .expect("regexp code units");
+    assert_eq!(result.format(&vm.heap), "false,true,false,true,1,3,2");
+}
+
+#[test]
 fn promise_all_builtin() {
     let mut vm = Vm::new();
     let result = vm

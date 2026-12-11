@@ -67,7 +67,8 @@ pub(super) fn typed_array_builtin(
             };
             construct_typed(kind, args, heap)
         }
-        215 | 216 => slice_typed(this_val, args, heap),
+        215 => slice_typed(this_val, args, heap, true),
+        216 => slice_typed(this_val, args, heap, false),
         217 => {
             set_from_source(this_val, args, heap);
             Value::Undefined
@@ -78,102 +79,105 @@ pub(super) fn typed_array_builtin(
 
 fn construct_typed(kind: u8, args: &[Value], heap: &mut Heap) -> Value {
     let stride = elem_size(kind);
+    // Fresh zero-filled TypedArray of `count` elements over its own buffer.
+    let fresh = |heap: &mut Heap, count: usize| -> ObjId {
+        let root = heap.alloc_bytes(vec![0_u8; count * stride], KIND_ARRAY_BUFFER);
+        heap.alloc_typed_view(root, 0, count * stride, kind)
+    };
     match args.first().copied() {
         Some(Value::Obj(oid)) => {
-            if let Some(raw_bytes) = heap.object(oid).and_then(|o| o.bytes.clone()) {
+            let src_kind = heap.object(oid).map_or(KIND_ARRAY_BUFFER, |o| o.bytes_kind);
+            if src_kind == KIND_ARRAY_BUFFER && heap.is_byte_backed(oid) {
                 // View construction `new Uint8Array(buffer, offset, length)`:
-                // slice the requested window out of the source bytes.
-                let mut byte_offset = 0_usize;
-                let src_bytes: Vec<u8> = if args.len() > 1 {
-                    let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
-                    byte_offset = offset;
-                    let len = args
-                        .get(2)
-                        .map_or(raw_bytes.len().saturating_sub(offset), |v| {
-                            v.to_i32(heap).max(0) as usize
-                        });
-                    raw_bytes
-                        .get(offset..offset.saturating_add(len).min(raw_bytes.len()))
-                        .unwrap_or(&[])
-                        .to_vec()
-                } else {
-                    raw_bytes
-                };
-                let src_kind = heap.object(oid).map_or(KIND_ARRAY_BUFFER, |o| o.bytes_kind);
-                if src_kind == KIND_ARRAY_BUFFER {
-                    let aligned = (src_bytes.len() / stride) * stride;
-                    let view = heap.alloc_bytes(src_bytes[..aligned].to_vec(), kind);
-                    heap.views.push((view, oid, byte_offset, aligned));
-                    return Value::Obj(view);
-                }
-                let src_len = src_bytes.len() / elem_size(src_kind);
-                let mut dst = heap.alloc_bytes(vec![0_u8; src_len * stride], kind);
-                let vals: Vec<f64> = (0..src_len)
-                    .filter_map(|i| typed_get(&src_bytes, src_kind, i).map(|e| e.as_f64()))
-                    .collect();
-                if let Some(obj) = heap.object_mut(dst) {
-                    let okind = obj.bytes_kind;
-                    if let Some(b) = &mut obj.bytes {
-                        for (i, n) in vals.into_iter().enumerate() {
-                            typed_set(b, okind, i, n);
-                        }
-                    }
-                } else {
-                    dst = heap.alloc_bytes(Vec::new(), kind);
-                }
-                Value::Obj(dst)
-            } else if let Some(elems) = heap.array_elements(oid).map(<[Value]>::to_vec) {
-                let nums: Vec<f64> = elems.iter().map(|v| v.to_f64(heap)).collect();
-                let oid_out = heap.alloc_bytes(vec![0_u8; nums.len() * stride], kind);
-                if let Some(obj) = heap.object_mut(oid_out) {
-                    let okind = obj.bytes_kind;
-                    if let Some(b) = &mut obj.bytes {
-                        for (i, n) in nums.into_iter().enumerate() {
-                            typed_set(b, okind, i, n);
-                        }
-                    }
-                }
-                Value::Obj(oid_out)
-            } else {
-                Value::Obj(heap.alloc_bytes(Vec::new(), kind))
+                // a view over the buffer's storage, shared both ways
+                // (ECMA-262 §23.2.2).
+                let buffer_len = heap.byte_view(oid).map_or(0, |(_, _, len)| len);
+                let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
+                let elems = args.get(2).map_or_else(
+                    || buffer_len.saturating_sub(offset) / stride,
+                    |v| v.to_i32(heap).max(0) as usize,
+                );
+                let byte_offset = offset.min(buffer_len);
+                let byte_len = (elems * stride).min(buffer_len - byte_offset);
+                return Value::Obj(heap.alloc_typed_view(oid, byte_offset, byte_len, kind));
             }
+            if let Some((_, _, window)) = heap.typed_window(oid) {
+                // TypedArray source: elementwise copy with kind conversion.
+                let vals: Vec<f64> = (0..window.len() / elem_size(src_kind))
+                    .filter_map(|i| typed_get(window, src_kind, i).map(|e| e.as_f64()))
+                    .collect();
+                let dst = fresh(heap, vals.len());
+                if let Some((_, _, dst_window)) = heap.typed_window_mut(dst) {
+                    for (i, n) in vals.into_iter().enumerate() {
+                        typed_set(dst_window, kind, i, n);
+                    }
+                }
+                return Value::Obj(dst);
+            }
+            if let Some(elems) = heap.array_elements(oid).map(<[Value]>::to_vec) {
+                let nums: Vec<f64> = elems.iter().map(|v| v.to_f64(heap)).collect();
+                let dst = fresh(heap, nums.len());
+                if let Some((_, _, dst_window)) = heap.typed_window_mut(dst) {
+                    for (i, n) in nums.into_iter().enumerate() {
+                        typed_set(dst_window, kind, i, n);
+                    }
+                }
+                return Value::Obj(dst);
+            }
+            Value::Obj(fresh(heap, 0))
         }
         other => {
             let count = other
                 .map_or(0, |v| v.to_i32(heap).max(0) as usize)
                 .min(4 * 1024 * 1024);
-            Value::Obj(heap.alloc_bytes(vec![0_u8; count * stride], kind))
+            Value::Obj(fresh(heap, count))
         }
     }
 }
 
-fn slice_typed(this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
+fn slice_typed(this_val: Value, args: &[Value], heap: &mut Heap, shared: bool) -> Value {
     let Value::Obj(oid) = this_val else {
         return Value::Undefined;
     };
-    let Some((kind, len)) = heap.object(oid).and_then(|o| {
-        let b = o.bytes.as_ref()?;
-        Some((o.bytes_kind, b.len() / elem_size(o.bytes_kind)))
-    }) else {
+    let Some(kind) = heap.object(oid).map(|o| o.bytes_kind) else {
         return Value::Undefined;
     };
-    let norm = |raw: i32| -> usize {
+    let stride = elem_size(kind);
+    let norm = |len: usize, raw: i32| -> usize {
         if raw < 0 {
             (len as isize + raw as isize).max(0) as usize
         } else {
             (raw as usize).min(len)
         }
     };
-    let start = args.first().map_or(0, |v| norm(v.to_i32(heap)));
-    let end = args.get(1).map_or(len, |v| norm(v.to_i32(heap))).max(start);
-    let stride = elem_size(kind);
-    let sliced = heap
-        .object(oid)
-        .and_then(|o| o.bytes.as_ref())
-        .and_then(|b| b.get(start * stride..end * stride))
-        .unwrap_or(&[])
-        .to_vec();
-    Value::Obj(heap.alloc_bytes(sliced, kind))
+    if shared {
+        // `subarray` (ECMA-262 §23.2.3.24): a view over the same buffer.
+        let Some((root, offset, window_len)) = heap.byte_view(oid) else {
+            return Value::Undefined;
+        };
+        let len = window_len / stride;
+        let start = args.first().map_or(0, |v| norm(len, v.to_i32(heap)));
+        let end = args
+            .get(1)
+            .map_or(len, |v| norm(len, v.to_i32(heap)))
+            .max(start);
+        let view =
+            heap.alloc_typed_view(root, offset + start * stride, (end - start) * stride, kind);
+        return Value::Obj(view);
+    }
+    // `slice` (ECMA-262 §23.2.3.22): an independent copy.
+    let Some((_, _, window)) = heap.typed_window(oid) else {
+        return Value::Undefined;
+    };
+    let len = window.len() / stride;
+    let start = args.first().map_or(0, |v| norm(len, v.to_i32(heap)));
+    let end = args
+        .get(1)
+        .map_or(len, |v| norm(len, v.to_i32(heap)))
+        .max(start);
+    let sliced: Vec<u8> = window[start * stride..end * stride].to_vec();
+    let root = heap.alloc_bytes(sliced.clone(), KIND_ARRAY_BUFFER);
+    Value::Obj(heap.alloc_typed_view(root, 0, sliced.len(), kind))
 }
 
 fn set_from_source(this_val: Value, args: &[Value], heap: &mut Heap) {
@@ -184,25 +188,25 @@ fn set_from_source(this_val: Value, args: &[Value], heap: &mut Heap) {
         return;
     };
     let offset = args.get(1).map_or(0, |v| v.to_i32(heap).max(0) as usize);
+    let src_kind = heap
+        .object(src_id)
+        .map_or(KIND_ARRAY_BUFFER, |o| o.bytes_kind);
     let nums: Vec<f64> = if let Some(elems) = heap.array_elements(src_id) {
         elems.iter().map(|v| v.to_f64(heap)).collect()
-    } else if let Some((src_bytes, src_kind)) = heap
-        .object(src_id)
-        .and_then(|o| o.bytes.clone().map(|b| (b, o.bytes_kind)))
-    {
-        let len = src_bytes.len() / elem_size(src_kind);
+    } else if let Some((_, _, window)) = heap.typed_window(src_id) {
+        let len = window.len() / elem_size(src_kind);
         (0..len)
-            .filter_map(|i| typed_get(&src_bytes, src_kind, i).map(|e| e.as_f64()))
+            .filter_map(|i| typed_get(window, src_kind, i).map(|e| e.as_f64()))
             .collect()
     } else {
         Vec::new()
     };
-    if let Some(dst) = heap.object_mut(dst_id) {
-        let dkind = dst.bytes_kind;
-        if let Some(b) = &mut dst.bytes {
-            for (i, n) in nums.into_iter().enumerate() {
-                typed_set(b, dkind, offset + i, n);
-            }
+    // Writes go through the resolved window so views update shared storage.
+    if let Some(kind) = heap.object(dst_id).map(|o| o.bytes_kind)
+        && let Some((_, _, window)) = heap.typed_window_mut(dst_id)
+    {
+        for (i, n) in nums.into_iter().enumerate() {
+            typed_set(window, kind, offset + i, n);
         }
     }
 }

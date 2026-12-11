@@ -39,9 +39,11 @@ pub(super) const fn elem_size(kind: u8) -> usize {
     }
 }
 
-/// Returns `byteLength` or `length` for a binary buffer backing store.
+/// Returns `byteLength`, `length`, or `byteOffset` for a resolved byte
+/// window. `byte_offset` is the view's offset within its root ArrayBuffer
+/// (0 for owned storage).
 #[must_use]
-pub(super) fn typed_prop(bytes: &[u8], kind: u8, name: &str) -> Option<i32> {
+pub(super) fn typed_prop(bytes: &[u8], kind: u8, name: &str, byte_offset: i32) -> Option<i32> {
     if name == "byteLength" {
         return Some(bytes.len() as i32);
     }
@@ -49,9 +51,7 @@ pub(super) fn typed_prop(bytes: &[u8], kind: u8, name: &str) -> Option<i32> {
         return Some((bytes.len() / elem_size(kind)) as i32);
     }
     if name == "byteOffset" && kind != KIND_ARRAY_BUFFER {
-        // This VM stores each typed array as an independent byte copy, so
-        // every view starts at offset 0 of its own backing store.
-        return Some(0);
+        return Some(byte_offset);
     }
     None
 }

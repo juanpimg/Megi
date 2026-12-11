@@ -154,10 +154,8 @@ impl Vm {
         // instanceof answers from the tag instead of a prototype chain.
         if let (Value::Obj(object), Value::NativeFunc(ctor_id)) = (lhs_value, rhs_value)
             && ((210..=214).contains(&ctor_id) || (724..=727).contains(&ctor_id))
-            && let Some(kind) = self
-                .heap
-                .object(object)
-                .and_then(|o| o.bytes.as_ref().map(|_| o.bytes_kind))
+            && self.heap.is_byte_backed(object)
+            && let Some(kind) = self.heap.object(object).map(|o| o.bytes_kind)
         {
             let matches = match ctor_id {
                 210 => kind == super::typed_data::KIND_ARRAY_BUFFER,

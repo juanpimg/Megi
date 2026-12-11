@@ -55,6 +55,43 @@ fn typed_array_int32_reads_and_writes_correctly() {
 }
 
 #[test]
+fn subarray_shares_storage_with_parent() {
+    // ECMA-262 §23.2.3.24 (TypedArray.prototype.subarray): the result is a
+    // view over the same ArrayBuffer; writes through either alias are
+    // visible in the other. `slice` (§23.2.3.22) copies instead.
+    let mut vm = Vm::new();
+    let res = vm
+        .eval(
+            r#"
+            let parent = new Uint8Array([10, 20, 30, 40]);
+            let sub = parent.subarray(1, 3);
+            sub[0] = 99;
+            let via_child = parent[1];
+            parent[2] = 77;
+            let via_parent = sub[1];
+            let nested = sub.subarray(1);
+            nested[0] = 55;
+            let via_nested = sub[1] + ":" + parent[2];
+            let copied = parent.slice(1, 3);
+            copied[0] = 1;
+            let slice_isolated = parent[1];
+            let buf = new ArrayBuffer(4);
+            let view = new Uint8Array(buf, 2, 2);
+            view[0] = 42;
+            let buf_view = new Uint8Array(buf);
+            let via_buffer = buf_view[2];
+            [
+                via_child, via_parent, via_nested, slice_isolated,
+                sub.buffer === parent.buffer, sub.byteOffset, view.byteOffset,
+                sub.length, parent.length, via_buffer,
+            ].join(",");
+            "#,
+        )
+        .expect("subarray sharing");
+    assert_eq!(res.format(&vm.heap), "99,77,55:55,99,true,1,2,2,4,42");
+}
+
+#[test]
 fn dom_runtime_web_apis_storage_location_base64_classlist_style_and_write() {
     let doc = megi_html::parse_document(
         "<html><body><div id='card' class='a b'>hi</div></body></html>",
