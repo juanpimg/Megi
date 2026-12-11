@@ -4631,7 +4631,7 @@ crates/js-native/tests/global_object_tests.rs	37	test	F1	opencode-agent	2026-12-
 crates/js-native/tests/host_bridge_tests.rs	126	test	F1	opencode-agent	2026-12-10	covered		
 crates/js-native/tests/host_tests.rs	123	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js-native/tests/module_tests.rs	44	test	F1	lead	2026-12-03	covered	-	reviewed by lead
-crates/js-native/tests/prelude_parse_tests.rs	127	test	F1	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/prelude_parse_tests.rs	118	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/tests/promise_tests.rs	39	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/tests/prototype_builtins_tests.rs	161	test	F1	opencode-agent	2026-12-10	covered		
 crates/js-native/tests/stdlib_tests.rs	163	test	F1	opencode-agent	2026-12-10	covered		
