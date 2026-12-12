@@ -16,26 +16,29 @@ pub(crate) type GlyphMetricCache = HashMap<(usize, u32, char), Option<(u16, u16)
 ///
 /// The comparison is allocation-free; the general fallback cache key lowercases
 /// and allocates every family name, which dominated unique-word measurement.
-pub(super) fn last_chain_match(
-    database: &FontDatabase,
-    families: &[&str],
-    weight: u16,
-    style: FontStyle,
-) -> Option<Arc<Vec<Font>>> {
-    let last = database
-        .last_chain
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    let entry = last.as_ref()?;
-    if entry.weight != weight || entry.style != style || entry.families.len() != families.len() {
-        return None;
+impl FontDatabase {
+    pub(super) fn last_chain_match(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+    ) -> Option<Arc<Vec<Font>>> {
+        let last = self
+            .last_chain
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let entry = last.as_ref()?;
+        if entry.weight != weight || entry.style != style || entry.families.len() != families.len()
+        {
+            return None;
+        }
+        entry
+            .families
+            .iter()
+            .zip(families)
+            .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
+            .then(|| Arc::clone(&entry.chain))
     }
-    entry
-        .families
-        .iter()
-        .zip(families)
-        .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
-        .then(|| Arc::clone(&entry.chain))
 }
 /// Returns the cached `(glyph id, advance units)` for `ch` in `font`, parsing the
 /// face only on the first lookup.
