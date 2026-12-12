@@ -4165,7 +4165,7 @@ crates/css/src/parser/rules.rs	119	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/css/src/properties.rs	160	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/calc.rs	262	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk1.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk1.rs	472	src	F2	opencode-agent	2026-12-12	covered	#2520-audit-debt	shares_allocation_with identity accessor added; struct reviewed
 crates/css/src/properties/computed/chunk2.rs	395	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk3.rs	524	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk4.rs	322	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5007,7 +5007,7 @@ crates/layout/src/text_cache.rs	66	src	F2	opencode-agent	2026-12-12	covered	#251
 crates/layout/src/tree_builder.rs	98	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/tree_builder/box_for_node.rs	462	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/tree_builder/broken_image.rs	37	src	F2	opencode-agent	2026-12-03	covered	broken image helpers under the 500-line cap	reviewed
-crates/layout/src/tree_builder/cache.rs	145	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/tree_builder/cache.rs	170	src	F2	opencode-agent	2026-12-12	covered	#2520-audit-debt	identity short-circuit in intern/anonymous_for + sharing test; read in full
 crates/layout/src/tree_builder/contents.rs	94	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/element_boxes.rs	225	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/fixups.rs	308	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
