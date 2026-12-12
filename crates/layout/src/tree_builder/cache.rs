@@ -35,7 +35,11 @@ impl StyleCache {
         };
         if let Some(bucket) = self.buckets.get(&key) {
             for candidate in bucket {
-                if candidate.as_ref() == style {
+                // Exact identity shortcut: cascade-shared styles arrive as
+                // clones of one allocation, so ptr equality proves value
+                // equality without the deep comparison (which the
+                // fingerprint alone cannot replace — it is partial).
+                if candidate.shares_allocation_with(style) || candidate.as_ref() == style {
                     return Arc::clone(candidate);
                 }
             }
@@ -59,7 +63,7 @@ impl StyleCache {
         };
         if let Some(bucket) = self.anonymous.get(&key) {
             for entry in bucket {
-                if entry.parent.as_ref() == parent.as_ref() {
+                if Arc::ptr_eq(&entry.parent, parent) || entry.parent.as_ref() == parent.as_ref() {
                     return Arc::clone(&entry.derived);
                 }
             }
@@ -141,5 +145,26 @@ mod style_cache_tests {
             Arc::ptr_eq(&derived_a, &derived_b),
             "equally-styled parents must share the derived anonymous style (#1156)"
         );
+    }
+
+    #[test]
+    fn shared_allocation_short_circuits_but_mutation_unshares() {
+        let a = megi_css::ComputedStyle::initial();
+        let b = a.clone();
+        assert!(a.shares_allocation_with(&b), "a clone shares the inner Arc");
+
+        // DerefMut goes through Arc::make_mut: mutating one clone clones
+        // the payload first, so sharing (and thus the identity shortcut)
+        // can never equate styles whose values have diverged.
+        let mut c = a.clone();
+        c.display = Display::None;
+        assert!(!a.shares_allocation_with(&c));
+        assert_ne!(a.display, c.display);
+
+        // Distinct allocations with equal values do not share; they still
+        // compare equal by value, which is the fallback intern path.
+        let d = megi_css::ComputedStyle::initial();
+        assert!(!a.shares_allocation_with(&d));
+        assert_eq!(a, d);
     }
 }
