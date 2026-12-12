@@ -198,40 +198,14 @@ impl DomRuntime {
                this.message = message ? String(message) : ''; \
                this.name = name ? String(name) : 'Error'; }; } } catch (e) {}",
         );
-        // Media element + MSE surfaces (media_prelude defines the element
-        // prototypes over the __megi_media_* hooks; mse_prelude patches
-        // duration/readyState/play for MediaSource-attached elements).
-        for prelude in [MEDIA_PRELUDE, MSE_PRELUDE] {
-            let wrapped = format!("try {{\n{prelude}\n}} catch (e) {{}}");
-            let _ = vm.eval(&wrapped);
-        }
-        // Wire the native <video>/<audio> tag prototypes into the prelude
-        // interface chains so wrappers satisfy instanceof checks and see
-        // HTMLMediaElement methods (wrapper -> tag proto -> HTMLVideo-
-        // Element.prototype -> HTMLMediaElement.prototype -> HTMLElement).
-        for (tag, ctor_name) in [("video", "HTMLVideoElement"), ("audio", "HTMLAudioElement")] {
-            let ctor_key = vm.heap.intern(ctor_name);
-            let ctor_proto = match vm.heap.get_prop(vm.global_obj, ctor_key) {
-                Some((Value::Func(fid), _)) => vm
-                    .heap
-                    .function(fid)
-                    .and_then(|function| function.prototype),
-                Some((Value::Obj(object), _)) => vm
-                    .heap
-                    .find_prop_name(object, "prototype")
-                    .and_then(|value| match value {
-                        Value::Obj(id) => Some(id),
-                        _ => None,
-                    }),
-                _ => None,
-            };
-            if let (Some(proto), Some(tag_proto)) = (
-                ctor_proto,
-                super::dom_interfaces::tag_prototype(&mut vm.heap, node_proto, tag),
-            ) {
-                vm.heap.set_proto(tag_proto, proto);
-            }
-        }
+        // Media element + MSE surfaces, lazy: each prelude is a function
+        // body behind `__megiInstallMedia`/`__megiInstallMse` (accessors on
+        // their globals and on the host objects they patch), so pages with
+        // no media skip their parse entirely. The installers wire the
+        // <video>/<audio> tag prototypes from JS once the media body runs.
+        let _ = vm.eval(&format!(
+            "try {{\n{MEDIA_PRELUDE}\n{MSE_PRELUDE}\n}} catch (e) {{}}"
+        ));
         // Prelude installation parses above must not pollute the embedder-
         // visible script-cache accounting (parses/hits/len start at the
         // first user script).

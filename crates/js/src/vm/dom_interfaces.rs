@@ -94,6 +94,9 @@ pub(super) fn install_interfaces(
     heap.set_prop(tag_protos, slot_key, Value::Obj(slot));
     let map_key = heap.intern("__megiTagProtos");
     heap.set_prop(node_proto, map_key, Value::Obj(tag_protos));
+    // Mirror on the global object: the lazy media installer wires the
+    // <video>/<audio> tag prototypes from JS once the media prelude runs.
+    heap.set_prop(global_obj, map_key, Value::Obj(tag_protos));
 
     // Slotable mixin: `assignedSlot` lives on Element and Text, not on Node.
     install_accessor(heap, element, "assignedSlot", Some(455), None);

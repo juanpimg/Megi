@@ -1,5 +1,35 @@
+var __megiMseInstalled = false;
+function __megiInstallMse() {
+  if (__megiMseInstalled) { return; }
+  __megiMseInstalled = true;
+  var names = ["MediaSource", "SourceBuffer", "SourceBufferList"];
+  for (var i = 0; i < names.length; i++) { delete window[names[i]]; }
+  __megiMseBody(window);
+}
+function __megiMseAccessor(name) {
+  return {
+    get: function () { __megiInstallMse(); return window[name]; },
+    set: function (v) { __megiInstallMse(); window[name] = v; }
+  };
+}
+(function () {
+  var names = ["MediaSource", "SourceBuffer", "SourceBufferList"];
+  for (var i = 0; i < names.length; i++) {
+    var d = __megiMseAccessor(names[i]);
+    Object.defineProperty(window, names[i], { get: d.get, set: d.set, configurable: true, enumerable: true });
+  }
+  if (typeof URL === "function") {
+    ["createObjectURL", "revokeObjectURL"].forEach(function (p) {
+      Object.defineProperty(URL, p, {
+        get: function () { __megiInstallMse(); return URL[p]; },
+        set: function (v) { __megiInstallMse(); URL[p] = v; },
+        configurable: true, enumerable: true
+      });
+    });
+  }
+})();
 // YT-2: W3C Media Source Extensions (MediaSource, SourceBuffer, SourceBufferList, ObjectURL link).
-(function (global) {
+function __megiMseBody(global) {
   'use strict';
 
   var mseUrlRegistry = typeof Map === 'function' ? new Map() : null;
@@ -673,4 +703,4 @@
   global.MediaSource = MediaSource;
   global.SourceBuffer = SourceBuffer;
   global.SourceBufferList = SourceBufferList;
-})(globalThis);
+}
