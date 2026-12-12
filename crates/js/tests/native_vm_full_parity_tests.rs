@@ -209,10 +209,7 @@ fn host_providers_cssom_layout_viewport_media_storage_nav_and_cookies() {
             .unwrap(),
         "201|{\"answer\":99}"
     );
-    assert_eq!(
-        out,
-        "rgb(1, 2, 3)|320|320|1440|true|seed|a=1|b=2|"
-    );
+    assert_eq!(out, "rgb(1, 2, 3)|320|320|1440|true|seed|a=1|b=2|");
     assert_eq!(
         saved.lock().unwrap().as_slice(),
         [("token".into(), "next".into())]
