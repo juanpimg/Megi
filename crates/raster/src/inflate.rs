@@ -12,7 +12,7 @@
 //! decompresses with CPython's battle-tested `zlib`; this decoder gives the Rust
 //! test suite a dependency-free roundtrip oracle.
 
-use crate::png::adler32;
+use crate::deflate::adler32;
 
 /// Maximum decoded output accepted by [`inflate_zlib`], to bound allocations
 /// when decoding hostile input in tests (64 MiB).

@@ -27,6 +27,42 @@ mod tests;
 pub(crate) use lz77::*;
 pub(crate) use tables::*;
 
+/// Computes the Adler-32 checksum of `bytes` (RFC 1950 §9).
+///
+/// Lives here rather than in `png` so the deflate compressor does not
+/// depend on the PNG module (which depends on deflate for its IDAT
+/// stream): the cycle is broken at this one pure-function edge.
+pub fn adler32(bytes: &[u8]) -> u32 {
+    const MOD: u32 = 65_521;
+    const CHUNK: usize = 5_552;
+    let mut a = 1u32;
+    let mut b = 0u32;
+    for chunk in bytes.chunks(CHUNK) {
+        let mut tail = chunk;
+        while tail.len() >= 8 {
+            // b += 8*a + 8*b0 + 7*b1 + ... + 1*b7  (adler recurrence over 8
+            // bytes); computed in u64 then reduced per chunk as before.
+            let block: &[u8; 8] = tail[..8].try_into().expect("slice of 8");
+            let sum: u32 = block.iter().map(|&byte| u32::from(byte)).sum();
+            let weighted: u32 = block
+                .iter()
+                .enumerate()
+                .map(|(index, &byte)| (8 - index as u32) * u32::from(byte))
+                .sum();
+            b += 8 * a + weighted;
+            a += sum;
+            tail = &tail[8..];
+        }
+        for &byte in tail {
+            a += u32::from(byte);
+            b += a;
+        }
+        a %= MOD;
+        b %= MOD;
+    }
+    (b << 16) | a
+}
+
 /// Compresses `data` into a zlib stream (RFC 1950) with a fixed-Huffman
 /// DEFLATE payload.
 ///
@@ -35,7 +71,7 @@ pub fn zlib_compress(data: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(data.len() / 4 + 64);
     out.extend_from_slice(&[0x78, 0x01]);
     out.extend_from_slice(&deflate_fixed(data));
-    out.extend_from_slice(&crate::png::adler32(data).to_be_bytes());
+    out.extend_from_slice(&adler32(data).to_be_bytes());
     out
 }
 
@@ -50,7 +86,7 @@ pub fn zlib_compress_runs(data: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(data.len() / 2 + 64);
     out.extend_from_slice(&[0x78, 0x01]);
     out.extend_from_slice(&deflate_runs(data));
-    out.extend_from_slice(&crate::png::adler32(data).to_be_bytes());
+    out.extend_from_slice(&adler32(data).to_be_bytes());
     out
 }
 

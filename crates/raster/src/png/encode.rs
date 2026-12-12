@@ -82,38 +82,6 @@ pub fn crc32(bytes: &[u8]) -> u32 {
     crc32_update(0xFFFF_FFFF, bytes) ^ 0xFFFF_FFFF
 }
 
-/// Computes the Adler-32 checksum of `bytes` (RFC 1950 §9).
-pub fn adler32(bytes: &[u8]) -> u32 {
-    const MOD: u32 = 65_521;
-    const CHUNK: usize = 5_552;
-    let mut a = 1u32;
-    let mut b = 0u32;
-    for chunk in bytes.chunks(CHUNK) {
-        let mut tail = chunk;
-        while tail.len() >= 8 {
-            // b += 8*a + 8*b0 + 7*b1 + ... + 1*b7  (adler recurrence over 8
-            // bytes); computed in u64 then reduced per chunk as before.
-            let block: &[u8; 8] = tail[..8].try_into().expect("slice of 8");
-            let sum: u32 = block.iter().map(|&byte| u32::from(byte)).sum();
-            let weighted: u32 = block
-                .iter()
-                .enumerate()
-                .map(|(index, &byte)| (8 - index as u32) * u32::from(byte))
-                .sum();
-            b += 8 * a + weighted;
-            a += sum;
-            tail = &tail[8..];
-        }
-        for &byte in tail {
-            a += u32::from(byte);
-            b += a;
-        }
-        a %= MOD;
-        b %= MOD;
-    }
-    (b << 16) | a
-}
-
 /// Appends a PNG chunk (`length`, `type`, `data`, `CRC`) to `out`.
 pub(crate) fn write_chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&(data.len() as u32).to_be_bytes());
