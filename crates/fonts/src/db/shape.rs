@@ -205,9 +205,7 @@ impl FontDatabase {
         // Reuse the cached chain whenever possible: its first face is the primary,
         // so resolving the family list again per word is redundant. Keep the `Arc`:
         // cloning the `Vec<Font>` copied every face's name strings on each miss.
-        let chain = if let Some(chain) =
-            super::shape_metrics::last_chain_match(self, families, weight, style)
-        {
+        let chain = if let Some(chain) = self.last_chain_match(families, weight, style) {
             chain
         } else {
             let chain = match self.cached_fallback_chain(families, weight, style) {
