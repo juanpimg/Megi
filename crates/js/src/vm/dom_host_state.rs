@@ -1,7 +1,6 @@
 //! Shared host state, listeners, timers, and storage sync for [`super::dom_runtime::DomRuntime`].
 
 use std::collections::{HashMap, HashSet};
-#[cfg(feature = "native-vm")]
 use std::sync::{Arc, Mutex};
 
 use megi_core::NodeId;
@@ -171,6 +170,7 @@ pub struct NativeHostState {
     pub(super) pending_dialog_events: Vec<(NodeId, &'static str)>,
     /// Pending `navigator.serviceWorker.register()` calls awaiting the
     /// microtask checkpoint (worker evaluation happens there).
+    #[cfg(feature = "native-vm")]
     pub(crate) sw_pending_registrations: Vec<SwPendingRegistration>,
     /// Live WebAssembly instances keyed by their wrapper object id.
     pub(super) wasm_instances: HashMap<ObjId, super::wasm_interp::WasmInstance>,

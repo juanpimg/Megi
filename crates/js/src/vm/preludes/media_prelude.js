@@ -1,5 +1,67 @@
+// Lazy media/MSE install: the media and MSE preludes below are function
+// bodies (lazy-parsed by the VM) that only run when a page first touches a
+// media surface -- a media-element wrapper, one of their globals, or one of
+// the host-object properties they patch (document.pictureInPicture*,
+// navigator.mediaCapabilities/requestMediaKeySystemAccess,
+// URL.createObjectURL/revokeObjectURL). Pages with no media skip their
+// parse/compile/execution entirely.
+var __megiMediaInstalled = false;
+function __megiInstallMedia() {
+  if (__megiMediaInstalled) { return; }
+  __megiMediaInstalled = true;
+  var names = ["VTTCue", "TextTrack", "TextTrackList", "MediaError", "TimeRanges", "HTMLMediaElement", "HTMLVideoElement", "HTMLAudioElement", "Audio", "HTMLSourceElement"];
+  for (var i = 0; i < names.length; i++) { delete window[names[i]]; }
+  __megiMediaBody(window);
+  // Wire the native <video>/<audio> tag prototypes (host-kept map) into the
+  // prelude interface chains: wrapper -> tag proto -> HTMLVideoElement
+  // .prototype -> HTMLMediaElement.prototype. The eager install did this in
+  // Rust right after evaluating the prelude.
+  try {
+    var __tagProtos = window.__megiTagProtos;
+    if (__tagProtos) {
+      if (__tagProtos.video && window.HTMLVideoElement && window.HTMLVideoElement.prototype) {
+        Object.setPrototypeOf(__tagProtos.video, window.HTMLVideoElement.prototype);
+      }
+      if (__tagProtos.audio && window.HTMLAudioElement && window.HTMLAudioElement.prototype) {
+        Object.setPrototypeOf(__tagProtos.audio, window.HTMLAudioElement.prototype);
+      }
+    }
+  } catch (e) {}
+  __megiInstallMse();
+}
+function __megiMediaAccessor(name) {
+  return {
+    get: function () { __megiInstallMedia(); return window[name]; },
+    set: function (v) { __megiInstallMedia(); window[name] = v; }
+  };
+}
+(function () {
+  var names = ["VTTCue", "TextTrack", "TextTrackList", "MediaError", "TimeRanges", "HTMLMediaElement", "HTMLVideoElement", "HTMLAudioElement", "Audio", "HTMLSourceElement"];
+  for (var i = 0; i < names.length; i++) {
+    var d = __megiMediaAccessor(names[i]);
+    Object.defineProperty(window, names[i], { get: d.get, set: d.set, configurable: true, enumerable: true });
+  }
+  if (typeof document !== "undefined" && document) {
+    ["pictureInPictureEnabled", "pictureInPictureElement", "exitPictureInPicture"].forEach(function (p) {
+      Object.defineProperty(document, p, {
+        get: function () { __megiInstallMedia(); return document[p]; },
+        set: function (v) { __megiInstallMedia(); document[p] = v; },
+        configurable: true, enumerable: true
+      });
+    });
+  }
+  if (typeof navigator === "object" && navigator) {
+    ["mediaCapabilities", "requestMediaKeySystemAccess"].forEach(function (p) {
+      Object.defineProperty(navigator, p, {
+        get: function () { __megiInstallMedia(); return navigator[p]; },
+        set: function (v) { __megiInstallMedia(); navigator[p] = v; },
+        configurable: true, enumerable: true
+      });
+    });
+  }
+})();
 // M6#6: HTMLMediaElement, HTMLVideoElement, HTMLAudioElement, HTMLSourceElement, MediaError, TimeRanges.
-(function (global) {
+function __megiMediaBody(global) {
   'use strict';
 
   var HTMLElemCtor = typeof HTMLElement === 'function' ? HTMLElement : Element;
@@ -548,4 +610,4 @@
   global.HTMLAudioElement = HTMLAudioElement;
   global.Audio = Audio;
   global.HTMLSourceElement = HTMLSourceElement;
-})(globalThis);
+}

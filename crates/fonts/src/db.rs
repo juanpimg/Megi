@@ -15,7 +15,9 @@ use crate::error::FontError;
 use crate::font::Font;
 use crate::types::{FontMetrics, FontRefInfo, FontStyle, GlyphMask, ShapedRun};
 
+mod bundled;
 mod font_cache;
+mod last_chain;
 mod load;
 mod query;
 mod shape;
@@ -233,19 +235,8 @@ pub(crate) fn all_codepoints() -> Arc<[(u32, u32)]> {
 type FallbackChainKey = (Vec<String>, u16, u8);
 type FallbackChainMap = HashMap<FallbackChainKey, Arc<Vec<Font>>>;
 
-/// `(font bytes pointer, face index, char)` → `(glyph id, advance units)`.
-///
-/// `None` records that the face has no glyph for the character, so later
-/// measurements skip it without parsing the face again.
-pub(crate) type GlyphMetricCache = HashMap<(usize, u32, char), Option<(u16, u16)>>;
-
-/// Last resolved fallback chain (allocation-free match on the fast path).
-pub(crate) struct LastFallbackChain {
-    pub(crate) families: Vec<String>,
-    pub(crate) weight: u16,
-    pub(crate) style: FontStyle,
-    pub(crate) chain: Arc<Vec<Font>>,
-}
+pub(crate) use last_chain::LastFallbackChain;
+pub(crate) use shape_metrics::GlyphMetricCache;
 
 pub struct FontDatabase {
     db: Database,

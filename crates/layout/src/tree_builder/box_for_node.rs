@@ -1,6 +1,6 @@
 use super::*;
 
-use super::contents::{is_contents, push_children_reversed};
+use super::contents::push_children_reversed;
 use super::fixups::{
     normalize_block_children, row_fixup_children, row_group_fixup_children,
     split_blocks_out_of_inlines, table_fixup_children,
@@ -18,6 +18,10 @@ pub(super) fn build_box_for_node(
     doc: &Document,
     node_id: NodeId,
     styles: &HashMap<NodeId, ComputedStyle>,
+    // The caller's already-fetched style for this node (`styles.get` done
+    // once by the parent loop, where the same lookup also answers the
+    // `display: contents` and inherited-style presence checks).
+    fetched_style: Option<&ComputedStyle>,
     pseudo_styles: Option<&PseudoStyles>,
     // Inherited style for generated boxes: the anonymous style derived once from the
     // parent element (shared `Arc`), used directly by text and anonymous boxes.
@@ -34,7 +38,7 @@ pub(super) fn build_box_for_node(
     let node = doc.node(node_id);
     match &node.kind {
         NodeKind::Element(_) => {
-            let style = styles.get(&node_id);
+            let style = fetched_style;
             // display: none elements generate no boxes and suppress descendant boxes
             if style.is_some_and(|style| style.display == Display::None) {
                 return None;
@@ -223,7 +227,15 @@ pub(super) fn build_box_for_node(
                 Some(id)
             }) {
                 let child = doc.node(child_id);
-                if is_contents(styles, child_id) {
+                // Single style lookup per element child: it answers the
+                // contents check and the inherited-style presence check
+                // here, and is passed to the callee as its fetched style
+                // (previously three lookups of the same key per element).
+                let child_fetched_style = match &child.kind {
+                    NodeKind::Element(_) => styles.get(&child_id),
+                    _ => None,
+                };
+                if child_fetched_style.is_some_and(|style| style.display == Display::Contents) {
                     push_children_reversed(doc, child.first_child, &mut pending);
                     continue;
                 }
@@ -232,7 +244,7 @@ pub(super) fn build_box_for_node(
                 }
                 let inherited_needed = match &child.kind {
                     NodeKind::Text(text) => !text.is_empty(),
-                    NodeKind::Element(_) => styles.get(&child_id).is_none(),
+                    NodeKind::Element(_) => child_fetched_style.is_none(),
                     _ => false,
                 };
                 if inherited_needed && child_style.is_none() {
@@ -242,6 +254,7 @@ pub(super) fn build_box_for_node(
                     doc,
                     child_id,
                     styles,
+                    child_fetched_style,
                     pseudo_styles,
                     child_style.as_ref(),
                     replaced_sizes,

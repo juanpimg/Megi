@@ -8,7 +8,9 @@ use megi_core::Document;
 use super::Vm;
 use super::dom_host_state::{NativeHostState, node_from, prop_by_name};
 use super::heap::Heap;
-use super::value::{ObjId, Value};
+#[cfg(feature = "native-vm")]
+use super::value::ObjId;
+use super::value::Value;
 
 /// Dispatches native ids `401..=419 | 427..=430 | 581..=601 | 621..=632 | 645`.
 pub(super) fn handle_net_canvas_api(
@@ -149,6 +151,8 @@ pub(super) fn handle_net_canvas_api(
                     specifier,
                     base_url,
                 });
+            #[cfg(not(feature = "native-vm"))]
+            let _ = (specifier, base_url);
             Value::Obj(promise)
         }
         626 => super::dom_form_data::create_form_data(args, doc, &mut vm.heap),

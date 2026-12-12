@@ -82,3 +82,46 @@ fn test_repetitive_and_random_inputs_are_deterministic() {
         compressed.len()
     );
 }
+
+#[test]
+fn test_run_encoder_round_trips_through_the_inflater() {
+    let mut pseudo_random = Vec::with_capacity(8_192);
+    let mut state = 0x9E37_79B9u32;
+    for _ in 0..8_192 {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        pseudo_random.push((state >> 24) as u8);
+    }
+    let mut mixed = Vec::new();
+    for chunk in 0..64u8 {
+        mixed.extend(std::iter::repeat_n(chunk, usize::from(chunk) % 9 + 1));
+        mixed.extend_from_slice(&[chunk, chunk.wrapping_add(1), chunk]);
+    }
+    let inputs: [Vec<u8>; 7] = [
+        Vec::new(),
+        vec![7],
+        vec![0; 2],
+        vec![0; 3],
+        vec![9; 258],
+        vec![5; 1_000],
+        [pseudo_random, mixed].concat(),
+    ];
+    for input in &inputs {
+        let compressed = zlib_compress_runs(input);
+        let decoded = crate::inflate::inflate_zlib(&compressed).expect("valid zlib stream");
+        assert_eq!(
+            &decoded, input,
+            "run encoder must reproduce its input exactly"
+        );
+    }
+}
+
+#[test]
+fn test_run_encoder_collapses_long_runs() {
+    let zeros = vec![0u8; 1_920_600];
+    let compressed = zlib_compress_runs(&zeros);
+    assert!(
+        compressed.len() < 20_000,
+        "zero runs should compress massively, got {} bytes",
+        compressed.len()
+    );
+}

@@ -43,6 +43,7 @@ fn store_form_data_entries(obj: ObjId, heap: &mut Heap, entries: &[(String, Stri
 }
 
 /// Serializes entries as multipart/form-data with the historical boundary.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 pub(super) fn serialize_form_data(obj: ObjId, heap: &Heap) -> Vec<u8> {
     const BOUNDARY: &str = "----megiformboundary";
     let mut out = String::new();

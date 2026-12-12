@@ -328,6 +328,22 @@ impl Default for ComputedStyle {
     }
 }
 
+impl ComputedStyle {
+    /// `true` when both handles share the same inner allocation.
+    ///
+    /// Identity implies value equality: the payload behind the `Arc` is
+    /// immutable while shared (`DerefMut` goes through `Arc::make_mut`,
+    /// which clones before any write), so two handles to one allocation
+    /// can never observe different values. Callers that compare many
+    /// styles against a cache (layout's style interning) can therefore
+    /// skip the deep value comparison on a hit — an exact shortcut, not
+    /// a fingerprint trust decision.
+    #[inline]
+    pub fn shares_allocation_with(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.inner, &other.inner)
+    }
+}
+
 /// Looks up the cascaded declaration of `name` for one element.
 ///
 /// See [`Declarations`] for why the entries are indexed instead of scanned.

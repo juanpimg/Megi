@@ -1,10 +1,45 @@
 //! Per-face glyph-metric memoization helpers (split from `shape` for the
 //! per-file size cap): parse a face at most once per (font, char) key.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::{Font, FontDatabase, FontStyle, GlyphMetricCache};
+use super::{Font, FontDatabase, FontStyle};
 
+/// `(font bytes pointer, face index, char)` → `(glyph id, advance units)`.
+///
+/// `None` records that the face has no glyph for the character, so later
+/// measurements skip it without parsing the face again.
+pub(crate) type GlyphMetricCache = HashMap<(usize, u32, char), Option<(u16, u16)>>;
+
+/// Returns the last fallback chain when the family list, weight and style match.
+///
+/// The comparison is allocation-free; the general fallback cache key lowercases
+/// and allocates every family name, which dominated unique-word measurement.
+impl FontDatabase {
+    pub(super) fn last_chain_match(
+        &self,
+        families: &[&str],
+        weight: u16,
+        style: FontStyle,
+    ) -> Option<Arc<Vec<Font>>> {
+        let last = self
+            .last_chain
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let entry = last.as_ref()?;
+        if entry.weight != weight || entry.style != style || entry.families.len() != families.len()
+        {
+            return None;
+        }
+        entry
+            .families
+            .iter()
+            .zip(families)
+            .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
+            .then(|| Arc::clone(&entry.chain))
+    }
+}
 /// Returns the cached `(glyph id, advance units)` for `ch` in `font`, parsing the
 /// face only on the first lookup.
 pub(super) fn cached_glyph_metric(
@@ -43,33 +78,4 @@ pub(super) fn cached_notdef_metric(cache: &mut GlyphMetricCache, font: &Font) ->
         .unwrap_or(0);
     cache.insert(key, Some((0, advance)));
     (advance, font.units_per_em)
-}
-
-impl FontDatabase {
-    /// Returns the last fallback chain when the family list, weight and style match.
-    ///
-    /// The comparison is allocation-free; the general fallback cache key lowercases
-    /// and allocates every family name, which dominated unique-word measurement.
-    pub(super) fn last_chain_match(
-        &self,
-        families: &[&str],
-        weight: u16,
-        style: FontStyle,
-    ) -> Option<Arc<Vec<Font>>> {
-        let last = self
-            .last_chain
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        let entry = last.as_ref()?;
-        if entry.weight != weight || entry.style != style || entry.families.len() != families.len()
-        {
-            return None;
-        }
-        entry
-            .families
-            .iter()
-            .zip(families)
-            .all(|(stored, incoming)| stored.eq_ignore_ascii_case(incoming))
-            .then(|| Arc::clone(&entry.chain))
-    }
 }

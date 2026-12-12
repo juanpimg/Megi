@@ -147,6 +147,7 @@ impl MseStore {
         self.entries.get(&node)
     }
 
+    #[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
     pub(crate) fn entries(&self) -> impl Iterator<Item = (NodeId, &MseSourceData)> {
         self.entries.iter().map(|(&id, data)| (id, data))
     }

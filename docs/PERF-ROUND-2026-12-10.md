@@ -879,6 +879,325 @@ IANA conserva `455245a1c68a183787fe5f8040a0a4e7` y tokio
 `ab8c68e22a29a615ceeaaff299433e0f`; layout de IANA 578,7 ms en la ejecución de
 validación.
 
+### Ronda 30: codificador PNG por rachas con igualdad de píxeles
+
+Decisión del usuario: se permite cambiar el flujo de bytes del PNG si los
+píxeles decodificados son idénticos. No se añadió ninguna dependencia externa
+(`AGENTS.md` §7 y la decisión D3 del encoder sin dependencias): se implementó
+en `megi-raster` un codificador propio `zlib_compress_runs` de una pasada que
+solo emite literales y coincidencias de distancia 1.
+
+Las filas filtradas del PNG están dominadas por rachas de bytes iguales, así que
+una pareja longitud/distancia-1 sustituye a la búsqueda LZ77 con cadenas de hash.
+El flujo decodifica exactamente a las mismas scanlines; cambian los bytes del
+IDAT y, por tanto, los goldens versionados.
+
+Verificación (píxeles decodificados, no md5 del PNG):
+
+| Corpus 100 páginas (A/B pareado) | Antes | Ahora |
+|---|---:|---:|
+| píxeles distintos | — | **0/100** |
+| total (mediana) | 194,2 ms | **171,4 ms** |
+| delta pareado (mediana) | — | **−21,8 ms por página** |
+| bytes PNG totales | 10.206.002 | 15.411.577 (mediana ×1,345) |
+
+| Página | Píxeles iguales | Bytes PNG | Total (8 ejecuciones alternadas) |
+|---|---|---|---|
+| IANA | sí | 74.896 → 111.989 | 2.994,6 → **2.869,7 ms**; delta pareado mediano **−63,2 ms** |
+| tokio | sí | 129.485 → 207.549 | 2.029,6 → 2.179,8 ms; delta pareado mediano −98,5 ms, media −14,5 ms (ruido alto) |
+
+**Goldens byte-exactos actualizados** (10 ficheros). Cada uno se regeneró con el
+binario anterior, se comprobó que reproduce el golden de test píxel a píxel y
+que el binario nuevo produce píxeles idénticos antes de sobrescribirlo:
+
+| Golden | md5 antes | md5 después |
+|---|---|---|
+| `tests/fixtures/render/canvas_full/golden.png` | `45b3482a…` | `9147a265…` |
+| `crates/render/tests/golden/dsd_slot.png` | `14379bbb…` | `55c26f25…` |
+| `tests/fixtures/render/hn_title_mojibake.png` | `67ce3274…` | `d6cecd17…` |
+| `crates/render/tests/golden/rust_nav.png` | `9711824b…` | `a761492d…` |
+| `tests/fixtures/render/wiki_tabs.png` | `63ef30b5…` | `ef1df777…` |
+| `tests/fixtures/render/webgl_triangle/golden.png` | `3d079f29…` | `83d3c6d1…` |
+| `tests/fixtures/render/showcase/golden.png` | `a2a2eb45…` | `73b71378…` |
+| `crates/render/tests/forms/golden/input_sizing.png` | `9d5ed782…` | `ea7fa30c…` |
+| `crates/render/tests/forms/golden/input_pipeline.png` | `efb4608e…` | `643cedb0…` |
+| `crates/render/tests/forms/golden/input_value_paint.png` | `b9316a21…` | `bce4a167…` |
+
+El coste aceptado es PNG más grandes (mediana ×1,345 en el corpus), a cambio de
+eliminar el trabajo superlineal de hash-chains en escaneos ya filtrados.
+
+Tests: `megi-raster` (58/58, con round-trip del nuevo codificador por el inflater
+propio), suite de goldens de `megi-render` tras la regeneración y `check_arch`
+tras dividir los ficheros de `fonts` que superaban 500 líneas en `bundled.rs`,
+`last_chain.rs` y `shape_metrics.rs`.
+
+### Ronda 31: CRC slicing-by-8 y BitWriter de un solo flush (byte-idénticos)
+
+Dos optimizaciones del encoder PNG que **no cambian ni un byte** de la
+salida (mismos scanlines filtrados, mismo flujo DEFLATE, mismos checksums;
+RFC 1950 §2.2/§9, PNG §5.4):
+
+- `crc32_update` pasa de byte a byte a **slicing-by-8**: ocho tablas de
+  256 entradas construidas en tiempo de compilación y ocho bytes por paso
+  (con cola byte a byte). Es el coste dominante en las filas
+  `png-encode-full/regions` con imagen no plana, donde el IDAT es grande.
+- `BitWriter::write_bits` elimina el flush de un byte tras el de 32 bits:
+  el resto es siempre < 32 bits (contrato `count <= 32`) y `finish` drena
+  las 0–4 bytes restantes en orden LSB-first.
+
+Fijado con tests de caracterización nuevos contra referencias
+independientes: vectores CRC/Adler de Python `zlib` para 10.000 y 65.536
+bytes LCG, pin de los scanlines filtrados de una imagen foto-ruido 64×48
+(reproducido con una implementación Python independiente de los cinco
+filtros §6.6) y pin del PNG completo 37×23 (3686 B, CRC `0x675e6fcf`).
+Los goldens versionados no se tocan: `wiki_tabs_png_is_byte_identical`
+(y canvas/dsd_slot) pasan byte a byte.
+
+| Máquina A10-7300, release, `--filter png-encode` | Antes | Ahora | Ratio |
+|---|---:|---:|---:|
+| TOTAL (suma de medianas, 22 filas) | 678,1 ms | **479,4 ms** | **1,41×** |
+| `png-encode-800x600-alpha` | 44,6 ms | **32,0 ms** | 1,39× |
+| `png-encode-1024x768-alpha` | 77,0 ms | **57,3 ms** | 1,34× |
+| `png-encode-full-800x600-10pct` | 41,5 ms | **28,1 ms** | 1,48× |
+| `png-encode-full-1024x768-10pct` | 68,1 ms | **46,1 ms** | 1,48× |
+| `png-encode-800x600` (plano) | 7,6 ms | **7,2 ms** | 1,05× |
+
+Variante medida y **descartada**: scoring de filtros secuencial con
+abandono anticipado (byte-idéntico, mismo pin verde), pero en A/B
+intercalado ×3 perdió en alfa: 800×600 **36,3–37,5 → 68,9–70,0 ms** y
+1024×768 **62,2 → 127,7–130,6 ms**: cinco pases sobre la fila cuestan más
+que el escaneo combinado actual en esta máquina. Revertida.
+
+Siguientes palancas medidas: Adler-32 con módulo diferido en u64, y el
+scoring de filtros en un solo pase más barato (el predictor Paeth por
+byte es el término caro), sin cambiar el filtro elegido.
+
+### Ronda 32: Adler-32 diferido medido y descartado (sin cambio de código)
+
+Se probaron dos reformulaciones del Adler-32 (RFC 1950 §9) con salida
+byte-idéntica (pines de vectores `zlib` en verde en ambas), en A/B
+intercalado ×3 contra el binario de `134f7057`, fila
+`png-encode-800x600-alpha`:
+
+| Variante | Medianas (3 rondas) | Veredicto |
+|---|---|---|
+| Base (bloques u32 de 8 B, módulo por chunk) | 37,1 / 37,3 / 36,9 ms | — |
+| v1: módulo diferido u64, pesos inversos por byte | 38,7 / 39,5 / 39,7 ms | **descartada** (+6 %) |
+| v2: bloques u64 con extracción explícita, pesos 8..1 | 38,5 / 38,7 / 38,5 ms | **descartada** (+5 %) |
+
+La formulación vigente ya era la buena en esta CPU: sumas iteradas sobre
+bloques fijos de 8 bytes que el compilador desrolla bien, con un solo
+módulo por chunk de 5.552. El Adler es además una fracción pequeña del
+encode (dominan el scoring de filtros y el escritor de literales
+DEFLATE), así que ni la variante ganadora habría movido la fila. Árbol de
+código limpio tras revertir; esta ronda queda solo documentada.
+
+Siguientes palancas: scoring de filtros en un solo pase más barato (el
+predictor Paeth por byte) sin cambiar el filtro elegido, y el lote de
+literales del encoder runs para datos foto.
+
+### Ronda 33: poda del scoring Paeth medida y descartada (sin cambio de código)
+
+Variante sobre el escaneo combinado vigente: pre-pase barato con el coste
+exacto de `None`, y flags de actividad por byte en el mismo escaneo para
+dejar de acumular Sub/Up/Average/Paeth cuando su suma parcial alcanza el
+coste `None` (en ese punto ya no puede ganar el desempate estricto, así
+que el filtro elegido y los bytes emitidos no cambian; los pines de
+scanlines filtrados y de PNG completo quedaron en verde).
+
+Medida con un harness temporal aislado (60 iteraciones por patrón,
+binarios intercalados ×3; mismo patrón foto-alfa y gradiente del bench):
+
+| Patrón 800×600 | Base | Con poda | Veredicto |
+|---|---:|---:|---|
+| foto-alfa | 33,0 / 31,7 / 31,9 ms | 66,2 / 65,8 / 66,2 ms | **descartada (2,0×)** |
+| gradiente | 30,3 / 30,3 / 30,3 ms | 60,7 / 60,7 / 60,7 ms | **descartada (2,0×)** |
+
+Los CRC de salida son idénticos en ambas (`0x9cffcad4` foto,
+`0x288b6a59` gradiente). La poda por byte sale el doble de cara: los
+flags rompen la forma vectorizable del escaneo combinado (y en los
+patrones del bench Paeth suele seguir vivo hasta el final de la fila,
+porque su suma parcial no alcanza el coste `None`). Revertido; el
+escaneo combinado actual sigue siendo la mejor formulación medida,
+igual que concluyó la ronda 32 para el Adler.
+
+Siguiente palanca: el lote de literales del encoder `runs` de DEFLATE
+(dominante en datos foto, donde casi cada byte es un literal), sin
+tocar la secuencia de símbolos.
+
+### Ronda 34: lote de literales del encoder `runs` medido y descartado (sin cambio de código)
+
+Dos variantes byte-idénticas (pines de PNG y CRC de salida idénticos en
+duplex; RFC 1951 §3.2.6, códigos fijos):
+
+- **v1, tramo literal empaquetado**: tabla `code|len<<16` de una carga y
+  pre-escaneo del tramo sin runs ≥3 para empaquetar en registros locales.
+  Harness aislado intercalado ×3: foto-alfa 33,2/33,0/33,2 ms frente a
+  base 32,9/31,8/32,2 ms → **descartada** (el pre-escaneo cuesta lo que
+  ahorra el empaquetado).
+- **v2, tabla empaquetada por literal**: una sola carga código+longitud
+  por literal, sin pre-escaneo. El harness aislado la midió ganadora
+  (foto 30,6/30,5/30,8 frente a 31,6/31,7/31,6 ms), pero el bench
+  canónico intercalado ×2 la dio **perdedora**: TOTAL png-encode
+  490,7/488,9 frente a 480,3/477,4 ms (+2,3 %), y alfa/full-10pct más
+  lentos en ambas rondas. Manda el bench canónico: el harness de un solo
+  binario pequeño esconde efectos de layout/enlace → **descartada**.
+
+El escritor vigente (`write_bits` inline con flush de 32 bits, ronda 31)
+sigue siendo la mejor formulación medida. Lección de método: una
+micro-ganancia de una carga no sobrevive al layout del binario real;
+verificar siempre en `megi-bench` antes de quedarse un cambio.
+
+### Ronda 35: medición de texto por defecto y línea simple pre-dimensionada
+
+Tres micro-rutas byte-idénticas en `megi-layout`, atacando el coste por
+palabra del IFC (muestreo de pilas sobre la fila `layout/realistic-1mb`:
+IFC/tokenize y `measure_text` del measurer por defecto entre los marcos
+calientes; fases medidas antes: árbol ~130 ms, bloque ~160 ms):
+
+- `DefaultTextMeasurer::measure_text`: vía rápida ASCII (la longitud en
+  bytes es el conteo de caracteres; el producto no cambia), evitando el
+  bucle general de decodificación UTF-8 por palabra.
+- Override `measure_text_styled` en el measurer por defecto: una sola
+  llamada concreta en vez del doble salto vtable del default del trait
+  (peso/estilo se ignoran en este measurer, como antes).
+- `try_format_simple_text_line`: un primer pase valida la forma de línea
+  simple (un estilo, tokens palabra/espacio/hifenación), acumula anchos
+  en el mismo orden y dimensiona el texto exacto; el segundo construye
+  el `String` con una sola asignación en vez de crecimiento amortizado.
+  El contenido y las sumas f32 son idénticos.
+
+| A10-7300, bench intercalado ×3 | Base | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 307,2 ms | **291,6 ms** | **1,05×** |
+| `layout/sticky-text-1mb` | 240,5 ms | **225,7 ms** | **1,07×** |
+
+Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
+`megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
+
+### Ronda 36: fast-paths sin asignación en los fixups del árbol de cajas
+
+La fase de construcción del árbol (~130 ms de la fila realista, medida en
+la ronda 35) asignaba en cada elemento: `split_blocks_out_of_inlines`
+creaba un `Vec` de salida nuevo más un `Vec` de un elemento por hijo
+incluso cuando ningún inline contenía bloques, y los fixups de tablas
+asignaban dos `Vec` por fila/grupo/tabla aunque los hijos ya fueran
+válidos. Cuatro fast-paths que devuelven la entrada intacta cuando ningún
+hijo cambiaría (misma secuencia de cajas; CSS 2.2 §9.2.1.1/§17):
+
+- `split_blocks_out_of_inlines`: sin hijo inline con un hijo directo de
+  nivel bloque, ningún hijo se divide (la misma condición que usa
+  `split_inline_box`); se devuelve el `Vec` de entrada.
+- `table_fixup_children`: con solo hijos de nivel fila, el bucle empuja
+  cada hijo en orden y no envuelve ni descarta nada.
+- `row_group_fixup_children` / `row_fixup_children`: con todos los hijos
+  ya filas/celdas, el buffer pendiente queda siempre vacío.
+
+| A10-7300, bench intercalado ×3 | Base (r35) | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 291,5 ms | **269,1 ms** | **1,08×** |
+| `layout/sticky-text-1mb` | 226,3 ms | **207,5 ms** | **1,09×** |
+
+Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
+`megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
+
+### Ronda 37: un solo lookup de estilo por hijo de elemento en el tree builder
+
+El bucle de hijos de `build_box_for_node` consultaba el mapa de estilos
+tres veces por hijo de elemento: `is_contents` (display), la presencia
+para el estilo heredado de anónimos (`styles.get(..).is_none()`) y la
+propia del callee — tres hashes SipHash de la misma clave por elemento.
+Ahora el bucle hace un único `styles.get` por hijo de elemento (los
+nodos de texto ni lo hacen: su resultado era siempre `None`) y pasa el
+`&ComputedStyle` ya obtenido al callee como `fetched_style`; los nodos
+de texto y otros no-elemento pasan `None`, que la rama de texto ignora.
+Los sitios raíz/paralelos pasan su único fetch igual. Mismo árbol de
+cajas resultante (CSS Display 3 §2.5 intacto).
+
+| A10-7300, bench intercalado ×3 | Base (r36) | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 270,0 ms | **261,8 ms** | **1,03×** |
+| `layout/sticky-text-1mb` | 207,3 ms | **203,2 ms** | **1,02×** |
+
+Fidelidad: `cargo test -p megi-layout` completo en verde y goldens de
+`megi-render` (canvas, wiki_tabs, dsd_slot) byte-idénticos.
+
+### Ronda 38: coste de la igualdad en el interning de estilos, medido y descartado (sin cambio de código)
+
+Diagnóstico temporal (revertido) para acotar la igualdad completa de
+`ComputedStyle` en cada hit del bucket de fingerprint del
+`StyleCache` de layout: confiar en el fingerprint y saltar el `eq`
+daba, intercalado ×2, realista 246,2/247,4 ms frente a base
+261,7/258,8 ms y sticky 193,2/195,7 frente a 201,3/199,8 ms. La cota
+superior del `eq` es ~13 ms en la fila realista (~5 %).
+
+**No se puede cobrar**: auditoría de `ComputedStyle::compute_fingerprint`
+(`crates/css/src/properties/computed/chunk2.rs`) frente a los campos de
+`ComputedStyleInner`: el fingerprint es parcial a propósito — mezcla
+solo la *longitud* de `font_family` y de `counter_reset`/
+`counter_increment`, el espejo `overflow` (no `overflow_x`/`overflow_y`
+por separado) y no mezcla `top/right/bottom/left`, `z_index`,
+`border_color`/`border_style`, `background_image` ni `transform`. Dos
+estilos que difieren solo en esos campos comparten bucket y solo el
+`eq` evita compartirlos por error (contadores, recorte vertical y
+desplazamientos cambiarían lo pintado). Saltarlo sería incorrecto
+aunque los pines del bench no lo noten.
+
+La vía exacta rápida es identidad de asignación (compartir
+`Arc<ComputedStyle>` desde la cascada hasta layout en vez de clonar a
+`HashMap<NodeId, ComputedStyle>` owned): es un cambio de API
+cross-crate (css → paint → layout → render) que queda registrado como
+trabajo futuro, no como micro-opt. Código sin cambios tras revertir el
+diagnóstico; esta ronda queda solo documentada.
+
+### Ronda 39: hash Fx del testigo de texto del memo intrínseco
+
+Diagnóstico temporal (revertido) acotando el hash SipHash del testigo
+de texto en `IntrinsicMemo::measure` (cada probe de una caja de texto
+rehasheaba su contenido): ~3 ms en ambas filas intercalado ×2. Se
+sustituye por un hash Fx (rotar-xor-multiplicar sobre chunks de 8
+bytes, resto por byte): sigue siendo una huella de 64 bits del texto
+completo para el testigo, sin el coste del SipHash por probe.
+
+| A10-7300, bench intercalado ×3 | Base (r37) | Ahora | Ratio |
+|---|---:|---:|---:|
+| `layout/realistic-1mb` | 262,0 ms | **260,4 ms** | **1,01×** |
+| `layout/sticky-text-1mb` | 202,5 ms | **202,0 ms** | **1,00×** |
+
+Ganancia pequeña (el diagnóstico sin hash ya marcaba la cota en
+~1,2–1,8 %): se conserva por consistente en la fila realista (3/3
+rondas) y sin cambio semántico. Fidelidad: `cargo test -p megi-layout`
+completo en verde y goldens de `megi-render` byte-idénticos.
+
+### Ronda 40: FxHash en las cachés del `FontTextMeasurer` (ruta caliente)
+
+La ruta de producción del IFC mide cada palabra con
+`measure_text_styled`: lock del mutex de la caché + `get` SipHash en
+`advances` (y `ensure_family`/`metrics` en los caminos de familia/métricas).
+Los tres mapas de `MeasurerCache` pasan a un hasher FxHash en árbol
+(rotar-xor-multiplicar sobre chunks de 8 bytes, sin dependencias
+nuevas): solo cambia la colocación en buckets — la igualdad de clave
+sigue verificando cada hit, y los anchos devueltos no cambian.
+
+Medido con harness temporal sobre el pipeline real (documento realista
+de 1 MiB, `layout_document_with_measurer` con
+`FontTextMeasurer::bundled()`, pin geométrico del árbol idéntico en
+todas las corridas), intercalado ×3:
+
+| Fase | Base (SipHash) | Ahora (FxHash) |
+|---|---:|---:|
+| caché caliente (hits) | 359,7 ms/layout | **357,0 ms** |
+| caché fría (measurer nuevo/página) | 422,3 ms/layout | **422,3 ms** |
+
+Ganancia pequeña y solo en caliente (~0,7 %, 3/3 rondas): en frío el
+coste lo domina el shaping de las palabras distintas, no el hash. Se
+conserva por consistente en la ruta de hits repetidos (forced layouts
+de scripts sobre la misma página reutilizan el measurer).
+
+Fidelidad: pin geométrico idéntico (105.573 cajas, misma suma), `cargo
+test -p megi-layout` completo en verde, goldens de `megi-render`
+byte-idénticos.
+
 ## Límites
 
 - Las cifras live dependen de red/CDN; las de snapshots son deterministas.

@@ -2067,7 +2067,7 @@ path	lines	category	phase	auditor	date	status	findings	notes
 .github/workflows/sandbox-matrix.yml	48	ci	F3	lead	2026-12-02	covered	#integration	three-OS sandbox matrix: runs the per-OS sandbox policy tests on linux/macos/windows runners
 .github/workflows/wp-refill.yml	92	ci	F3	jp-agent	2026-12-01	covered	#2332 mask gradients	re-read during WP engine implementation
 .gitignore	68	manifest	F3	lead	2026-11-17	covered	#1317,#1320	manifest metadata verified in the F3 pass
-.gitleaks.toml	55	manifest	F3	gitleaks-fix	2026-11-24	covered	CI-GITLEAKS-FP,#1317,#1320	narrow WPT canonical-key allowlist reviewed; exact path and single rule
+.gitleaks.toml	60	manifest	F3	opencode-agent	2026-12-12	covered	CI-GITLEAKS-FP,#1317,#1320	narrow WPT canonical-key allowlist reviewed; exact path and single rule
 .opencode/skills/logo-design/SKILL.md	223	docs	F3	lead	2026-12-02	covered	tracked asset added by another agent's branch; inspected as a data/fixture file	
 .opencode/skills/logo-design/assets/library/catalog.json	1	fixture	F1	lead	2026-12-02	covered	tracked asset added by another agent's branch; inspected as a data/fixture file	
 .opencode/skills/logo-design/assets/library/classifications.json	31038	fixture	F1	lead	2026-12-02	covered	tracked asset added by another agent's branch; inspected as a data/fixture file	
@@ -4165,7 +4165,7 @@ crates/css/src/parser/rules.rs	119	src	F2	opencode-agent	2026-12-02	covered	orig
 crates/css/src/properties.rs	160	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/calc.rs	262	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed.rs	64	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/css/src/properties/computed/chunk1.rs	456	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/css/src/properties/computed/chunk1.rs	472	src	F2	opencode-agent	2026-12-12	covered	#2520-audit-debt	shares_allocation_with identity accessor added; struct reviewed
 crates/css/src/properties/computed/chunk2.rs	395	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk3.rs	524	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/css/src/properties/computed/chunk4.rs	322	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4293,15 +4293,17 @@ crates/fonts/assets/LiberationSans-Regular.ttf	0	binary	-			exempt		not read lin
 crates/fonts/assets/LiberationSerif-Bold.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/assets/LiberationSerif-Regular.ttf	0	binary	-			exempt		not read line by line: binary
 crates/fonts/examples/report.rs	68	example	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db.rs	499	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db.rs	490	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/fonts/src/db/bundled.rs	14	src	F2	opencode-agent	2026-12-12	covered		
 crates/fonts/src/db/fallback.rs	21	src	F2	lead	2026-12-03	covered	#font-fallback	read: system fallback opt-out
 crates/fonts/src/db/font_cache.rs	400	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/language_ids.rs	110	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/font_cache/tests.rs	228	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/load.rs	499	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/fonts/src/db/last_chain.rs	14	src	F2	opencode-agent	2026-12-12	covered		
+crates/fonts/src/db/load.rs	490	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/fonts/src/db/query.rs	500	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/shape.rs	495	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/fonts/src/db/shape_metrics.rs	75	src	F2	opencode-agent	2026-12-11	covered	read in full; pure move from shape.rs/chunk2.rs split	
+crates/fonts/src/db/shape.rs	497	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/fonts/src/db/shape_metrics.rs	78	src	F2	opencode-agent	2026-12-12	covered	read in full; pure move from shape.rs/chunk2.rs split	
 crates/fonts/src/db/tests.rs	411	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/fonts/src/db/tests_digest.rs	182	src	F2	lead	2026-12-03	covered	read: split out of db/tests.rs for the line budget	moved verbatim
 crates/fonts/src/decoration.rs	76	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4629,12 +4631,12 @@ crates/js-native/tests/async_tests.rs	25	test	F1	lead	2026-12-03	covered	-	revie
 crates/js-native/tests/builtins_tests.rs	193	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/tests/bytecode_tests.rs	111	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js-native/tests/class_tests.rs	51	test	F1	lead	2026-12-03	covered	-	reviewed by lead
-crates/js-native/tests/eval_tests.rs	451	test	F1	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/eval_tests.rs	455	test	F1	opencode-agent	2026-12-12	covered	-	reviewed by lead
 crates/js-native/tests/global_object_tests.rs	37	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js-native/tests/host_bridge_tests.rs	126	test	F1	opencode-agent	2026-12-10	covered		
 crates/js-native/tests/host_tests.rs	123	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js-native/tests/module_tests.rs	44	test	F1	lead	2026-12-03	covered	-	reviewed by lead
-crates/js-native/tests/prelude_parse_tests.rs	106	test	F1	lead	2026-12-03	covered	-	reviewed by lead
+crates/js-native/tests/prelude_parse_tests.rs	122	test	F1	opencode-agent	2026-12-12	covered	-	reviewed by lead
 crates/js-native/tests/promise_tests.rs	39	test	F1	lead	2026-12-03	covered	-	reviewed by lead
 crates/js-native/tests/prototype_builtins_tests.rs	161	test	F1	opencode-agent	2026-12-10	covered		
 crates/js-native/tests/stdlib_tests.rs	163	test	F1	opencode-agent	2026-12-10	covered		
@@ -4655,7 +4657,7 @@ crates/js/src/host/usage.rs	23	src	F2	lead	2026-12-03	covered	read: per-realm co
 crates/js/src/host/xr.rs	79	src	F2	lead	2026-12-02	covered	#M10-WebXR	read: XrDeviceAdapter trait + pose/frame value types
 crates/js/src/import_map.rs	298	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/src/import_map/parser.rs	246	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/src/lib.rs	348	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/js/src/lib.rs	436	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/js/src/native.rs	70	src	F2	lead	2026-12-03	covered		native-js feature bridge reviewed
 crates/js/src/native_host.rs	353	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/native_host/bind.rs	302	src	F2	opencode-agent	2026-12-10	covered		
@@ -4697,7 +4699,7 @@ crates/js/src/vm/compiler_stmt.rs	495	src	F2	opencode-agent	2026-12-03	covered	i
 crates/js/src/vm/compiler_stmt_tests.rs	19	src	F2	opencode-agent	2026-12-11	covered	read in full 2026-12-11	
 crates/js/src/vm/date_calc.rs	106	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_abort.rs	182	src	F2	opencode-agent	2026-12-11	covered	read in full 2026-12-11	
-crates/js/src/vm/dom_browser_apis.rs	403	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_browser_apis.rs	405	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/dom_builtins.rs	89	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_canvas_ops.rs	329	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_custom_elements.rs	480	src	F2	opencode-agent	2026-12-10	covered		
@@ -4705,32 +4707,33 @@ crates/js/src/vm/dom_event_ctor.rs	194	src	F2	opencode-agent	2026-12-11	covered	
 crates/js/src/vm/dom_event_fields.rs	259	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_events.rs	484	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_factories.rs	151	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_fetch.rs	470	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_fetch_headers.rs	63	src	F2	opencode-agent	2026-12-11	covered	read in full 2026-12-11	
+crates/js/src/vm/dom_fetch.rs	475	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_fetch_headers.rs	66	src	F2	opencode-agent	2026-12-12	covered	read in full 2026-12-11	
 crates/js/src/vm/dom_font_parse.rs	108	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_form_data.rs	209	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_frame_bridge.rs	440	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_form_data.rs	210	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_frame_bridge.rs	442	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/dom_frame_proxies.rs	174	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_history.rs	143	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_history.rs	139	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/dom_host_query.rs	77	src	F2	opencode-agent	2026-12-11	covered	read in full 2026-12-11	
 crates/js/src/vm/dom_host_state.rs	475	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_interface_api.rs	496	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_interfaces.rs	485	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_intersection.rs	84	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_intersection_poll.rs	457	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_media.rs	464	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_media_api.rs	407	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_intersection.rs	86	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_intersection_poll.rs	478	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_media.rs	465	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_media_api.rs	407	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/dom_media_inspect.rs	206	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_mse_api.rs	272	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_mse_store.rs	203	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_net_canvas.rs	418	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_mse_api.rs	274	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_mse_store.rs	204	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/dom_net_canvas.rs	422	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/dom_node_extras.rs	108	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_node_ops.rs	479	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_observers.rs	464	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_providers.rs	432	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_runtime.rs	500	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_runtime.rs	451	src	F2	opencode-agent	2026-12-12	covered	#2520-split	install_node_prototype split into dom_runtime/node_prototype.rs; read in full
+crates/js/src/vm/dom_runtime/node_prototype.rs	79	src	F2	opencode-agent	2026-12-12	covered	#2520-split	Node prototype installer split from dom_runtime.rs; read in full
 crates/js/src/vm/dom_shadow.rs	232	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_storage_sync.rs	76	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_storage_sync.rs	78	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/dom_style.rs	246	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_timers.rs	120	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_upgrade.rs	304	src	F2	opencode-agent	2026-12-10	covered		
@@ -4769,7 +4772,7 @@ crates/js/src/vm/exec_uri.rs	110	src	F2	opencode-agent	2026-12-11	covered	read i
 crates/js/src/vm/exec_wrap.rs	28	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/extended.rs	312	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/extended_insert.rs	247	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/extended_tree.rs	269	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/extended_tree.rs	269	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/fused.rs	181	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/fused_tests.rs	103	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/heap.rs	500	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
@@ -4788,8 +4791,9 @@ crates/js/src/vm/parser_expr_helpers.rs	291	src	F2	opencode-agent	2026-12-10	cov
 crates/js/src/vm/parser_primary.rs	247	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/preludes/media_prelude.js	551	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
 crates/js/src/vm/preludes/mse_prelude.js	676	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
-crates/js/src/vm/preludes/prelude_a.js	596	src	F2	opencode-agent	2026-12-11	covered	moved verbatim from runtime/ (byte-identical, md5 verified 2026-12-11)	
-crates/js/src/vm/preludes/prelude_b.js	1581	src	F2	opencode-agent	2026-12-11	covered	read changed Blob stub region 2026-12-11	
+crates/js/src/vm/preludes/prelude_after.js	1168	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/preludes/prelude_early.js	311	src	F2	opencode-agent	2026-12-12	covered		
+crates/js/src/vm/preludes/prelude_late.js	730	src	F2	opencode-agent	2026-12-12	covered		
 crates/js/src/vm/slotchange.rs	100	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/token.rs	194	src	F2	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/src/vm/typed_data.rs	147	src	F2	opencode-agent	2026-12-10	covered		
@@ -4808,7 +4812,7 @@ crates/js/tests/browser_features_r24/history_location.rs	204	test	F1	opencode-ag
 crates/js/tests/browser_features_r24/main.rs	7	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/browser_features_r24/mutation_observer.rs	321	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/browser_features_r24/storage.rs	94	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/builtin_constructors_tests.rs	28	test	F1	opencode-agent	2026-12-10	covered		
+crates/js/tests/builtin_constructors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/canvas_paths_tests.rs	189	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/canvas_tests.rs	293	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/compare_document_position_tests.rs	62	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4859,7 +4863,7 @@ crates/js/tests/get_elements_by_name_tests.rs	124	test	F1	opencode-agent	2026-12
 crates/js/tests/host_reentrancy_new.rs	210	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/hyperlink_utils_tests.rs	301	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/iframe_tests.rs	205	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/image_natural_size.rs	60	test	F1	opencode-agent	2026-12-11	covered	authored and read in full for naturalWidth TDD	
+crates/js/tests/image_natural_size.rs	61	test	F1	opencode-agent	2026-12-11	covered	authored and read in full for naturalWidth TDD	
 crates/js/tests/import_maps_r187.rs	314	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/inner_text_tests.rs	141	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/interface_prototypes_tests.rs	110	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4869,7 +4873,7 @@ crates/js/tests/intl_tests.rs	88	test	F1	opencode-agent	2026-12-02	covered	origi
 crates/js/tests/jquery_tests.rs	167	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/js_tests.rs	468	test	F1	opencode-agent	2026-12-11	covered	re-read full file 2026-12-11	reviewed
 crates/js/tests/leading_comma_tests.rs	44	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/math_builtins_tests.rs	27	test	F1	opencode-agent	2026-12-10	covered		
+crates/js/tests/math_builtins_tests.rs	28	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/media_can_play_type_tests.rs	42	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/media_capabilities_external.rs	85	test	F1	autonomous-2026-12-02	2026-12-02	covered		capability test
 crates/js/tests/media_clock_tests.rs	105	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4899,10 +4903,10 @@ crates/js/tests/native_vm_replace_boa_tests.rs	248	test	F1	opencode-agent	2026-1
 crates/js/tests/native_vm_runtime_tests.rs	499	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_runtime_tests2.rs	55	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/native_vm_shadow_tests.rs	247	test	F1	opencode-agent	2026-12-10	covered		
-crates/js/tests/native_vm_tests.rs	1869	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
+crates/js/tests/native_vm_tests.rs	1870	test	F1	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 crates/js/tests/navigator_id_tests.rs	46	test	F1	lead	2026-12-03	covered	#navigator-id	read: regression test for the legacy NavigatorID members ace.js sniffs
 crates/js/tests/nodecollection_tests.rs	64	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/object_descriptors_tests.rs	29	test	F1	opencode-agent	2026-12-10	covered		
+crates/js/tests/object_descriptors_tests.rs	30	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/parent_node_tests.rs	284	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/performance_tests.rs	41	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/permissions_notifications_tests.rs	81	test	F1	lead	2026-12-02	covered		read in full
@@ -4920,13 +4924,13 @@ crates/js/tests/selector_scope_tests.rs	115	test	F1	opencode-agent	2026-12-02	co
 crates/js/tests/service_worker_tests.rs	258	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/shadow_dom_tests.rs	210	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/slot_tests.rs	53	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/symbol_proxy_tests.rs	23	test	F1	opencode-agent	2026-12-10	covered		
+crates/js/tests/symbol_proxy_tests.rs	24	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/table_api_tests.rs	48	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/template_content_tests.rs	60	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/timer_this_tests.rs	53	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/tla_live_bindings.rs	256	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/tree_walker_tests.rs	40	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/js/tests/typeof_parity_tests.rs	57	test	F1	opencode-agent	2026-12-10	covered		
+crates/js/tests/typeof_parity_tests.rs	58	test	F1	opencode-agent	2026-12-10	covered		
 crates/js/tests/unhandled_rejections_tests.rs	111	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/wasm_tests.rs	368	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/js/tests/webgl_tests.rs	182	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4956,7 +4960,7 @@ crates/layout/src/block/core.rs	521	src	F2	opencode-agent	2026-12-02	covered	ori
 crates/layout/src/block/floats.rs	304	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/height.rs	158	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/intrinsic.rs	422	src	F2	opencode	2026-12-03	covered	origin integration	reviewed
-crates/layout/src/block/intrinsic_memo.rs	362	src	F2	opencode-agent	2026-12-06	covered	memo keyed by observed intrinsic inputs	reviewed
+crates/layout/src/block/intrinsic_memo.rs	379	src	F2	opencode-agent	2026-12-12	covered	memo keyed by observed intrinsic inputs	reviewed
 crates/layout/src/block/margin.rs	153	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/parallel.rs	128	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/block/positioning.rs	270	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4983,13 +4987,13 @@ crates/layout/src/inline/bidi.rs	180	src	F2	opencode-agent	2026-12-02	covered	or
 crates/layout/src/inline/float_flow.rs	260	src	F2	lead	2026-12-02	covered	#YT-4/#YT-5/#AUR	read: header and module doc at the top of the file
 crates/layout/src/inline/format_line.rs	487	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/inline/ifc.rs	256	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/inline/inline_boxes.rs	378	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/inline/inline_boxes.rs	397	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/inline/line_breaking.rs	491	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/inline/text.rs	258	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/inline/text.rs	280	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/inline/token.rs	80	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/inline/tokenize_text.rs	318	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/inline/tokens.rs	164	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/lib.rs	498	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/lib.rs	499	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/quirks.rs	98	src	F2	opencode-agent	2026-12-03	covered	quirks-mode BackCompat first-child margin	reviewed
 crates/layout/src/table.rs	215	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/advanced.rs	392	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -4998,15 +5002,16 @@ crates/layout/src/table/columns.rs	302	src	F2	opencode-agent	2026-12-02	covered	
 crates/layout/src/table/legacy.rs	495	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/legacy/columns.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/structure.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/text.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/tree_builder.rs	97	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/tree_builder/box_for_node.rs	449	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/text.rs	483	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/layout/src/text_cache.rs	66	src	F2	opencode-agent	2026-12-12	covered	#2518-split	FxHasher split from text.rs for the 500-line cap; read in full
+crates/layout/src/tree_builder.rs	98	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/layout/src/tree_builder/box_for_node.rs	462	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/tree_builder/broken_image.rs	37	src	F2	opencode-agent	2026-12-03	covered	broken image helpers under the 500-line cap	reviewed
-crates/layout/src/tree_builder/cache.rs	145	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/tree_builder/cache.rs	170	src	F2	opencode-agent	2026-12-12	covered	#2520-audit-debt	identity short-circuit in intern/anonymous_for + sharing test; read in full
 crates/layout/src/tree_builder/contents.rs	94	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/element_boxes.rs	225	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/tree_builder/fixups.rs	262	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/layout/src/tree_builder/parallel.rs	294	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/tree_builder/fixups.rs	308	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/layout/src/tree_builder/parallel.rs	297	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/layout/src/tree_builder/replaced_size.rs	71	src	F2	lead	2026-12-03	covered	#SYNC	read: synced after merge
 crates/layout/tests/adversarial_harness/box_splitting.rs	244	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/tests/adversarial_harness/common.rs	21	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5409,16 +5414,16 @@ crates/paint/tests/text_mask_per_pass.rs	168	test	F1	opencode-agent	2026-12-02	c
 crates/paint/tests/transform.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/writing_mode.rs	72	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/deflate.rs	45	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/deflate/lz77.rs	264	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/deflate.rs	133	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/raster/src/deflate/lz77.rs	265	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/deflate/tables.rs	184	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/deflate/tests.rs	84	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/deflate/tests.rs	127	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/inflate.rs	329	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/lib.rs	40	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/png.rs	45	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/png/encode.rs	389	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/png.rs	45	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/raster/src/png/encode.rs	397	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/png/region.rs	144	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/png/tests.rs	150	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/raster/src/png/tests.rs	202	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/rasterizer.rs	114	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/blur.rs	15	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/rasterizer/blur/boxblur.rs	156	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5664,7 +5669,7 @@ crates/render/tests/pipeline_tests/limits.rs	105	test	F1	opencode-agent	2026-12-
 crates/render/tests/pipeline_tests/main.rs	11	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/output.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/urls.rs	75	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/preload_tests.rs	228	test	F1	opencode-agent	2026-12-10	covered		
+crates/render/tests/preload_tests.rs	231	test	F1	opencode-agent	2026-12-12	covered		
 crates/render/tests/pseudo_elements_tests.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/referrer_policy_tests.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/render_cache.rs	48	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5880,8 +5885,8 @@ docs/JAVASCRIPT-STRATEGY.md	274	docs	F3	opencode-agent	2026-12-02	covered	origin
 docs/KEYBOARD-SHORTCUTS.md	36	docs	F3	lead	2026-12-02	covered	tab drag and shortcuts landed upstream	
 docs/PERF-AUDIT-2026-12-02.md	462	docs	F3	lead	2026-12-02	covered	read: webfont subset filtering and script cap	
 docs/PERF-AUDIT-2026-12-03.md	112	docs	F3	opencode	2026-12-03	covered	#2495,perf-round	
-docs/PERF-INVESTIGATION-2026-12-09.md	134	docs	F3	opencode-agent	2026-12-10	covered		
-docs/PERF-ROUND-2026-12-10.md	892	docs	F3	opencode-agent	2026-12-11	covered		
+docs/PERF-INVESTIGATION-2026-12-09.md	153	docs	F3	opencode-agent	2026-12-10	covered		
+docs/PERF-ROUND-2026-12-10.md	1211	docs	F3	opencode-agent	2026-12-11	covered		
 docs/PERFORMANCE-NATIVE-A-B.md	64	docs	F3	opencode-agent	2026-12-03	covered	inherited from concurrent main	not line-by-line reviewed by this agent
 docs/PERFORMANCE.md	553	docs	F3	opencode	2026-12-03	covered	#2498,whitespace-intrinsic	reviewed
 docs/REAL-SITE-STYLE-BUDGET.md	429	docs	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -6746,7 +6751,7 @@ tests/fixtures/render/word_spacing.html	14	fixture	F1	opencode-agent	2026-12-02	
 tests/fixtures/render/worker_error.js	1	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/worker_sum.js	3	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/render/youtube_mse.html	53	fixture	F1	lead	2026-12-02	covered	read: perf-audit fixes for media budgets and script caps	
-tests/fixtures/tool-test-exemptions.toml	30	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
+tests/fixtures/tool-test-exemptions.toml	34	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/fixtures/visual-parity/baseline.json	1602	fixture	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 tests/html5lib-tests/.gitattributes	0	vendored	-			exempt		not read line by line: vendored
 tests/html5lib-tests/.github/workflows/downstream.yml	0	vendored	-			exempt		not read line by line: vendored

@@ -34,17 +34,14 @@ impl BitWriter {
         self.bit_count += count;
         // Flush a full 32-bit word in one `extend_from_slice` instead of four
         // capacity-checked pushes. The emitted bytes and their order are
-        // identical to the byte-at-a-time loop below.
+        // identical to the byte-at-a-time loop. The leftover is always < 32
+        // bits (count <= 32 by contract), so no per-write byte flush is
+        // needed; `finish` drains the remaining 0..=4 bytes.
         if self.bit_count >= 32 {
             let bytes = self.bit_buffer.to_le_bytes();
             self.output.extend_from_slice(&bytes[..4]);
             self.bit_buffer >>= 32;
             self.bit_count -= 32;
-        }
-        if self.bit_count >= 8 {
-            self.output.push(self.bit_buffer as u8);
-            self.bit_buffer >>= 8;
-            self.bit_count -= 8;
         }
     }
 
@@ -57,8 +54,12 @@ impl BitWriter {
     }
 
     pub(crate) fn finish(mut self) -> Vec<u8> {
-        if self.bit_count > 0 {
+        // Drain the leftover < 32 bits, least-significant byte first (the
+        // same order `write_bits` emits), zero-padding the final byte.
+        while self.bit_count > 0 {
             self.output.push(self.bit_buffer as u8);
+            self.bit_buffer >>= 8;
+            self.bit_count = self.bit_count.saturating_sub(8);
         }
         self.output
     }

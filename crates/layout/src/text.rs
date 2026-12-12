@@ -11,6 +11,7 @@
 //! `font_metrics_styled` trait methods default to the unstyled behaviour, so
 //! custom measurers keep working unchanged.
 
+use crate::text_cache::FxBuildHasher;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -76,13 +77,13 @@ struct AdvanceEntry {
 #[derive(Default)]
 struct MeasurerCache {
     /// Interned family ID + parsed CSS family lists, keyed by `font-family` string.
-    families: HashMap<String, (u64, Vec<String>)>,
+    families: HashMap<String, (u64, Vec<String>), FxBuildHasher>,
     /// Monotonic counter so evicted family entries never collide with older advance entries.
     next_family_id: u64,
     /// Metrics per family string; the inner list has one entry per style signature.
-    metrics: HashMap<String, Vec<MetricsEntry>>,
+    metrics: HashMap<String, Vec<MetricsEntry>, FxBuildHasher>,
     /// Advances per text; the inner list has one entry per (family, style) signature.
-    advances: HashMap<String, Vec<AdvanceEntry>>,
+    advances: HashMap<String, Vec<AdvanceEntry>, FxBuildHasher>,
     /// Total `String` bytes currently stored as advance-cache keys.
     advance_bytes: usize,
     /// Last family lookup, compared by `==` before hashing the (often long) stack.

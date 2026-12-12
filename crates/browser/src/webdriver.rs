@@ -7,7 +7,7 @@
 //! The same socket also serves the classic W3C WebDriver HTTP subset (`POST /session`,
 //! navigation, `execute/sync`, window rect, ...) that wptrunner opens first: a request
 //! with `Upgrade: websocket` goes to BiDi, everything else is routed to
-//! [`classic`]. One port therefore covers both protocols.
+//! the `classic` module. One port therefore covers both protocols.
 
 mod browsing_context;
 mod classic;

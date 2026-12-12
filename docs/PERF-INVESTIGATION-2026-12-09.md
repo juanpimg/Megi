@@ -96,29 +96,72 @@ pesa más) sigue Boa. Verificación del umbral: `nodejs_about` (244 KB inline) p
 de 570 ms a 525 ms con PNG byte-idéntico (`c3704983…`) y 0 errores de consola,
 mientras rust/wikipedia siguen en Boa sin cambios (244/279 ms, mismos md5).
 
-## Gap-API prelude: análisis para hacerlo perezoso (no aplicado)
+## Gap-API prelude: split perezoso aplicado
 
-Medido: `install_globals` en release son 219 ms, de ellos ~108 ms del prelude
-de gap APIs. Estructura: un único IIFE de ~2160 líneas; desde `function Headers`
-(línea 292 de `prelude_a.js`) hasta el final son **1869 líneas (87 %)**.
-Problema para un split ingenuo: esa región contiene **52 llamadas `define(...)`**,
-muchas con nombres no literales (condicionales, bucles, redefiniciones), además de
-asignaciones indirectas a `window`/`globalObj`.
+La medición original era con Boa (`install_globals` 219 ms, ~108 ms de prelude).
+Tras eliminar Boa (`a3556768`), el mismo prelude se evalúa en cada
+`DomRuntime::new` en la VM nativa, y seguía dominando: experimento temporal
+(saltar el eval del prelude) bajó el scripting de rust/wikipedia de
+266/223 ms a **12/11 ms**. El prelude era ~95 % del scripting en páginas ligeras.
 
-Enumeración dinámica (prelude real ejecutado en nuestro motor con `define`
-instrumentado): la región tardía escribe exactamente `Headers`, `AbortSignal`,
-`AbortController`, `ReadableStream`, `Response`, `__megi_test_pattern`,
-`FormData`, `Request`, `fetch`, `Intl` y `visualViewport`.
+Estructura aprovechada: un IIFE externo que se cierra en la línea ~1007 de la
+concatenación; lo que sigue corre a nivel superior. Enumeración dinámica previa
+(`define` instrumentado): la región del IIFE tras `function Headers` (línea 292)
+escribe `Headers`, `AbortSignal`, `AbortController`, `ReadableStream`,
+`Response`, `__megi_test_pattern`, `FormData`, `Request`, `fetch`. De ellos, el
+valor efectivo tras el restore de snapshot es el de la prelude en 7 (`Headers`,
+`AbortSignal`, `ReadableStream`, `Response`, `__megi_test_pattern`, `Request`,
+`fetch`); `AbortController` y `FormData` quedan en sus nativos (621/626).
 
-Límite estructural resuelto: el IIFE externo **se cierra en la línea ~993** de la
-concatenación (`})();`), no al final del fichero; lo que sigue (`Intl`,
-`visualViewport`, Annex B) corre a nivel superior y puede quedarse eager. Por
-tanto el wrapper perezoso iría de `function Headers` (A:292) hasta justo antes
-de ese cierre, con exactamente 9 globals: `Headers`, `AbortSignal`,
-`AbortController`, `ReadableStream`, `Response`, `__megi_test_pattern`,
-`FormData`, `Request`, `fetch`. La validación del balance debe hacerse bajo Boa
-(un test temporal), porque el probe vía render supera el umbral de 128 KiB y usa
-el motor nativo, que aún no parsea todo el prelude. No se aplica todavía.
+Split aplicado (`vm/preludes/` en tres ficheros concatenados en un solo eval):
+`prelude_early.js` (hasta `Headers`, más el instalador), `prelude_late.js`
+(el cuerpo tardío dentro de la función `__megiLateBody`, que la VM parsea
+perezosamente), `prelude_after.js` (cierre del IIFE, accessors perezosos para
+los 7 globals y el resto de secciones a nivel superior). Los parches
+`Response.json`/`Headers[Symbol.iterator]`/`AbortSignal.timeout`, que vivían en
+la cola eager y habrían forzado la instalación al hacer `typeof`, se movieron
+al cuerpo tardío. El host guarda los nativos de `AbortController`/`FormData`
+como `__megi_native_*` y el instalador los restaura tras ejecutar el cuerpo,
+igual que hacía el restore eager.
+
+Resultados (release, medianas de 5, `--no-network`):
+
+| Snapshot | Antes total/scripting | Después total/scripting | PNG md5 |
+|---|---:|---:|---|
+| rust | 361,5 / 265,8 ms | **113,5 / 22,8 ms** | `2a8ab752…` idéntico |
+| wikipedia | 447,8 / 222,8 ms | **114,9 / 19,4 ms** | `4dead94c…` idéntico |
+| nodejs_about | — | ~260 / ~33 ms | `c3704983…` idéntico, 0 errores |
+
+Verificación: suite `megi-js` completa y `megi-js-native` (prelude/eval) verdes;
+probe con acceso a los 7 globals (`fetch` rechaza sin red, `Headers`/`Request`/
+`ReadableStream`/`AbortSignal.timeout`/`Response.json` funcionales) y página sin
+tocarlos (scripting 24 ms). Nota preexistente, no de este cambio: el constructor
+`Response` del prelude espera su forma interna (`bodyText`), así que
+`new Response("hello").text()` da `""` igual que antes del split.
+
+## Preludes de media/MSE: también perezosos
+
+Los preludes `media_prelude.js` (551 líneas) y `mse_prelude.js` (676) se
+evaluaban eager en cada `DomRuntime::new`; saltarlos ahorraba ~5-6 ms de
+scripting. A diferencia del grupo fetch, no solo definen globals: parchean
+`HTMLMediaElement.prototype` (y vía MSE, `src`/`duration`/`readyState`/`play`/
+`pause`), `document` (`pictureInPicture*`, `exitPictureInPicture`),
+`navigator` (`mediaCapabilities`, `requestMediaKeySystemAccess`) y
+`URL.createObjectURL`/`revokeObjectURL`. Split aplicado con el mismo patrón:
+cada prelude es ahora el cuerpo de una función (`__megiMediaBody` /
+`__megiMseBody`, lazy-parsed) tras instaladores `__megiInstallMedia` /
+`__megiInstallMse` con accessors en los globals (`HTMLMediaElement`, …,
+`MediaSource`, `SourceBuffer`, `SourceBufferList`) y accessors virtuales en
+los objetos anfitriónes parcheados. El instalador media cablea además las
+cadenas `<video>`/`<audio>` (tag-protos nativos desde `__megiTagProtos`,
+ahora también espejado en `window`) sobre los prototipos del prelude, como
+hacía el wiring eager en Rust; MSE se instala al primer toque media, porque
+parchea la interfaz ya creada.
+
+Resultados (release, medianas de 5): rust scripting 22,7 → **19,5 ms**,
+wikipedia 19,5 → **16,9 ms**, PNG md5 idénticos (`72b2f01a…` / `3951a411…`),
+suite `megi-js` completa verde y probe de media/MSE (instanceof, métodos,
+`MediaSource.isTypeSupported`) con 0 errores.
 
 ## Conclusión
 

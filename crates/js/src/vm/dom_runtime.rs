@@ -7,15 +7,21 @@ use std::sync::{Arc, Mutex, PoisonError};
 use megi_core::Document;
 
 use super::dom_events::{UiDispatch, UiEventFields, dispatch_ui_event_from_state};
-use super::dom_host_state::{ListenerTarget, NativeHostState, install_accessor};
-use super::heap::Heap;
-use super::value::{ObjId, Value};
+use super::dom_host_state::{ListenerTarget, NativeHostState};
+use super::value::Value;
 use super::{Vm, VmError};
 
-/// Gap APIs prelude halves (URL, streams, fetch, Intl subsets), shared
-/// verbatim with the former Boa realm install path.
-const GAP_PRELUDE_A: &str = include_str!("preludes/prelude_a.js");
-const GAP_PRELUDE_B: &str = include_str!("preludes/prelude_b.js");
+mod node_prototype;
+
+/// Gap APIs prelude parts (URL, streams, fetch, Intl subsets), shared
+/// verbatim with the former Boa realm install path. The late part (fetch,
+/// Headers, Response, ...) is concatenated inside a host-defined installer
+/// function in the early part so the VM's lazy function-body parsing skips
+/// it until a page first touches one of those globals; the after part
+/// installs the lazy accessor globals and carries the remaining sections.
+const GAP_PRELUDE_EARLY: &str = include_str!("preludes/prelude_early.js");
+const GAP_PRELUDE_LATE: &str = include_str!("preludes/prelude_late.js");
+const GAP_PRELUDE_AFTER: &str = include_str!("preludes/prelude_after.js");
 const MEDIA_PRELUDE: &str = include_str!("preludes/media_prelude.js");
 const MSE_PRELUDE: &str = include_str!("preludes/mse_prelude.js");
 
@@ -33,7 +39,7 @@ impl DomRuntime {
         let doc = Arc::new(Mutex::new(doc));
         let mut vm = Vm::new();
         super::dom_builtins::install_array_extras(&mut vm.heap, vm.global_obj);
-        let node_proto = install_node_prototype(&mut vm.heap, vm.global_obj);
+        let node_proto = node_prototype::install_node_prototype(&mut vm.heap, vm.global_obj);
         let interfaces =
             super::dom_interfaces::install_interfaces(&mut vm.heap, vm.global_obj, node_proto);
         let url_str = url.into();
@@ -126,9 +132,12 @@ impl DomRuntime {
                 }
                 saved
             };
-            // prelude_a ends mid-IIFE and prelude_b continues it: the two
-            // halves are one compilation unit and must eval together.
-            let wrapped = format!("try {{\n{GAP_PRELUDE_A}{GAP_PRELUDE_B}\n}} catch (e) {{}}");
+            // The early part ends inside the prelude IIFE and the after part
+            // closes it; the late part is concatenated between them inside
+            // the installer's function body (lazy-parsed, runs on first use).
+            let wrapped = format!(
+                "try {{\n{GAP_PRELUDE_EARLY}{GAP_PRELUDE_LATE}{GAP_PRELUDE_AFTER}\n}} catch (e) {{}}"
+            );
             let _ = vm.eval(&wrapped);
             for (name, value) in native_globals {
                 // The prelude fetch wrapper (Request/Response normalization,
@@ -146,12 +155,26 @@ impl DomRuntime {
                     vm.heap.set_prop(vm.global_obj, key, value);
                 }
             }
+            // Stash the restored native AbortController for the lazy
+            // gap-API installer: when the late prelude body eventually runs
+            // on first access, its define() would otherwise replace the
+            // native with the prelude class (the eager install restored the
+            // native here instead).
+            let abort_key = vm.heap.intern("AbortController");
+            if let Some((value, _)) = vm.heap.get_prop(vm.global_obj, abort_key) {
+                let hidden_key = vm.heap.intern("__megi_native_AbortController");
+                vm.heap.set_prop(vm.global_obj, hidden_key, value);
+            }
         }
         // The native FormData (multipart boundary shared with the fetch
         // bridge) wins over the prelude class: the bridge serializes it.
         let form_data_key = vm.heap.intern("FormData");
         vm.heap
             .set_prop(vm.global_obj, form_data_key, Value::NativeFunc(626));
+        // Same stash for FormData, for the lazy installer's restore.
+        let hidden_form_data_key = vm.heap.intern("__megi_native_FormData");
+        vm.heap
+            .set_prop(vm.global_obj, hidden_form_data_key, Value::NativeFunc(626));
         // The prelude fetch wrapper is the global `fetch` (see the snapshot
         // restore skip above): it normalizes Request/headers/bodies and
         // aborts, then delegates transport to the native bridge (664),
@@ -168,40 +191,14 @@ impl DomRuntime {
                this.message = message ? String(message) : ''; \
                this.name = name ? String(name) : 'Error'; }; } } catch (e) {}",
         );
-        // Media element + MSE surfaces (media_prelude defines the element
-        // prototypes over the __megi_media_* hooks; mse_prelude patches
-        // duration/readyState/play for MediaSource-attached elements).
-        for prelude in [MEDIA_PRELUDE, MSE_PRELUDE] {
-            let wrapped = format!("try {{\n{prelude}\n}} catch (e) {{}}");
-            let _ = vm.eval(&wrapped);
-        }
-        // Wire the native <video>/<audio> tag prototypes into the prelude
-        // interface chains so wrappers satisfy instanceof checks and see
-        // HTMLMediaElement methods (wrapper -> tag proto -> HTMLVideo-
-        // Element.prototype -> HTMLMediaElement.prototype -> HTMLElement).
-        for (tag, ctor_name) in [("video", "HTMLVideoElement"), ("audio", "HTMLAudioElement")] {
-            let ctor_key = vm.heap.intern(ctor_name);
-            let ctor_proto = match vm.heap.get_prop(vm.global_obj, ctor_key) {
-                Some((Value::Func(fid), _)) => vm
-                    .heap
-                    .function(fid)
-                    .and_then(|function| function.prototype),
-                Some((Value::Obj(object), _)) => vm
-                    .heap
-                    .find_prop_name(object, "prototype")
-                    .and_then(|value| match value {
-                        Value::Obj(id) => Some(id),
-                        _ => None,
-                    }),
-                _ => None,
-            };
-            if let (Some(proto), Some(tag_proto)) = (
-                ctor_proto,
-                super::dom_interfaces::tag_prototype(&mut vm.heap, node_proto, tag),
-            ) {
-                vm.heap.set_proto(tag_proto, proto);
-            }
-        }
+        // Media element + MSE surfaces, lazy: each prelude is a function
+        // body behind `__megiInstallMedia`/`__megiInstallMse` (accessors on
+        // their globals and on the host objects they patch), so pages with
+        // no media skip their parse entirely. The installers wire the
+        // <video>/<audio> tag prototypes from JS once the media body runs.
+        let _ = vm.eval(&format!(
+            "try {{\n{MEDIA_PRELUDE}\n{MSE_PRELUDE}\n}} catch (e) {{}}"
+        ));
         // Prelude installation parses above must not pollute the embedder-
         // visible script-cache accounting (parses/hits/len start at the
         // first user script).
@@ -364,6 +361,7 @@ impl DomRuntime {
     }
 
     /// Borrows the live document guard (ADR-002: Boa-free runtime).
+    #[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
     pub(crate) fn document_guard(&self) -> std::sync::MutexGuard<'_, Document> {
         self.doc
             .lock()
@@ -424,77 +422,4 @@ impl DomRuntime {
             Err(arc) => arc.lock().unwrap_or_else(PoisonError::into_inner).clone(),
         }
     }
-}
-
-fn install_node_prototype(heap: &mut Heap, global_obj: ObjId) -> ObjId {
-    let proto = heap.alloc_object(None);
-    let proto_key = heap.intern("__MegiNodeProto");
-    heap.set_prop(global_obj, proto_key, Value::Obj(proto));
-    for (k, gid, sid) in [
-        ("value", Some(471_u16), Some(472)),
-        ("textContent", Some(312_u16), Some(313_u16)),
-        ("isConnected", Some(633_u16), None),
-        ("returnValue", Some(731_u16), None),
-        ("contentDocument", Some(646_u16), None),
-        ("contentWindow", Some(647_u16), None),
-        ("innerHTML", Some(314), Some(315)),
-        ("outerHTML", Some(316), None),
-        ("id", Some(317), Some(318)),
-        ("className", Some(319), Some(320)),
-        ("classList", Some(446), None),
-        ("src", Some(334), Some(335)),
-        ("type", Some(336), Some(337)),
-        ("tagName", Some(321), None),
-        ("nodeName", Some(321), None),
-        ("nodeType", Some(376), None),
-        ("children", Some(322), None),
-        ("parentNode", Some(323), None),
-        ("firstChild", Some(324), None),
-        ("nextSibling", Some(325), None),
-        ("previousSibling", Some(377), None),
-        ("lastChild", Some(378), None),
-        ("parentElement", Some(379), None),
-        ("childNodes", Some(459), None),
-        ("nextElementSibling", Some(460), None),
-        ("previousElementSibling", Some(461), None),
-    ] {
-        install_accessor(heap, proto, k, gid, sid);
-    }
-    for (k, id) in [
-        ("getAttribute", 326_u16),
-        ("setAttribute", 327),
-        ("removeAttribute", 328),
-        ("hasAttribute", 329),
-        ("appendChild", 330),
-        ("removeChild", 331),
-        ("addEventListener", 332),
-        ("dispatchEvent", 333),
-        ("removeEventListener", 334),
-        ("insertBefore", 338),
-        ("replaceChild", 339),
-        ("cloneNode", 340),
-        ("contains", 341),
-        ("hasChildNodes", 342),
-        ("remove", 343),
-        ("getRootNode", 344),
-        ("matches", 345),
-        ("closest", 346),
-        ("querySelector", 347),
-        ("querySelectorAll", 348),
-        ("getElementsByTagName", 349),
-        ("getElementsByClassName", 464),
-        ("assign", 458),
-        ("show", 728),
-        ("showModal", 729),
-        ("close", 730),
-        ("insertAdjacentHTML", 602),
-        ("prepend", 603),
-        ("append", 604),
-        ("before", 605),
-        ("after", 606),
-    ] {
-        let key = heap.intern(k);
-        heap.set_prop(proto, key, Value::NativeFunc(id));
-    }
-    proto
 }

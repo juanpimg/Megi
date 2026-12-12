@@ -2,9 +2,12 @@
 //! Response helpers for `DomRuntime`. Split from `dom_net_canvas` for the
 //! per-file size cap.
 
-use std::sync::{Arc, Mutex, PoisonError};
+#[cfg(feature = "native-vm")]
+use std::sync::PoisonError;
+use std::sync::{Arc, Mutex};
 
 use super::Vm;
+#[cfg(feature = "native-vm")]
 use super::dom_form_data::serialize_form_data;
 use super::dom_host_state::{NativeHostState, prop_by_name};
 use super::heap::Heap;
@@ -23,6 +26,7 @@ pub(super) fn fulfilled_promise(value: Value, heap: &mut Heap) -> Value {
 
 /// Raw bytes of a byte-backed object: the shared storage window when
 /// present, else the element list of typed arrays materialized as elements.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 fn byte_values(obj: ObjId, heap: &Heap) -> Option<Vec<u8>> {
     if let Some((_, _, window)) = heap.typed_window(obj) {
         return Some(window.to_vec());
@@ -44,6 +48,7 @@ fn byte_values(obj: ObjId, heap: &Heap) -> Option<Vec<u8>> {
 /// Extracts request-body bytes from a JS value: Blob-likes via their
 /// `_bytes` view, byte-backed views/ArrayBuffers via the shared storage
 /// window (no UTF-8 corruption), everything else via its string form.
+#[cfg_attr(not(feature = "native-vm"), allow(dead_code))]
 pub(super) fn extract_body_bytes(value: Value, heap: &Heap) -> Option<Vec<u8>> {
     match value {
         Value::Obj(obj) => {

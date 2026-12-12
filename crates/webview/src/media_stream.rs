@@ -13,7 +13,7 @@ const AUDIO_LEAD_SECS: f64 = 0.25;
 const STREAM_SAMPLE_RATE: u32 = 48_000;
 const STREAM_CHANNELS: u16 = 2;
 
-/// Streaming audio commands delivered from [`WebView::take_audio_commands`] to the shell.
+/// Streaming audio commands delivered from [`crate::WebView::take_audio_commands`] to the shell.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AudioStreamCommand {
     /// Clears any buffered audio and starts/restarts the OS PCM stream cleanly.

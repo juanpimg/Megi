@@ -148,3 +148,55 @@ fn test_encode_rgba_rejects_inconsistent_buffers() {
     assert!(encode_rgba(0, 0, &[]).is_empty());
     assert!(encode_rgba(2, 2, &[0u8; 15]).is_empty());
 }
+
+/// Deterministic pseudo-random bytes (same LCG as the Python reference
+/// `zlib.crc32`/`zlib.adler32` vectors below).
+fn lcg_bytes(count: usize) -> Vec<u8> {
+    let mut state = 0x9E37_79B9u32;
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        out.push((state >> 24) as u8);
+    }
+    out
+}
+
+#[test]
+fn test_crc32_and_adler32_large_lcg_vectors() {
+    // Reference values computed independently with Python `zlib` (not from
+    // this crate): length 10_000 crosses the 8-byte block path and several
+    // Adler chunks; 65_536 additionally crosses many CRC blocks.
+    let data = lcg_bytes(10_000);
+    assert_eq!(crc32(&data), 0xDCFD_3920);
+    assert_eq!(adler32(&data), 0xCE61_609F);
+    let data = lcg_bytes(65_536);
+    assert_eq!(crc32(&data), 0x77AA_0449);
+    assert_eq!(adler32(&data), 0x2BAC_0E52);
+}
+
+#[test]
+fn test_filter_choice_pinned_on_noisy_image() {
+    // Characterization pin: the filtered scanlines (filter byte per row plus
+    // filtered bytes) for the bench-style photo-noise pattern. The expected
+    // CRC was reproduced by an independent Python implementation of the five
+    // PNG filter scores (PNG spec §6.6, sum of `unsigned_abs` of signed
+    // filtered bytes, strict `<` tie-break in None/Sub/Up/Average/Paeth
+    // order). Any optimization of the scorer must keep these bytes identical.
+    let (width, height) = (64u32, 48u32);
+    let rgba = lcg_bytes((width * height * 4) as usize);
+    let filtered = filter_scanlines(width, height, &rgba);
+    assert_eq!(filtered.len(), 12_336);
+    assert_eq!(crc32(&filtered), 0x33A8_DDEF);
+}
+
+#[test]
+fn test_png_bytes_pinned_on_noisy_image() {
+    // Characterization pin for the whole encoder (filter + runs deflate +
+    // adler + chunk CRCs) on incompressible data, where most bytes are
+    // literals. Any byte change in the PNG stream must fail here.
+    let (width, height) = (37u32, 23u32);
+    let rgba = lcg_bytes((width * height * 4) as usize);
+    let png = encode_rgba(width, height, &rgba);
+    assert_eq!(png.len(), 3_686);
+    assert_eq!(crc32(&png), 0x675E_6FCF);
+}

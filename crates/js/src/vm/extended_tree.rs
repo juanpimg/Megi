@@ -73,7 +73,7 @@ fn simple_matches(doc: &Document, node: NodeId, selector: &str) -> bool {
             Some((name, value)) => {
                 let name = name.trim();
                 let value = value.trim().trim_matches('"').trim_matches('\'');
-                element.get_attribute(name) == Some(value)
+                element.get_attribute(name).as_deref() == Some(value)
             }
             None => element.get_attribute(inner.trim()).is_some(),
         }

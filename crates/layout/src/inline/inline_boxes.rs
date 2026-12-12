@@ -122,11 +122,16 @@ pub(crate) fn try_format_simple_text_line(
     if tokens.is_empty() || ctx.justify {
         return None;
     }
+    // Pass 1 validates the simple-line shape (single style, only word /
+    // space / hyphenation tokens), accumulates width and extents in token
+    // order, and sizes the text buffer exactly, so pass 2 builds the line
+    // string with one allocation instead of amortized growth. A mismatch
+    // still returns `None` before any building, as before.
     let mut style_id: Option<u32> = None;
     let mut width = 0.0_f32;
     let mut ascent = 0.0_f32;
     let mut descent = 0.0_f32;
-    let mut text = String::new();
+    let mut capacity = 0usize;
     for token in tokens {
         let (token_style, token_width, token_ascent, token_descent) = match token {
             InlineToken::Word {
@@ -137,7 +142,7 @@ pub(crate) fn try_format_simple_text_line(
                 ascent,
                 descent,
             } => {
-                text.push_str(&text_pool[*start..*end]);
+                capacity += *end - *start;
                 (*style, *width, *ascent, *descent)
             }
             InlineToken::Space {
@@ -149,8 +154,7 @@ pub(crate) fn try_format_simple_text_line(
                 ..
             } => {
                 if *character != '\0' {
-                    let mut buffer = [0u8; 4];
-                    text.push_str(character.encode_utf8(&mut buffer));
+                    capacity += character.len_utf8();
                 }
                 (*style, *width, *ascent, *descent)
             }
@@ -165,6 +169,21 @@ pub(crate) fn try_format_simple_text_line(
         width += token_width;
         ascent = ascent.max(token_ascent);
         descent = descent.max(token_descent);
+    }
+    let mut text = String::with_capacity(capacity);
+    for token in tokens {
+        match token {
+            InlineToken::Word { start, end, .. } => {
+                text.push_str(&text_pool[*start..*end]);
+            }
+            InlineToken::Space {
+                text: character, ..
+            } if *character != '\0' => {
+                let mut buffer = [0u8; 4];
+                text.push_str(character.encode_utf8(&mut buffer));
+            }
+            _ => {}
+        }
     }
     let style_id = style_id?;
     let max_ascent = ctx.strut_ascent.max(ascent);

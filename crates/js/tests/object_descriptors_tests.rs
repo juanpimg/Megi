@@ -1,3 +1,4 @@
+#![cfg(feature = "native-vm")]
 //! ECMA-262 §19.1.2.3/§19.1.3.7: object literal methods and descriptors.
 
 use megi_js::JsRuntime;

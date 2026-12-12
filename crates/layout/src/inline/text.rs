@@ -244,7 +244,29 @@ impl TextMeasurer for DefaultTextMeasurer {
             0.5 * font_size
         };
 
-        text.chars().count() as f32 * advance
+        // ASCII fast path: byte length equals char count, avoiding the
+        // general UTF-8 decode loop for the (dominant) ASCII runs. The
+        // product is identical for ASCII text.
+        let char_count = if text.is_ascii() {
+            text.len()
+        } else {
+            text.chars().count()
+        };
+        char_count as f32 * advance
+    }
+
+    /// Forwards directly to the concrete [`TextMeasurer::measure_text`]
+    /// instead of the trait default, saving one dyn dispatch per word
+    /// measured by the IFC (weight/style are ignored by this measurer).
+    fn measure_text_styled(
+        &self,
+        text: &str,
+        font_family: &str,
+        font_size: f32,
+        _font_weight: u16,
+        _font_italic: bool,
+    ) -> f32 {
+        self.measure_text(text, font_family, font_size)
     }
 
     fn font_metrics(

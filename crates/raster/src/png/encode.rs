@@ -30,9 +30,47 @@ pub(crate) const fn build_crc_table() -> [u32; 256] {
     table
 }
 
-/// Feeds one byte into a running CRC-32 register.
+/// Slicing-by-8 CRC-32 tables (IEEE 802.3, reflected): `CRC_TABLES[0]` is the
+/// byte table and each following table folds one more byte of the running
+/// register, so eight input bytes are consumed per step. Built at compile
+/// time; the produced checksums are identical to the byte-at-a-time loop.
+pub(crate) const CRC_TABLES: [[u32; 256]; 8] = build_crc_tables();
+
+pub(crate) const fn build_crc_tables() -> [[u32; 256]; 8] {
+    let mut tables = [[0u32; 256]; 8];
+    tables[0] = CRC_TABLE;
+    let mut table = 1usize;
+    while table < 8 {
+        let mut entry = 0usize;
+        while entry < 256 {
+            let previous = tables[table - 1][entry];
+            tables[table][entry] = (previous >> 8) ^ CRC_TABLE[(previous & 0xFF) as usize];
+            entry += 1;
+        }
+        table += 1;
+    }
+    tables
+}
+
+/// Feeds `bytes` into a running CRC-32 register, eight bytes at a time
+/// (slicing-by-8) with a byte-at-a-time tail. The result is exactly the
+/// register the plain per-byte CRC-32 (PNG spec §5.4) produces.
 pub(crate) fn crc32_update(mut crc: u32, bytes: &[u8]) -> u32 {
-    for &byte in bytes {
+    let (blocks, remainder) = bytes.as_chunks::<8>();
+    for chunk in blocks {
+        // The first four bytes fold into the register (little-endian, the
+        // reflected CRC order); the next four index the low tables directly.
+        let first = crc ^ u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        crc = CRC_TABLES[7][(first & 0xFF) as usize]
+            ^ CRC_TABLES[6][((first >> 8) & 0xFF) as usize]
+            ^ CRC_TABLES[5][((first >> 16) & 0xFF) as usize]
+            ^ CRC_TABLES[4][((first >> 24) & 0xFF) as usize]
+            ^ CRC_TABLES[3][chunk[4] as usize]
+            ^ CRC_TABLES[2][chunk[5] as usize]
+            ^ CRC_TABLES[1][chunk[6] as usize]
+            ^ CRC_TABLES[0][chunk[7] as usize];
+    }
+    for &byte in remainder {
         let index = ((crc ^ u32::from(byte)) & 0xFF) as usize;
         crc = CRC_TABLE[index] ^ (crc >> 8);
     }
@@ -42,38 +80,6 @@ pub(crate) fn crc32_update(mut crc: u32, bytes: &[u8]) -> u32 {
 /// Computes the standardized CRC-32 of `bytes` (as used by PNG chunks).
 pub fn crc32(bytes: &[u8]) -> u32 {
     crc32_update(0xFFFF_FFFF, bytes) ^ 0xFFFF_FFFF
-}
-
-/// Computes the Adler-32 checksum of `bytes` (RFC 1950 §9).
-pub fn adler32(bytes: &[u8]) -> u32 {
-    const MOD: u32 = 65_521;
-    const CHUNK: usize = 5_552;
-    let mut a = 1u32;
-    let mut b = 0u32;
-    for chunk in bytes.chunks(CHUNK) {
-        let mut tail = chunk;
-        while tail.len() >= 8 {
-            // b += 8*a + 8*b0 + 7*b1 + ... + 1*b7  (adler recurrence over 8
-            // bytes); computed in u64 then reduced per chunk as before.
-            let block: &[u8; 8] = tail[..8].try_into().expect("slice of 8");
-            let sum: u32 = block.iter().map(|&byte| u32::from(byte)).sum();
-            let weighted: u32 = block
-                .iter()
-                .enumerate()
-                .map(|(index, &byte)| (8 - index as u32) * u32::from(byte))
-                .sum();
-            b += 8 * a + weighted;
-            a += sum;
-            tail = &tail[8..];
-        }
-        for &byte in tail {
-            a += u32::from(byte);
-            b += a;
-        }
-        a %= MOD;
-        b %= MOD;
-    }
-    (b << 16) | a
 }
 
 /// Appends a PNG chunk (`length`, `type`, `data`, `CRC`) to `out`.
@@ -369,7 +375,9 @@ pub fn encode_rgba(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
 
 /// Wraps already-filtered image data into a complete PNG stream.
 pub(crate) fn finalize_png(width: u32, height: u32, filtered: &[u8]) -> Vec<u8> {
-    let compressed = deflate::zlib_compress(filtered);
+    // Run-length matches with the fixed Huffman tree: linear, no hash chains. The
+    // IDAT bytes differ from the LZ77 encoder; the decoded pixels do not.
+    let compressed = crate::deflate::zlib_compress_runs(filtered);
     let mut out = Vec::with_capacity(compressed.len() + 128);
     out.extend_from_slice(&PNG_SIGNATURE);
 
