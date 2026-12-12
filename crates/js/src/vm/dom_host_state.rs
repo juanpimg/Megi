@@ -44,6 +44,9 @@ pub enum ListenerTarget {
     Window,
     Document,
     Node(NodeId),
+    /// Non-node EventTarget objects (XMLHttpRequest, its upload object):
+    /// the propagation path is the object alone.
+    Object(ObjId),
 }
 
 /// One queued custom-element reaction (HTML §4.13.5), drained at the
@@ -251,6 +254,8 @@ pub struct NativeHostState {
     pub websocket: Option<crate::providers::WebSocketProvider>,
     #[cfg(feature = "native-vm")]
     pub(super) pending_fetches: Vec<PendingFetch>,
+    /// Async XMLHttpRequest sends deferred to the microtask checkpoint.
+    pub(super) pending_xhrs: Vec<super::dom_xhr_lifecycle::PendingXhr>,
     #[cfg(feature = "native-vm")]
     pub(crate) pending_dynamic_imports: Vec<PendingDynamicImport>,
 }
@@ -368,6 +373,7 @@ impl NativeHostState {
             websocket: None,
             #[cfg(feature = "native-vm")]
             pending_fetches: Vec::new(),
+            pending_xhrs: Vec::new(),
             #[cfg(feature = "native-vm")]
             pending_dynamic_imports: Vec::new(),
         }
@@ -392,6 +398,13 @@ pub(super) fn resolve_listener_target(
 ) -> ListenerTarget {
     if let Some(nid) = node_from(this_val, heap) {
         return ListenerTarget::Node(nid);
+    }
+    // XMLHttpRequest instances/uploads are their own EventTargets (§3).
+    if let Value::Obj(obj) = this_val
+        && (prop_by_name(obj, "__xhr", heap).is_some()
+            || prop_by_name(obj, "__megiXhrUpload", heap).is_some())
+    {
+        return ListenerTarget::Object(obj);
     }
     if this_val == Value::Obj(st.doc_obj) {
         ListenerTarget::Document

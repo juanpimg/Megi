@@ -40,6 +40,7 @@ pub(super) struct InterfaceProtos {
     pub document_fragment: ObjId,
     pub shadow_root: ObjId,
     pub event: ObjId,
+    pub progress_event: ObjId,
     pub custom_element_registry: ObjId,
     pub document: ObjId,
     pub mutation_observer: ObjId,
@@ -82,6 +83,7 @@ pub(super) fn install_interfaces(
     let document_fragment = heap.alloc_object(Some(node_proto));
     let shadow_root = heap.alloc_object(Some(document_fragment));
     let event = heap.alloc_object(None);
+    let progress_event = heap.alloc_object(Some(event));
     let custom_event = heap.alloc_object(Some(event));
     let message_event = heap.alloc_object(Some(event));
     let custom_element_registry = heap.alloc_object(None);
@@ -121,6 +123,7 @@ pub(super) fn install_interfaces(
     for (name, id) in [
         ("preventDefault", 431_u16),
         ("stopPropagation", 432),
+        ("stopImmediatePropagation", 1070),
         ("initEvent", 1076),
         ("composedPath", ID_EVENT_COMPOSED_PATH),
     ] {
@@ -203,6 +206,7 @@ pub(super) fn install_interfaces(
         document_fragment,
         shadow_root,
         event,
+        progress_event,
         custom_element_registry,
         document,
         mutation_observer,
@@ -235,6 +239,7 @@ pub(super) fn install_interfaces(
         ("DocumentFragment", document_fragment, illegal),
         ("ShadowRoot", shadow_root, illegal),
         ("Event", event, Some((ID_EVENT_CTOR, None))),
+        ("ProgressEvent", progress_event, Some((ID_EVENT_CTOR, None))),
         ("CustomEvent", custom_event, Some((ID_EVENT_CTOR, None))),
         ("MessageEvent", message_event, Some((ID_EVENT_CTOR, None))),
         (
@@ -434,6 +439,7 @@ fn store_protos(heap: &mut Heap, node_proto: ObjId, protos: &InterfaceProtos) {
         ("__megiProtoDocumentFragment", protos.document_fragment),
         ("__megiProtoShadowRoot", protos.shadow_root),
         ("__megiProtoEvent", protos.event),
+        ("__megiProtoProgressEvent", protos.progress_event),
         (
             "__megiProtoCustomElementRegistry",
             protos.custom_element_registry,

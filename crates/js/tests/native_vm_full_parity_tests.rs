@@ -194,8 +194,6 @@ fn host_providers_cssom_layout_viewport_media_storage_nav_and_cookies() {
             seedTok,
             ck0,
             document.cookie,
-            xhr.status,
-            xhr.responseText,
             fRes,
         ].join("|");
         "##,
@@ -204,9 +202,16 @@ fn host_providers_cssom_layout_viewport_media_storage_nav_and_cookies() {
         .expect("providers eval");
     rt.run_microtasks().expect("microtasks");
     assert_eq!(rt.eval("fRes", "check_fetch.js").unwrap(), "99");
+    // Async XHR completes at the microtask checkpoint (XHR section 4.6):
+    // status/responseText are only readable after the drain above.
+    assert_eq!(
+        rt.eval("xhr.status + '|' + xhr.responseText", "check_xhr.js")
+            .unwrap(),
+        "201|{\"answer\":99}"
+    );
     assert_eq!(
         out,
-        "rgb(1, 2, 3)|320|320|1440|true|seed|a=1|b=2|201|{\"answer\":99}|"
+        "rgb(1, 2, 3)|320|320|1440|true|seed|a=1|b=2|"
     );
     assert_eq!(
         saved.lock().unwrap().as_slice(),

@@ -108,6 +108,7 @@ pub(super) fn dispatch_ui_event_from_state(
     let target_val = match target {
         ListenerTarget::Window => Value::Obj(global_obj),
         ListenerTarget::Document => Value::Obj(doc_obj),
+        ListenerTarget::Object(obj) => Value::Obj(obj),
         ListenerTarget::Node(nid) => {
             let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
             wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
@@ -192,21 +193,32 @@ pub(super) fn dispatch_existing_event(
     bubbles: bool,
 ) -> Result<bool, VmError> {
     let sipk = vm.heap.intern("stopImmediatePropagation");
-    if vm.heap.get_prop(ev, sipk).is_none() {
-        vm.heap.set_prop(ev, sipk, Value::NativeFunc(1070));
+    // Real events carry an own stopImmediatePropagation (the prototype's
+    // native, identity-stable); plain dispatched objects keep theirs (#2182).
+    match vm.heap.get_prop(ev, sipk) {
+        None => {
+            vm.heap.set_prop(ev, sipk, Value::NativeFunc(1070));
+        }
+        Some((Value::NativeFunc(1070), _)) => {
+            vm.heap.set_prop(ev, sipk, Value::NativeFunc(1070));
+        }
+        Some(_) => {}
     }
     let phase_k = vm.heap.intern("eventPhase");
     if vm.heap.get_prop(ev, phase_k).is_none() {
         vm.heap.set_prop(ev, phase_k, Value::Int(0));
     }
     let path = propagation_path(doc, target);
-    fire_phases(vm, doc, state, &path, target, ev, event_type, bubbles)
+    let result = fire_phases(vm, doc, state, &path, target, ev, event_type, bubbles);
+    // DOM §2.9: currentTarget/eventPhase reset once dispatch completes.
+    let cur_k = vm.heap.intern("currentTarget");
+    vm.heap.set_prop(ev, cur_k, Value::Null);
+    vm.heap.set_prop(ev, phase_k, Value::Int(0));
+    result
 }
 
-/// WHATWG DOM §2.9 invocation: capture phase (window down to the target's
-/// parent, capture listeners only, eventPhase 1), at-target (all listeners
-/// in registration order, phase 2), then the bubble phase (phase 3) for
-/// bubbling events. Returns `false` when default was prevented.
+/// WHATWG DOM §2.9 invocation: capture (phase 1), at-target (phase 2),
+/// bubble (phase 3). Returns `false` when default was prevented.
 #[allow(clippy::too_many_arguments)]
 fn fire_phases(
     vm: &mut Vm,
@@ -242,6 +254,7 @@ fn fire_phases(
         .map(|&loc| match loc {
             ListenerTarget::Window => Value::Obj(global_obj),
             ListenerTarget::Document => Value::Obj(doc_obj),
+            ListenerTarget::Object(obj) => Value::Obj(obj),
             ListenerTarget::Node(nid) => {
                 let guard = doc.lock().unwrap_or_else(PoisonError::into_inner);
                 wrap_node_in(&guard, nid, node_proto, &mut vm.heap)
@@ -261,6 +274,9 @@ fn fire_phases(
         ListenerTarget::Node(nid) => Some(nid),
         _ => None,
     };
+    if let ListenerTarget::Object(obj) = target {
+        vm.heap.set_prop(ev, target_k, Value::Obj(obj));
+    }
     let stopped = |vm: &Vm, heap: &Heap| {
         vm.heap
             .get_prop(ev, stop_k)

@@ -45,7 +45,7 @@ impl VmHost for WebDomHost {
                 // dispatchEvent(event): phased dispatch with capture, at
                 // target, and bubble listeners (DOM §2.9).
                 if let Some(Value::Obj(ev_oid)) = args.first().copied()
-                    && !super::dom_event_ctor::is_event_object(vm, ev_oid)
+                    && !super::dom_event_ctor::is_dispatchable_object(vm, ev_oid)
                 {
                     super::dom_interfaces::throw_named(
                         vm,
@@ -172,16 +172,22 @@ impl VmHost for WebDomHost {
                 &self.doc,
                 &mut vm.heap,
             ),
-            id @ (401..=419 | 427..=430 | 540..=544 | 581..=601 | 621..=632 | 645 | 663..=669) => {
-                super::dom_net_canvas::handle_net_canvas_api(
-                    id,
-                    this_val,
-                    args,
-                    &self.host_state,
-                    &self.doc,
-                    vm,
-                )
-            }
+            id @ (401..=419
+            | 427..=430
+            | 540..=544
+            | 581..=601
+            | 621..=632
+            | 645
+            | 663..=669
+            | 1081
+            | 1088..=1090) => super::dom_net_canvas::handle_net_canvas_api(
+                id,
+                this_val,
+                args,
+                &self.host_state,
+                &self.doc,
+                vm,
+            ),
             420 => Value::Bool(
                 self.host_state
                     .lock()

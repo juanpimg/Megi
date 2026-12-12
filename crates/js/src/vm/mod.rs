@@ -59,6 +59,8 @@ mod dom_vm_host;
 mod dom_web_apis;
 mod dom_webgpu;
 mod dom_webgpu_queue;
+mod dom_websocket;
+mod dom_xhr_lifecycle;
 mod dom_xhr_ws;
 pub mod exec;
 mod exec_array;

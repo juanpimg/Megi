@@ -1,9 +1,6 @@
-//! Boa-free Web-standard DOM runtime built on [`super::Vm`] and [`megi_core::Document`].
-//!
-//! Unlike the legacy callback-style `DomHost` in `host.rs`, `DomRuntime` installs real
-//! ECMAScript property accessors (`textContent`, `innerHTML`, `outerHTML`, `id`,
-//! `className`, `tagName`, `children`, `parentNode`, `firstChild`, `nextSibling`,
-//! `document.body`, `document.head`, `document.title`) backed by `Value::Accessor`.
+//! Boa-free Web-standard DOM runtime on [`super::Vm`] + [`megi_core::Document`]:
+//! real ECMAScript accessors (`textContent`, `innerHTML`, `id`, ...) backed by
+//! `Value::Accessor`, unlike the legacy callback-style `DomHost` in `host.rs`.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -114,11 +111,9 @@ impl DomRuntime {
         // into every VM realm (guarded per file so one bad section cannot
         // starve the defines that follow it).
         {
-            // Snapshot native globals: the prelude's define() calls replace
-            // some interface constructors (Node, FocusEvent, ...) with JS
-            // stubs that would break instanceof/prototype behaviour the
-            // native dispatch relies on. New globals from the prelude
-            // (URL, ReadableStream, Response, ...) are kept.
+            // Snapshot native globals: prelude define() calls replace some
+            // constructors (Node, FocusEvent, ...) with JS stubs that would
+            // break instanceof behaviour; new prelude globals are kept.
             let native_globals: Vec<(String, Value)> = {
                 let mut saved = Vec::new();
                 if let Some(global) = vm.heap.object(vm.global_obj) {
@@ -161,14 +156,12 @@ impl DomRuntime {
         // restore skip above): it normalizes Request/headers/bodies and
         // aborts, then delegates transport to the native bridge (664),
         // which validates headers and runs the provider synchronously.
-        // The prelude base64 helpers throw via a DOMException global the VM
-        // does not install; the native Latin-1 atob/btoa are correct here.
+        // Native Latin-1 atob/btoa win over the prelude helpers.
         for (name, mid) in [("atob", 350_u16), ("btoa", 351)] {
             let key = vm.heap.intern(name);
             vm.heap.set_prop(vm.global_obj, key, Value::NativeFunc(mid));
         }
-        // Minimal DOMException for the media/MSE preludes' error paths
-        // (the VM installs no native DOMException global).
+        // Minimal DOMException for media/MSE prelude error paths.
         let _ = vm.eval(
             "try { if (typeof DOMException === 'undefined') { \
              globalThis.DOMException = function (message, name) { \
@@ -311,22 +304,29 @@ impl DomRuntime {
         if super::dom_fetch::drain_pending_fetches(&mut self.vm, &self.host_state) > 0 {
             self.vm.run_microtasks();
         }
+        if super::dom_xhr_lifecycle::drain_pending_xhrs(&mut self.vm, &self.doc, &self.host_state)
+            > 0
+        {
+            self.vm.run_microtasks();
+        }
         // Playing media clocks advance to the virtual now here.
         if super::dom_media_api::advance_and_queue(&mut self.vm, &self.doc, &self.host_state) > 0 {
             self.vm.run_microtasks();
         }
     }
 
-    /// Runs queued microtasks without advancing macrotask timers.
-    ///
-    /// MutationObserver delivery is part of the microtask checkpoint
-    /// (DOM §4.4.1): poll registrations after draining, queue their
-    /// callbacks, and repeat until a full round produces no records
-    /// (bounded so a self-triggering callback cannot spin forever).
+    /// Runs queued microtasks without advancing macrotask timers;
+    /// MutationObserver delivery rides the same checkpoint (DOM §4.4.1),
+    /// repeating until a full round produces no records (bounded).
     pub fn run_microtasks(&mut self) {
         for _ in 0..100 {
             self.vm.run_microtasks();
             let fetched = super::dom_fetch::drain_pending_fetches(&mut self.vm, &self.host_state);
+            let _ = super::dom_xhr_lifecycle::drain_pending_xhrs(
+                &mut self.vm,
+                &self.doc,
+                &self.host_state,
+            );
             let observed =
                 super::dom_observers::poll_and_queue(&mut self.vm, &self.doc, &self.host_state);
             let reacted =

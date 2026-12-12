@@ -97,6 +97,9 @@ pub(super) fn event_constructor(
             "origin",
             "lastEventId",
             "source",
+            "loaded",
+            "total",
+            "lengthComputable",
         ] {
             if let Some(value) = prop_by_name(init_obj, name, &vm.heap) {
                 let key = vm.heap.intern(name);
@@ -132,6 +135,19 @@ pub(super) fn init_event(vm: &mut Vm, this_val: Value, args: &[Value]) -> Value 
         vm.heap.set_prop(ev, key, value);
     }
     Value::Undefined
+}
+
+/// Whether `ev` may be dispatched: a genuine event (internal marker) or,
+/// for legacy plain-object dispatches, an object with a non-empty string
+/// `type` (the Boa-era dispatch path accepted those; `{}` still rejects).
+pub(super) fn is_dispatchable_object(vm: &mut Vm, ev: ObjId) -> bool {
+    if is_event_object(vm, ev) {
+        return true;
+    }
+    matches!(
+        prop_by_name(ev, "type", &vm.heap),
+        Some(Value::Str(sid)) if !vm.heap.get_units(sid).is_empty()
+    )
 }
 
 /// Whether `ev` is a genuine event object (internal marker set by the

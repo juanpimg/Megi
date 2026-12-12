@@ -1200,7 +1200,7 @@ impl Vm {
                 {
                     let owned = args.to_vec();
                     if let Some(Value::Obj(ev_oid)) = owned.first().copied()
-                        && !super::dom_event_ctor::is_event_object(self, ev_oid)
+                        && !super::dom_event_ctor::is_dispatchable_object(self, ev_oid)
                     {
                         super::dom_interfaces::throw_named(
                             self,
@@ -1279,6 +1279,14 @@ impl Vm {
                 {
                     let owned = args.to_vec();
                     return super::dom_abort::handle_abort_api(id, this_val, &owned, &state, self);
+                }
+                if (1088..=1090).contains(&id)
+                    && let Some((state, document)) = self.dom_state.clone()
+                {
+                    let owned = args.to_vec();
+                    return super::dom_xhr_ws::handle_xhr_method(
+                        id, this_val, &owned, &state, &document, self,
+                    );
                 }
                 if (1077..=1080).contains(&id)
                     && let Some((state, document)) = self.dom_state.clone()

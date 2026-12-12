@@ -23,9 +23,13 @@ pub(super) fn handle_net_canvas_api(
         401 => super::dom_fetch::handle_fetch(args, state, vm),
         402 | 403 => super::dom_fetch::handle_fetch_response_method(id, this_val, &mut vm.heap),
         404 => super::dom_xhr_ws::create_xhr(state, &mut vm.heap, vm.global_obj),
-        405..=409 | 1081 => super::dom_xhr_ws::handle_xhr_method(id, this_val, args, state, vm),
-        410 => super::dom_xhr_ws::create_websocket(args, state, vm),
-        411 | 412 => super::dom_xhr_ws::handle_ws_method(id, this_val, args, state, &mut vm.heap),
+        405..=409 | 1081 | 1088..=1090 => {
+            super::dom_xhr_ws::handle_xhr_method(id, this_val, args, state, doc, vm)
+        }
+        410 => super::dom_websocket::create_websocket(args, state, vm),
+        411 | 412 => {
+            super::dom_websocket::handle_ws_method(id, this_val, args, state, &mut vm.heap)
+        }
         413 => handle_get_context(this_val, args, state, doc, &mut vm.heap),
         414..=417 | 427..=430 | 581..=601 => {
             super::dom_canvas_ops::handle_canvas_op(id, this_val, args, state, &mut vm.heap)
