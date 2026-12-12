@@ -1,3 +1,4 @@
+#![cfg(feature = "js")]
 //! Speculative preload wiring: subresources are fetched once, early, in one batch per
 //! kind, and the rendered output stays byte-identical with the option disabled.
 //!

@@ -39,6 +39,7 @@ mod region;
 #[cfg(test)]
 mod tests;
 
+pub use crate::deflate::adler32;
 pub(crate) use encode::*;
-pub use encode::{PNG_SIGNATURE, adler32, crc32, encode_pixels, encode_rgba, filter_scanlines};
+pub use encode::{PNG_SIGNATURE, crc32, encode_pixels, encode_rgba, filter_scanlines};
 pub use region::{PngRegionEncoder, encode_png_regions};

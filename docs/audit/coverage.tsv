@@ -5414,14 +5414,14 @@ crates/paint/tests/text_mask_per_pass.rs	168	test	F1	opencode-agent	2026-12-02	c
 crates/paint/tests/transform.rs	136	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/paint/tests/writing_mode.rs	72	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/Cargo.toml	16	manifest	F3	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/deflate.rs	97	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/raster/src/deflate.rs	133	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/deflate/lz77.rs	265	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/deflate/tables.rs	184	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/deflate/tests.rs	127	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/inflate.rs	329	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/lib.rs	40	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/raster/src/png.rs	44	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
-crates/raster/src/png/encode.rs	429	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/raster/src/png.rs	45	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
+crates/raster/src/png/encode.rs	397	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/png/region.rs	144	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/raster/src/png/tests.rs	202	src	F2	opencode-agent	2026-12-12	covered	origin integration	reviewed
 crates/raster/src/rasterizer.rs	114	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
@@ -5669,7 +5669,7 @@ crates/render/tests/pipeline_tests/limits.rs	105	test	F1	opencode-agent	2026-12-
 crates/render/tests/pipeline_tests/main.rs	11	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/output.rs	152	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/pipeline_tests/urls.rs	75	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
-crates/render/tests/preload_tests.rs	230	test	F1	opencode-agent	2026-12-10	covered		
+crates/render/tests/preload_tests.rs	231	test	F1	opencode-agent	2026-12-12	covered		
 crates/render/tests/pseudo_elements_tests.rs	224	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/referrer_policy_tests.rs	355	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/render/tests/render_cache.rs	48	test	F1	opencode-agent	2026-12-02	covered	origin integration	reviewed
