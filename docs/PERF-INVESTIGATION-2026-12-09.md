@@ -139,6 +139,30 @@ tocarlos (scripting 24 ms). Nota preexistente, no de este cambio: el constructor
 `Response` del prelude espera su forma interna (`bodyText`), así que
 `new Response("hello").text()` da `""` igual que antes del split.
 
+## Preludes de media/MSE: también perezosos
+
+Los preludes `media_prelude.js` (551 líneas) y `mse_prelude.js` (676) se
+evaluaban eager en cada `DomRuntime::new`; saltarlos ahorraba ~5-6 ms de
+scripting. A diferencia del grupo fetch, no solo definen globals: parchean
+`HTMLMediaElement.prototype` (y vía MSE, `src`/`duration`/`readyState`/`play`/
+`pause`), `document` (`pictureInPicture*`, `exitPictureInPicture`),
+`navigator` (`mediaCapabilities`, `requestMediaKeySystemAccess`) y
+`URL.createObjectURL`/`revokeObjectURL`. Split aplicado con el mismo patrón:
+cada prelude es ahora el cuerpo de una función (`__megiMediaBody` /
+`__megiMseBody`, lazy-parsed) tras instaladores `__megiInstallMedia` /
+`__megiInstallMse` con accessors en los globals (`HTMLMediaElement`, …,
+`MediaSource`, `SourceBuffer`, `SourceBufferList`) y accessors virtuales en
+los objetos anfitriónes parcheados. El instalador media cablea además las
+cadenas `<video>`/`<audio>` (tag-protos nativos desde `__megiTagProtos`,
+ahora también espejado en `window`) sobre los prototipos del prelude, como
+hacía el wiring eager en Rust; MSE se instala al primer toque media, porque
+parchea la interfaz ya creada.
+
+Resultados (release, medianas de 5): rust scripting 22,7 → **19,5 ms**,
+wikipedia 19,5 → **16,9 ms**, PNG md5 idénticos (`72b2f01a…` / `3951a411…`),
+suite `megi-js` completa verde y probe de media/MSE (instanceof, métodos,
+`MediaSource.isTypeSupported`) con 0 errores.
+
 ## Conclusión
 
 El hueco más grande es el rendimiento de JS en páginas reales, y la palanca
