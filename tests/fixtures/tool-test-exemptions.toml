@@ -6,6 +6,10 @@ name = "audit_recover_issues.py"
 reason = "One-shot audit recovery/reporting utility over GitHub issues; no reusable pure logic to test."
 
 [[exemption]]
+name = "browser_bench.py"
+reason = "Manual Megi-vs-Chrome-vs-Firefox wall-clock comparison launching real browsers; versions, profiles and network move the numbers, no reusable pure logic to test."
+
+[[exemption]]
 name = "check_fixture_hashes.py"
 reason = "Whole-tree fixture inventory check; validated by running it over the versioned fixtures."
 

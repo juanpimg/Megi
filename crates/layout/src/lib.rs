@@ -15,6 +15,7 @@ pub mod inline;
 mod quirks;
 pub mod table;
 pub mod text;
+mod text_cache;
 pub mod tree_builder;
 
 use std::collections::HashMap;
