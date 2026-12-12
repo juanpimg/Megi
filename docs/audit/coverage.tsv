@@ -4728,7 +4728,8 @@ crates/js/src/vm/dom_node_extras.rs	108	src	F2	opencode-agent	2026-12-10	covered
 crates/js/src/vm/dom_node_ops.rs	479	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_observers.rs	464	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_providers.rs	432	src	F2	opencode-agent	2026-12-10	covered		
-crates/js/src/vm/dom_runtime.rs	500	src	F2	opencode-agent	2026-12-10	covered		
+crates/js/src/vm/dom_runtime.rs	451	src	F2	opencode-agent	2026-12-12	covered	#2520-split	install_node_prototype split into dom_runtime/node_prototype.rs; read in full
+crates/js/src/vm/dom_runtime/node_prototype.rs	79	src	F2	opencode-agent	2026-12-12	covered	#2520-split	Node prototype installer split from dom_runtime.rs; read in full
 crates/js/src/vm/dom_shadow.rs	232	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_storage_sync.rs	76	src	F2	opencode-agent	2026-12-10	covered		
 crates/js/src/vm/dom_style.rs	246	src	F2	opencode-agent	2026-12-10	covered		
