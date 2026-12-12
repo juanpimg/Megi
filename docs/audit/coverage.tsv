@@ -4999,6 +4999,7 @@ crates/layout/src/table/legacy.rs	495	src	F2	opencode-agent	2026-12-02	covered	o
 crates/layout/src/table/legacy/columns.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/table/structure.rs	147	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/text.rs	482	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
+crates/layout/src/text_cache.rs	66	src	F2	opencode-agent	2026-12-12	covered	#2518-split	FxHasher split from text.rs for the 500-line cap; read in full
 crates/layout/src/tree_builder.rs	97	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/box_for_node.rs	449	src	F2	opencode-agent	2026-12-02	covered	origin integration	reviewed
 crates/layout/src/tree_builder/broken_image.rs	37	src	F2	opencode-agent	2026-12-03	covered	broken image helpers under the 500-line cap	reviewed
