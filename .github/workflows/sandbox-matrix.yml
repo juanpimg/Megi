@@ -18,7 +18,7 @@ jobs:
     name: Linux Landlock Enforced Sandbox
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           cargo test -p megi-sandbox --all-targets
@@ -29,7 +29,7 @@ jobs:
     name: macOS Seatbelt SBPL Enforced Sandbox
     runs-on: macos-14
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           cargo test -p megi-sandbox --all-targets
@@ -40,7 +40,7 @@ jobs:
     name: Windows Low-Integrity Enforced Sandbox
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           cargo test -p megi-sandbox --all-targets
