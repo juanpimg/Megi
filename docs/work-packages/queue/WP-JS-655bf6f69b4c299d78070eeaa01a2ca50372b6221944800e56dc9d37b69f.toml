@@ -1,0 +1,13 @@
+id = "WP-JS-655bf6f69b4c299d78070eeaa01a2ca50372b6221944800e56dc9d37b69f"
+source = "js262"
+file = "tests/test262/tree/test/language/expressions/logical-and/tco-right.js"
+expected = "PASS"
+actual = "SKIP — language/expressions/logical-and/tco-right.js (key 655bf6f69b4c299d78070eeaa01a2ca50372b6221944800e56dc9d37b69f0b39)"
+spec = "spec v2 §2 — Test262 allowlist = 0 (declared subset)"
+acceptance = "language/expressions/logical-and/tco-right.js (key 655bf6f69b4c299d78070eeaa01a2ca50372b6221944800e56dc9d37b69f0b39) pasa en el subconjunto declarado"
+verify_cmd = "python3 tools/test262_gate.py --check --report docs/status/test262.json --baseline tests/test262/baseline.json --allowlist tests/test262/allowlist.toml"
+metric = "js262_passed"
+milestone = "M9"
+impact = 4
+frequency = 3
+profile = "heavy"

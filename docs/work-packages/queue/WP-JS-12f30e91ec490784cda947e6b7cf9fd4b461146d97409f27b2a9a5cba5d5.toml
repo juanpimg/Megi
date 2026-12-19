@@ -1,0 +1,13 @@
+id = "WP-JS-12f30e91ec490784cda947e6b7cf9fd4b461146d97409f27b2a9a5cba5d5"
+source = "js262"
+file = "tests/test262/tree/test/language/expressions/conditional/tco-pos.js"
+expected = "PASS"
+actual = "SKIP — language/expressions/conditional/tco-pos.js (key 12f30e91ec490784cda947e6b7cf9fd4b461146d97409f27b2a9a5cba5d56504)"
+spec = "spec v2 §2 — Test262 allowlist = 0 (declared subset)"
+acceptance = "language/expressions/conditional/tco-pos.js (key 12f30e91ec490784cda947e6b7cf9fd4b461146d97409f27b2a9a5cba5d56504) pasa en el subconjunto declarado"
+verify_cmd = "python3 tools/test262_gate.py --check --report docs/status/test262.json --baseline tests/test262/baseline.json --allowlist tests/test262/allowlist.toml"
+metric = "js262_passed"
+milestone = "M9"
+impact = 4
+frequency = 3
+profile = "heavy"
