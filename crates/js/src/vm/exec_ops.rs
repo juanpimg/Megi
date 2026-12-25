@@ -261,9 +261,12 @@ impl Vm {
                 let Value::Func(func) = self.regs[base + src as usize] else {
                     return Err(super::VmError::Type("invalid accessor".to_owned()));
                 };
-                if let Value::Obj(id) = self.regs[base + obj as usize]
-                    && !self.heap.is_frozen(id)
-                {
+                let target = match self.regs[base + obj as usize] {
+                    Value::Obj(id) if !self.heap.is_frozen(id) => Some(id),
+                    Value::Func(fid) => Some(super::exec_object::function_props(&mut self.heap, fid)),
+                    _ => None,
+                };
+                if let Some(id) = target {
                     let accessor_id = match self.heap.get_prop(id, key) {
                         Some((Value::Accessor(accessor_id), _)) => accessor_id,
                         _ => self.heap.alloc_accessor(super::value::Accessor {
@@ -383,6 +386,7 @@ impl Vm {
             Op::PopEnv => self.exec_pop_env(),
             Op::DefLex { name, src } => self.exec_def_lex(frame, name, src),
             Op::MakeClosure { dst, func } => self.exec_make_closure(frame, dst, func),
+            Op::MakeNamedClosure { dst, func } => self.exec_make_named_closure(frame, dst, func),
             Op::MakeArrowClosure { dst, func } => self.exec_make_arrow_closure(frame, dst, func),
             Op::Construct {
                 dst,

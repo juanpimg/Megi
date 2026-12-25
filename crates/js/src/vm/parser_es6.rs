@@ -64,6 +64,7 @@ impl<'a> Parser<'a> {
                             body,
                             is_async: false,
                             is_arrow: false,
+                            is_named_expression: false,
                         },
                         is_static,
                         kind,
@@ -98,6 +99,7 @@ impl<'a> Parser<'a> {
                             body,
                             is_async,
                             is_arrow: false,
+                            is_named_expression: false,
                         },
                         is_static,
                         kind: super::ast::ClassMethodKind::Method,
@@ -149,6 +151,7 @@ impl<'a> Parser<'a> {
                 body,
                 is_async,
                 is_arrow: false,
+                is_named_expression: false,
             };
             if !is_static
                 && method_name == "constructor"
@@ -186,10 +189,9 @@ impl<'a> Parser<'a> {
         let mut expr = self.parse_primary()?;
         while matches!(self.cur.kind, TokenKind::Dot | TokenKind::LBracket) {
             if self.eat(TokenKind::Dot)? {
-                let tok = self.expect(TokenKind::Ident)?;
                 expr = Expr::Member {
                     object: Box::new(expr),
-                    prop: self.slice(tok.span).to_owned(),
+                    prop: self.parse_property_identifier()?,
                 };
             } else {
                 self.advance()?;
@@ -211,9 +213,8 @@ impl<'a> Parser<'a> {
             return Ok(Expr::SuperCall { args });
         }
         if self.eat(TokenKind::Dot)? {
-            let prop_tok = self.expect(TokenKind::Ident)?;
             return Ok(Expr::SuperMember {
-                prop: self.slice(prop_tok.span).to_owned(),
+                prop: self.parse_property_identifier()?,
             });
         }
         if self.eat(TokenKind::LBracket)? {

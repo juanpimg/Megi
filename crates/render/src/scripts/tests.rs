@@ -87,6 +87,54 @@ mod unit_tests {
 
     #[cfg(feature = "js")]
     #[test]
+    fn total_loop_budget_is_charged_by_usage_not_by_script_count() {
+        // A per-script cap is not a reservation: cheap scripts must not consume the
+        // whole page budget just because they were granted a large allowance.
+        let document = document_with("<!DOCTYPE html><body></body>");
+        let scripts = (0..3)
+            .map(|index| {
+                let text = format!(
+                    "window.__budget_ran = (window.__budget_ran || 0) + {};",
+                    index + 1
+                );
+                LoadedScript {
+                    element: document.root(),
+                    bytes: text.len(),
+                    text,
+                    source_name: format!("inline-script-{index}"),
+                    is_module: false,
+                    module_url: None,
+                }
+            })
+            .collect();
+        let mut limits = ScriptingLimits::default();
+        limits.budget.loop_iterations = 1_000;
+        limits.total_loop_iterations = 2_000;
+        let host = ScriptingHostContext::new(
+            None,
+            megi_css::MediaContext::with_viewport(320.0, 200.0),
+            (320, 200),
+        );
+        let mut warnings = Vec::new();
+        let execution = execute_scripts(
+            document,
+            &Url::parse("https://example.test/").expect("url"),
+            scripts,
+            limits,
+            &host,
+            &mut warnings,
+        );
+        assert_eq!(execution.executed, 3, "{warnings:?}");
+        assert!(
+            !warnings
+                .iter()
+                .any(|warning| warning.contains("loop-iteration budget exhausted")),
+            "{warnings:?}"
+        );
+    }
+
+    #[cfg(feature = "js")]
+    #[test]
     fn console_warnings_have_no_terminal_control_bytes() {
         // #2309: `console.warn` text comes from the page and is mirrored into
         // `RenderStats::warnings`; ESC/BEL must never reach the operator's stderr.

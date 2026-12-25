@@ -398,6 +398,15 @@ impl Vm {
         }
         let stmts = {
             let source = self.heap.get_source(source_id);
+            if source_id == 25 && std::env::var_os("MEGI_DEBUG_MODULE").is_some() {
+                let prefix: String = source.chars().take(180).collect();
+                let start = (span.start as usize).saturating_sub(120);
+                let end = (span.start as usize + 350).min(source.len());
+                let around = source.get(start..end).unwrap_or("");
+                eprintln!(
+                    "SOURCE25 prefix={prefix:?} around={around:?}"
+                );
+            }
             parse_function_body(source, span, true)?
         };
         // Async bodies are parsed eagerly, so a lazy body is never async.

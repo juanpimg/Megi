@@ -126,10 +126,80 @@ impl Vm {
                 }
                 Err(VmError::Type("object is not a function".to_owned()))
             }
-            other => Err(VmError::Type(format!(
-                "{} is not a function",
-                other.typeof_str()
-            ))),
+            other => {
+                if std::env::var_os("MEGI_DEBUG_MODULE").is_some() {
+                    eprintln!(
+                        "CALL-FAIL other={other:?} this={this_val:?} argc={argc} base={base}"
+                    );
+                    let frames: Vec<_> = self
+                        .frames
+                        .iter()
+                        .map(|f| (f.func_id, f.chunk, f.pc, f.base))
+                        .collect();
+                    eprintln!("CALL-FRAMES {frames:?}");
+                    if let Some(frame) = self.frames.last() {
+                        if let Some(chunk) = self.heap.chunk(frame.chunk) {
+                            let pc = frame.pc as usize;
+                            let start = pc.saturating_sub(14);
+                            let end = (pc + 2).min(chunk.code.len());
+                            eprintln!(
+                                "CALL-CODE chunk={:?} pc={} start={} code={:?}",
+                                frame.chunk,
+                                frame.pc,
+                                start,
+                                &chunk.code[start..end]
+                            );
+                        }
+                        if let Some(func_id) = frame.func_id
+                            && let Some(function) = self.heap.function(func_id)
+                        {
+                            let name = function
+                                .name
+                                .map(|name| self.heap.get_str(name))
+                                .unwrap_or_default();
+                            eprintln!(
+                                "CALL-FUNC fid={func_id:?} name={name} body={:?}",
+                                function.body
+                            );
+                            let origin = match function.body {
+                                super::heap::FuncBody::Lazy { source_id, span } => {
+                                    Some((source_id, span))
+                                }
+                                super::heap::FuncBody::Compiled(
+                                    _,
+                                    Some((source_id, span)),
+                                ) => Some((source_id, span)),
+                                _ => None,
+                            };
+                            if let Some((source_id, span)) = origin {
+                                let source = self.heap.get_source(source_id);
+                                let start = span.start as usize;
+                                let end = (span.end as usize).min(source.len());
+                                let snippet: String = source
+                                    .get(start..end)
+                                    .unwrap_or("")
+                                    .chars()
+                                    .take(400)
+                                    .collect();
+                                eprintln!(
+                                    "CALL-ORIGIN source_id={source_id} span={}..{} snippet={snippet:?}",
+                                    span.start, span.end
+                                );
+                                for sid in [3883_u32, 738, 720, 1272, 4019] {
+                                    eprintln!(
+                                        "CALL-SID {sid}={}",
+                                        self.heap.get_str(super::value::StrId(sid))
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                Err(VmError::Type(format!(
+                    "{} is not a function",
+                    other.typeof_str()
+                )))
+            }
         }
     }
     /// `f(...args)` / `o.m(...args)`: the argument array is expanded into the

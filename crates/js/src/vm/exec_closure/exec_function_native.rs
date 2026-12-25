@@ -433,6 +433,37 @@ impl Vm {
         self.regs[base + dst as usize] = Value::Func(new_id);
     }
 
+    /// ECMA-262 §15.2.5: a named FunctionExpression binds its own name in an
+    /// immutable declarative environment outside its parameter scope.
+    pub(in crate::vm) fn exec_make_named_closure(
+        &mut self,
+        frame: CallFrame,
+        dst: u16,
+        func_id: FuncId,
+    ) {
+        let base = frame.base;
+        let Some(template) = self.heap.function(func_id).cloned() else {
+            self.regs[base + dst as usize] = Value::Func(func_id);
+            return;
+        };
+        let Some(name) = template.name else {
+            self.exec_make_closure(frame, dst, func_id);
+            return;
+        };
+        let closure = JsFunction {
+            captured_env: None,
+            prototype: None,
+            ..template
+        };
+        let new_id = self.heap.alloc_function(closure);
+        let self_env = self.heap.alloc_object(frame.env);
+        self.heap.set_prop(self_env, name, Value::Func(new_id));
+        if let Some(function) = self.heap.function_mut(new_id) {
+            function.captured_env = Some(self_env);
+        }
+        self.regs[base + dst as usize] = Value::Func(new_id);
+    }
+
     /// Arrow functions capture the creating frame's `this` lexically
     /// (ECMA-262 §15.3.4) and ignore a receiver supplied at call time.
     pub(in crate::vm) fn exec_make_arrow_closure(

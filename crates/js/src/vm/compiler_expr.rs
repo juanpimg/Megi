@@ -267,6 +267,8 @@ impl<'a> Compiler<'a> {
                 let func_id = self.compile_function_ast(func)?;
                 if func.is_arrow {
                     self.chunk.emit(Op::MakeArrowClosure { dst, func: func_id });
+                } else if func.is_named_expression && func.name.is_some() {
+                    self.chunk.emit(Op::MakeNamedClosure { dst, func: func_id });
                 } else {
                     self.chunk.emit(Op::MakeClosure { dst, func: func_id });
                 }

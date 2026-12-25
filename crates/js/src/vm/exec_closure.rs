@@ -234,10 +234,35 @@ impl Vm {
 
     pub(super) fn exec_has_prop(&mut self, base: usize, dst: u16, key_reg: u16, obj_reg: u16) {
         let mut result = false;
-        if let Value::Obj(obj_id) = self.regs[base + obj_reg as usize] {
-            let key_str = self.regs[base + key_reg as usize].format(&self.heap);
-            let key = self.heap.intern(&key_str);
-            result = self.heap.get_prop(obj_id, key).is_some();
+        match self.regs[base + obj_reg as usize] {
+            Value::Obj(obj_id) => {
+                let key_str = self.regs[base + key_reg as usize].format(&self.heap);
+                let key = self.heap.intern(&key_str);
+                result = self.heap.get_prop(obj_id, key).is_some();
+            }
+            Value::Func(func_id) => {
+                let key_str = self.regs[base + key_reg as usize].format(&self.heap);
+                let key = self.heap.intern(&key_str);
+                let mut current = Some(func_id);
+                while let Some(fid) = current {
+                    let Some(function) = self.heap.function(fid) else {
+                        break;
+                    };
+                    if let Some(props) = function.props
+                        && self.heap.get_prop(props, key).is_some()
+                    {
+                        result = true;
+                        break;
+                    }
+                    current = function.super_ctor;
+                }
+                if !result {
+                    result = ["prototype", "name", "call", "apply", "bind", "toString"]
+                        .iter()
+                        .any(|name| self.heap.str_eq_ascii(key, name));
+                }
+            }
+            _ => {}
         }
         self.regs[base + dst as usize] = Value::Bool(result);
     }
@@ -300,31 +325,41 @@ impl Vm {
                 "extends target must be a constructor".to_owned(),
             ));
         };
-        let Value::Func(super_id) = super_value else {
-            let Value::NativeFunc(native_id) = super_value else {
-                return Err(VmError::Type(
-                    "extends target must be a constructor".to_owned(),
-                ));
-            };
-            if !matches!(native_id, 90..=92 | 261) {
-                return Err(VmError::Type(
-                    "extends target must be a constructor".to_owned(),
-                ));
+        let super_native = match super_value {
+            Value::Func(super_id) => {
+                let ctor_proto = self.heap.ensure_function_prototype(ctor_id);
+                let super_proto = self.heap.ensure_function_prototype(super_id);
+                if let Some(proto_obj) = self.heap.object_mut(ctor_proto) {
+                    proto_obj.proto = Some(super_proto);
+                }
+                if let Some(ctor_fn) = self.heap.function_mut(ctor_id) {
+                    ctor_fn.super_ctor = Some(super_id);
+                    ctor_fn.super_native = None;
+                }
+                return Ok(());
             }
-            if let Some(ctor_fn) = self.heap.function_mut(ctor_id) {
-                ctor_fn.super_ctor = None;
-                ctor_fn.super_native = Some(native_id);
+            Value::NativeFunc(native_id) if matches!(native_id, 90..=92 | 261) => native_id,
+            other => {
+                let Some(marker) = self.marked_constructor(other) else {
+                    return Err(VmError::Type(
+                        "extends target must be a constructor".to_owned(),
+                    ));
+                };
+                if let Value::Obj(super_obj) = other {
+                    let key = self.heap.intern("prototype");
+                    if let Some((Value::Obj(super_proto), _)) = self.heap.get_prop(super_obj, key) {
+                        let ctor_proto = self.heap.ensure_function_prototype(ctor_id);
+                        if let Some(proto_obj) = self.heap.object_mut(ctor_proto) {
+                            proto_obj.proto = Some(super_proto);
+                        }
+                    }
+                }
+                marker
             }
-            return Ok(());
         };
-        let ctor_proto = self.heap.ensure_function_prototype(ctor_id);
-        let super_proto = self.heap.ensure_function_prototype(super_id);
-        if let Some(proto_obj) = self.heap.object_mut(ctor_proto) {
-            proto_obj.proto = Some(super_proto);
-        }
         if let Some(ctor_fn) = self.heap.function_mut(ctor_id) {
-            ctor_fn.super_ctor = Some(super_id);
-            ctor_fn.super_native = None;
+            ctor_fn.super_ctor = None;
+            ctor_fn.super_native = Some(super_native);
         }
         Ok(())
     }

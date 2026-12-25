@@ -169,13 +169,13 @@ pub(crate) fn run_pending_scripts(
                 );
                 return;
             }
-            *remaining_loops -= grant;
             let budget = megi_js::Budget {
                 loop_iterations: grant,
                 recursion_limit: limits.budget.recursion_limit,
                 stack_size_limit: limits.budget.stack_size_limit,
             };
             runtime.set_budget(budget);
+            let steps_before = runtime.steps_used();
             let script_started = std::time::Instant::now();
             runtime.set_current_script(Some(script.node));
             let result = if script.is_module {
@@ -218,6 +218,7 @@ pub(crate) fn run_pending_scripts(
                     source_name
                 );
             }
+            let hit_loop_budget = matches!(&result, Err(megi_js::JsError::Budget(_)));
             match result {
                 Ok(()) => {
                     execution.executed += 1;
@@ -234,6 +235,16 @@ pub(crate) fn run_pending_scripts(
                 }
             }
             event_loop::drain_microtasks(runtime, warnings);
+            let consumed_loops = if hit_loop_budget {
+                grant
+            } else {
+                runtime
+                    .steps_used()
+                    .saturating_sub(steps_before)
+                    .div_ceil(16)
+                    .min(grant)
+            };
+            *remaining_loops = (*remaining_loops).saturating_sub(consumed_loops);
         }
     }
     execution.limited = true;

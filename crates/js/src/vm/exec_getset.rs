@@ -407,15 +407,19 @@ impl Vm {
         }
         let mut cur = Some(func_id);
         while let Some(fid) = cur {
-            let Some(f) = self.heap.function(fid) else {
-                break;
+            let (props, super_ctor) = match self.heap.function(fid) {
+                Some(function) => (function.props, function.super_ctor),
+                None => break,
             };
-            if let Some(props) = f.props
+            if let Some(props) = props
                 && let Some((val, _)) = self.heap.get_prop(props, key)
             {
-                return val;
+                return match val {
+                    Value::Accessor(aid) => self.invoke_getter(aid, Value::Func(func_id)),
+                    other => other,
+                };
             }
-            cur = f.super_ctor;
+            cur = super_ctor;
         }
         if self.heap.str_eq_ascii(key, "toString") {
             Value::NativeFunc(523)

@@ -50,6 +50,7 @@ impl<'a> Parser<'a> {
             body,
             is_async,
             is_arrow: true,
+            is_named_expression: false,
         })
     }
 
@@ -159,6 +160,7 @@ impl<'a> Parser<'a> {
                         body,
                         is_async,
                         is_arrow: false,
+                        is_named_expression: false,
                     })
                 } else {
                     self.expect(TokenKind::Colon)?;
@@ -201,6 +203,7 @@ impl<'a> Parser<'a> {
                                     body,
                                     is_async: false,
                                     is_arrow: false,
+                                    is_named_expression: false,
                                 }),
                             ));
                             if !self.eat(TokenKind::Comma)? {
@@ -298,6 +301,7 @@ impl<'a> Parser<'a> {
                     body,
                     is_async,
                     is_arrow: false,
+                    is_named_expression: false,
                 })
             } else if shorthand && self.cur.kind == TokenKind::Eq {
                 // Assignment-pattern default (`{a = 1}`), valid only when the

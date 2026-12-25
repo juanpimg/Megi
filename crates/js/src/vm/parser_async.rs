@@ -96,12 +96,14 @@ impl<'a> Parser<'a> {
         };
         let ParsedParams { params, prologue } = self.parse_param_list()?;
         let body = self.parse_func_body_with_prologue(prologue, is_async)?;
+        let is_named_expression = optional_name && name.is_some();
         Ok(FunctionAst {
             name,
             params,
             body,
             is_async,
             is_arrow: false,
+            is_named_expression,
         })
     }
 

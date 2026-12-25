@@ -25,6 +25,9 @@ pub struct FunctionAst {
     pub is_async: bool,
     /// Arrow functions bind `this` lexically (ECMA-262 §15.3).
     pub is_arrow: bool,
+    /// Named function expressions bind their own name in a scope outside
+    /// their parameters (ECMA-262 §15.2.5). Declarations and methods do not.
+    pub is_named_expression: bool,
 }
 
 /// Single `case <expr>:` or `default:` arm inside a `switch` statement.

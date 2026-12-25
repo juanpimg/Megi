@@ -1,1 +1,0 @@
-../../../crates/fonts/tests/fixtures/OFL-OpenSans.txt

@@ -5,7 +5,7 @@
 //! a source cannot invalidate the shape iteration mid-copy.
 
 use super::heap::Heap;
-use super::value::{Accessor, ObjId, StrId, Value};
+use super::value::{Accessor, FuncId, ObjId, StrId, Value};
 
 /// Dispatches ids 39 (`assign`), 116 (`fromEntries`) and 117 (`entries`).
 pub(super) fn object_builtin(id: u16, _this_val: Value, args: &[Value], heap: &mut Heap) -> Value {
@@ -166,9 +166,27 @@ pub(super) fn install_proto_builtins(heap: &mut Heap, global_obj: ObjId) {
     }
 }
 
+/// Returns the own-properties object attached to a function, creating it on
+/// first write (ECMA-262 §10.2.6: functions are ordinary objects).
+pub(super) fn function_props(heap: &mut Heap, fid: FuncId) -> ObjId {
+    if let Some(props) = heap.function(fid).and_then(|func| func.props) {
+        return props;
+    }
+    let props = heap.alloc_object(None);
+    if let Some(func) = heap.function_mut(fid) {
+        func.props = Some(props);
+    }
+    props
+}
+
 /// Applies one property descriptor, installing an accessor when `get`/`set`
 /// are present or a data value otherwise (ECMA-262 §6.2.4).
-fn define_one(heap: &mut Heap, oid: ObjId, key: StrId, did: ObjId) {
+fn define_one(heap: &mut Heap, target: Value, key: StrId, did: ObjId) {
+    let oid = match target {
+        Value::Obj(oid) => oid,
+        Value::Func(fid) => function_props(heap, fid),
+        _ => return,
+    };
     let enumerable_key = heap.intern("enumerable");
     let enumerable = heap
         .get_prop(did, enumerable_key)
@@ -254,31 +272,37 @@ pub(super) fn object_proto_builtin(id: u16, args: &[Value], heap: &mut Heap) -> 
             _ => Value::Undefined,
         },
         206 => {
-            let (Some(Value::Obj(oid)), Some(key_val), Some(Value::Obj(did))) = (
+            let (Some(target), Some(key_val), Some(Value::Obj(did))) = (
                 args.first().copied(),
                 args.get(1).copied(),
                 args.get(2).copied(),
             ) else {
                 return args.first().copied().unwrap_or(Value::Undefined);
             };
+            if !matches!(target, Value::Obj(_) | Value::Func(_)) {
+                return target;
+            }
             let key = heap.index_key(key_val);
-            define_one(heap, oid, key, did);
-            Value::Obj(oid)
+            define_one(heap, target, key, did);
+            target
         }
         218 => {
             // ECMA-262 §19.1.2.3: ToObject(Properties) then DefineProperties.
-            let (Some(Value::Obj(oid)), Some(Value::Obj(descriptors))) =
+            let (Some(target), Some(Value::Obj(descriptors))) =
                 (args.first().copied(), args.get(1).copied())
             else {
                 return args.first().copied().unwrap_or(Value::Undefined);
             };
+            if !matches!(target, Value::Obj(_) | Value::Func(_)) {
+                return target;
+            }
             for key in heap.enum_keys(descriptors) {
                 let Some((Value::Obj(descriptor), _)) = heap.get_prop(descriptors, key) else {
                     continue;
                 };
-                define_one(heap, oid, key, descriptor);
+                define_one(heap, target, key, descriptor);
             }
-            Value::Obj(oid)
+            target
         }
         _ => Value::Undefined,
     }

@@ -173,10 +173,9 @@ impl<'a> Parser<'a> {
         loop {
             if self.cur.kind == TokenKind::Dot {
                 self.advance()?;
-                let tok = self.expect(TokenKind::Ident)?;
                 callee = Expr::Member {
                     object: Box::new(callee),
-                    prop: decode_identifier(self.slice(tok.span)),
+                    prop: self.parse_property_identifier()?,
                 };
             } else if self.cur.kind == TokenKind::LBracket {
                 self.advance()?;
@@ -302,18 +301,7 @@ impl<'a> Parser<'a> {
                 // ES2020 §12.3.1: IdentifierName after `.` includes keywords,
                 // so `promise.catch(...)` is legal even though `catch` is one.
                 self.advance()?; // consume '.'
-                let tok = self.advance()?;
-                let name = decode_identifier(self.slice(tok.span));
-                if name.is_empty()
-                    || !name
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$' || c == '#')
-                {
-                    return Err(VmError::Syntax {
-                        message: "expected property name".to_owned(),
-                        offset: tok.span.start,
-                    });
-                }
+                let name = self.parse_property_identifier()?;
                 Ok(Some(Expr::Member {
                     object: Box::new(lhs.clone()),
                     prop: name,
@@ -340,6 +328,24 @@ impl<'a> Parser<'a> {
             }
             _ => Ok(None),
         }
+    }
+
+    /// ECMA-262 §12.3.1: after `.` the grammar admits any IdentifierName,
+    /// including reserved words such as `default`, `class` or `delete`.
+    pub(super) fn parse_property_identifier(&mut self) -> Result<String, VmError> {
+        let tok = self.advance()?;
+        let name = decode_identifier(self.slice(tok.span));
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$' || c == '#')
+        {
+            return Err(VmError::Syntax {
+                message: "expected property name".to_owned(),
+                offset: tok.span.start,
+            });
+        }
+        Ok(name)
     }
 
     pub(super) fn parse_primary(&mut self) -> Result<Expr, VmError> {

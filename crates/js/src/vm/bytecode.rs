@@ -437,6 +437,10 @@ pub enum Op {
         dst: u16,
         func: FuncId,
     },
+    MakeNamedClosure {
+        dst: u16,
+        func: FuncId,
+    },
     MakeArrowClosure {
         dst: u16,
         func: FuncId,

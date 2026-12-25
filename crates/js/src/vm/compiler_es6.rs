@@ -25,6 +25,7 @@ impl<'a> Compiler<'a> {
                 body: FunctionBody::Eager(vec![Stmt::Expr(Expr::SuperCall { args })]),
                 is_async: false,
                 is_arrow: false,
+                is_named_expression: false,
             }
         } else {
             FunctionAst {
@@ -33,9 +34,17 @@ impl<'a> Compiler<'a> {
                 body: FunctionBody::Eager(Vec::new()),
                 is_async: false,
                 is_arrow: false,
+                is_named_expression: false,
             }
         };
 
+        // ECMA-262 §15.7.14: a named class expression creates a class scope
+        // whose binding is visible to its constructor and methods, without
+        // leaking the name to the enclosing scope.
+        let scoped_self = target.is_some() && !name.is_empty();
+        if scoped_self {
+            self.chunk.emit(Op::PushBlockEnv);
+        }
         let ctor_reg = self.alloc_temp();
         let ctor_id = self.compile_function_ast(&ctor_ast)?;
         self.chunk.emit(Op::MakeClosure {
@@ -44,6 +53,13 @@ impl<'a> Compiler<'a> {
         });
         if let Some(dst) = target {
             self.chunk.emit(Op::Move { dst, src: ctor_reg });
+            if scoped_self {
+                let sid = self.heap.intern(name);
+                self.chunk.emit(Op::DefLex {
+                    name: sid,
+                    src: ctor_reg,
+                });
+            }
         } else if !self.uses_env && (self.block_lexical_env || self.loop_lexical_env) {
             let sid = self.heap.intern(name);
             self.chunk.emit(Op::DefLex {
@@ -114,6 +130,9 @@ impl<'a> Compiler<'a> {
                     });
                 }
             }
+        }
+        if scoped_self {
+            self.chunk.emit(Op::PopEnv);
         }
         self.next_temp = ctor_reg;
         Ok(())

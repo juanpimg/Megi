@@ -124,6 +124,28 @@ pub(super) fn eval_module_graph(
             )
         };
         if let Err(e) = rt.eval(&wrapped) {
+            if std::env::var_os("MEGI_DEBUG_MODULE").is_some() {
+                match &e {
+                    crate::vm::token::VmError::Thrown(value) => {
+                        eprintln!(
+                            "MODULE-THROWN url={} value={}",
+                            module.url,
+                            value.format(&rt.vm.heap)
+                        );
+                        if let crate::vm::value::Value::Obj(id) = value {
+                            for prop in ["name", "message", "stack"] {
+                                let found = rt
+                                    .vm
+                                    .heap
+                                    .find_prop_name(*id, prop)
+                                    .map(|value| value.format(&rt.vm.heap));
+                                eprintln!("MODULE-THROWN {prop}={found:?}");
+                            }
+                        }
+                    }
+                    other => eprintln!("MODULE-THROWN url={} raw={other:?}", module.url),
+                }
+            }
             return Err(match e {
                 crate::vm::token::VmError::BudgetExceeded(message) => {
                     JsError::Budget(message.to_string())

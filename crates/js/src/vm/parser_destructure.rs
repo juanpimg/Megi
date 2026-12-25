@@ -121,16 +121,25 @@ impl Parser<'_> {
                     TokenKind::Ident => {
                         let tok = self.advance()?;
                         let name = self.slice(tok.span).to_owned();
-                        (name.clone(), Some(name))
+                        (PatternKey::Property(name.clone()), Some(name))
                     }
                     TokenKind::String => {
                         let tok = self.advance()?;
                         let raw = self.slice(tok.span);
-                        (raw.trim_matches(['"', '\'']).to_owned(), None)
+                        (
+                            PatternKey::Property(raw.trim_matches(['"', '\'']).to_owned()),
+                            None,
+                        )
                     }
                     TokenKind::Number => {
                         let tok = self.advance()?;
-                        (self.slice(tok.span).to_owned(), None)
+                        (PatternKey::Property(self.slice(tok.span).to_owned()), None)
+                    }
+                    TokenKind::LBracket => {
+                        self.advance()?;
+                        let expr = self.parse_expr(0)?;
+                        self.expect(TokenKind::RBracket)?;
+                        (PatternKey::Computed(expr), None)
                     }
                     kind => {
                         return Err(VmError::Syntax {
@@ -249,13 +258,32 @@ impl Parser<'_> {
                 let base = Expr::Ident(tmp.clone());
                 let mut named = Vec::with_capacity(properties.len());
                 for (key, pattern) in properties {
-                    let key_name = key.clone();
-                    let access = Expr::Member {
-                        object: Box::new(base.clone()),
-                        prop: key,
+                    let (access, key_ref) = match key {
+                        PatternKey::Property(key) => (
+                            Expr::Member {
+                                object: Box::new(base.clone()),
+                                prop: key.clone(),
+                            },
+                            PatternKey::Property(key),
+                        ),
+                        PatternKey::Computed(expr) => {
+                            let key_tmp = self.binding_temp();
+                            decls.push(Stmt::VarDecl {
+                                name: key_tmp.clone(),
+                                init: Some(expr),
+                                is_lexical,
+                            });
+                            (
+                                Expr::Index {
+                                    object: Box::new(base.clone()),
+                                    index: Box::new(Expr::Ident(key_tmp.clone())),
+                                },
+                                PatternKey::Computed(Expr::Ident(key_tmp)),
+                            )
+                        }
                     };
                     self.desugar_binding(pattern, access, decls, is_lexical)?;
-                    named.push(key_name);
+                    named.push(key_ref);
                 }
                 if let Some(rest_pattern) = rest {
                     let copied =
@@ -267,12 +295,19 @@ impl Parser<'_> {
                         is_lexical,
                     });
                     for key in named {
-                        decls.push(Stmt::Expr(Expr::Unary {
-                            op: UnaryOp::Delete,
-                            expr: Box::new(Expr::Member {
+                        let target = match key {
+                            PatternKey::Property(key) => Expr::Member {
                                 object: Box::new(Expr::Ident(rest_tmp.clone())),
                                 prop: key,
-                            }),
+                            },
+                            PatternKey::Computed(expr) => Expr::Index {
+                                object: Box::new(Expr::Ident(rest_tmp.clone())),
+                                index: Box::new(expr),
+                            },
+                        };
+                        decls.push(Stmt::Expr(Expr::Unary {
+                            op: UnaryOp::Delete,
+                            expr: Box::new(target),
                         }));
                     }
                     self.desugar_binding(*rest_pattern, Expr::Ident(rest_tmp), decls, is_lexical)?;
@@ -317,7 +352,12 @@ enum BindingPattern {
         rest: Option<Box<BindingPattern>>,
     },
     Object {
-        properties: Vec<(String, BindingPattern)>,
+        properties: Vec<(PatternKey, BindingPattern)>,
         rest: Option<Box<BindingPattern>>,
     },
+}
+
+enum PatternKey {
+    Property(String),
+    Computed(Expr),
 }
